@@ -100,6 +100,10 @@ class MoveCenterTabController : public QObject
                     setMoveShortcutRight NOTIFY moveShortcutRightChanged )
     Q_PROPERTY( bool moveShortcutLeft READ moveShortcutLeft WRITE
                     setMoveShortcutLeft NOTIFY moveShortcutLeftChanged )
+    Q_PROPERTY( bool orientShortcutRight READ orientShortcutRight WRITE
+                    setOrientShortcutRight NOTIFY orientShortcutRightChanged )
+    Q_PROPERTY( bool orientShortcutLeft READ orientShortcutLeft WRITE
+                    setOrientShortcutLeft NOTIFY orientShortcutLeftChanged )
     Q_PROPERTY( bool turnBindLeft READ turnBindLeft WRITE setTurnBindLeft NOTIFY
                     turnBindLeftChanged )
     Q_PROPERTY( bool turnBindRight READ turnBindRight WRITE setTurnBindRight
@@ -192,6 +196,13 @@ private:
         = vr::TrackedControllerRole_Invalid;
     vr::ETrackedControllerRole m_lastRotateHand
         = vr::TrackedControllerRole_Invalid;
+    vr::ETrackedControllerRole m_activeOrientHand
+        = vr::TrackedControllerRole_Invalid;
+    vr::ETrackedControllerRole m_lastOrientHand
+        = vr::TrackedControllerRole_Invalid;
+    // Orient hand rotation in the frame before the orientation offset
+    vr::HmdQuaternion_t m_lastOrientHandQuaternion
+        = { k_quaternionInvalidValue, 0.0, 0.0, 0.0 };
     bool m_leftHandDragPressed = false;
     bool m_rightHandDragPressed = false;
     bool m_overrideLeftHandDragPressed = false;
@@ -204,6 +215,8 @@ private:
     bool m_swapDragToRightHandPressed = false;
     bool m_swapDragToLeftHandActivated = false;
     bool m_swapDragToRightHandActivated = false;
+    bool m_leftHandOrientPressed = false;
+    bool m_rightHandOrientPressed = false;
     bool m_gravityActive = false;
     bool m_gravityReversed = false;
     bool m_pendingZeroOffsets = true;
@@ -266,6 +279,7 @@ private:
                                    double angle );
     void updateHandDrag( vr::TrackedDevicePose_t* devicePoses, double angle );
     void updateHandTurn( vr::TrackedDevicePose_t* devicePoses, double angle );
+    void updateHandOrient( vr::TrackedDevicePose_t* devicePoses );
     void updateGravity();
     void updateSpace( bool forceUpdate = false );
     vr::HmdMatrix34_t orientationOffsetMatrix() const;
@@ -299,6 +313,8 @@ public:
     int frictionPercent() const;
     bool moveShortcutRight() const;
     bool moveShortcutLeft() const;
+    bool orientShortcutRight() const;
+    bool orientShortcutLeft() const;
     bool turnBindRight() const;
     bool turnBindLeft() const;
     bool dragBounds() const;
@@ -351,6 +367,8 @@ public:
     void optionalOverrideRightHandSpaceTurn( bool overrideRightHandTurnActive );
     void swapSpaceDragToLeftHandOverride( bool swapDragToLeftHandActive );
     void swapSpaceDragToRightHandOverride( bool swapDragToRightHandActive );
+    void leftHandSpaceOrient( bool leftHandOrientActive );
+    void rightHandSpaceOrient( bool rightHandOrientActive );
     void gravityToggleAction( bool gravityToggleJustPressed );
     void gravityReverseAction( bool gravityReverseHeld );
     void heightToggleAction( bool heightToggleJustPressed );
@@ -384,6 +402,8 @@ public slots:
 
     void setMoveShortcutRight( bool value, bool notify = true );
     void setMoveShortcutLeft( bool value, bool notify = true );
+    void setOrientShortcutRight( bool value, bool notify = true );
+    void setOrientShortcutLeft( bool value, bool notify = true );
     void setTurnBindRight( bool value, bool notify = true );
     void setTurnBindLeft( bool value, bool notify = true );
     void setDragComfortFactor( int value, bool notify = true );
@@ -442,6 +462,8 @@ signals:
     void frictionPercentChanged( int value );
     void moveShortcutRightChanged( bool value );
     void moveShortcutLeftChanged( bool value );
+    void orientShortcutRightChanged( bool value );
+    void orientShortcutLeftChanged( bool value );
     void turnBindRightChanged( bool value );
     void turnBindLeftChanged( bool value );
     void dragBoundsChanged( bool value );

@@ -29,6 +29,8 @@ enum class BoolSetting
     PLAYSPACE_enableUncalMotion,
     PLAYSPACE_adjustChaperone3,
     PLAYSPACE_adjustChaperone4,
+    PLAYSPACE_orientShortcutLeft,
+    PLAYSPACE_orientShortcutRight,
 
     APPLICATION_disableVersionCheck,
     APPLICATION_previousShutdownSafe,

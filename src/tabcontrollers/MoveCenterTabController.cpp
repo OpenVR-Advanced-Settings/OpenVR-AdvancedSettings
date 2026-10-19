@@ -577,6 +577,40 @@ void MoveCenterTabController::setMoveShortcutLeft( bool value, bool notify )
     }
 }
 
+bool MoveCenterTabController::orientShortcutRight() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_orientShortcutRight );
+}
+
+void MoveCenterTabController::setOrientShortcutRight( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_orientShortcutRight,
+                          value );
+
+    if ( notify )
+    {
+        emit orientShortcutRightChanged( value );
+    }
+}
+
+bool MoveCenterTabController::orientShortcutLeft() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_orientShortcutLeft );
+}
+
+void MoveCenterTabController::setOrientShortcutLeft( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_orientShortcutLeft,
+                          value );
+
+    if ( notify )
+    {
+        emit orientShortcutLeftChanged( value );
+    }
+}
+
 bool MoveCenterTabController::turnBindLeft() const
 {
     return settings::getSetting(
@@ -1827,6 +1861,78 @@ void MoveCenterTabController::swapSpaceDragToRightHandOverride(
 
 // END of drag bindings
 
+// START of orient bindings
+
+void MoveCenterTabController::leftHandSpaceOrient( bool leftHandOrientActive )
+{
+    if ( !orientShortcutLeft() )
+    {
+        return;
+    }
+    // detect new press
+    if ( leftHandOrientActive && !m_leftHandOrientPressed )
+    {
+        m_activeOrientHand = vr::TrackedControllerRole_LeftHand;
+        // stop any active rotate, turning moves the frame orient works in
+        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
+    }
+    // detect new release
+    else if ( !leftHandOrientActive && m_leftHandOrientPressed )
+    {
+        // only hand the orient back if this hand had it
+        if ( m_activeOrientHand == vr::TrackedControllerRole_LeftHand )
+        {
+            // check if we should pass back to other hand
+            if ( m_rightHandOrientPressed )
+            {
+                m_activeOrientHand = vr::TrackedControllerRole_RightHand;
+            }
+            // nothing else is pressed, deactivate orient
+            else
+            {
+                m_activeOrientHand = vr::TrackedControllerRole_Invalid;
+            }
+        }
+    }
+    m_leftHandOrientPressed = leftHandOrientActive;
+}
+
+void MoveCenterTabController::rightHandSpaceOrient( bool rightHandOrientActive )
+{
+    if ( !orientShortcutRight() )
+    {
+        return;
+    }
+    // detect new press
+    if ( rightHandOrientActive && !m_rightHandOrientPressed )
+    {
+        m_activeOrientHand = vr::TrackedControllerRole_RightHand;
+        // stop any active rotate, turning moves the frame orient works in
+        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
+    }
+    // detect new release
+    else if ( !rightHandOrientActive && m_rightHandOrientPressed )
+    {
+        // only hand the orient back if this hand had it
+        if ( m_activeOrientHand == vr::TrackedControllerRole_RightHand )
+        {
+            // check if we should pass back to other hand
+            if ( m_leftHandOrientPressed )
+            {
+                m_activeOrientHand = vr::TrackedControllerRole_LeftHand;
+            }
+            // nothing else is pressed, deactivate orient
+            else
+            {
+                m_activeOrientHand = vr::TrackedControllerRole_Invalid;
+            }
+        }
+    }
+    m_rightHandOrientPressed = rightHandOrientActive;
+}
+
+// END of orient bindings
+
 // START of turn bindings
 
 void MoveCenterTabController::leftHandSpaceTurn( bool leftHandTurnActive )
@@ -2520,6 +2626,95 @@ void MoveCenterTabController::updateHandTurn(
     m_lastRotateHand = m_activeTurnHand;
 }
 
+void MoveCenterTabController::updateHandOrient(
+    vr::TrackedDevicePose_t* devicePoses )
+{
+    auto orientHandId
+        = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
+            m_activeOrientHand );
+
+    if ( m_activeOrientHand == vr::TrackedControllerRole_Invalid
+         || orientHandId == vr::k_unTrackedDeviceIndexInvalid
+         || orientHandId >= vr::k_unMaxTrackedDeviceCount )
+    {
+        // detect new release of orient bind
+        if ( m_lastOrientHand != vr::TrackedControllerRole_Invalid )
+        {
+            emit offsetRollChanged( m_roll );
+            emit offsetPitchChanged( m_pitch );
+            emit offsetYawChanged( m_yaw );
+        }
+        m_lastOrientHand = m_activeOrientHand;
+        return;
+    }
+
+    vr::TrackedDevicePose_t* orientPose;
+    orientPose = devicePoses + orientHandId;
+    if ( m_seatedModeDetected )
+    {
+        vr::TrackedDevicePose_t
+            seatedDevicePoses[vr::k_unMaxTrackedDeviceCount];
+        vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
+            vr::TrackingUniverseSeated,
+            0.0f,
+            seatedDevicePoses,
+            vr::k_unMaxTrackedDeviceCount );
+        orientPose = seatedDevicePoses + orientHandId;
+    }
+
+    if ( !orientPose->bPoseIsValid || !orientPose->bDeviceIsConnected
+         || orientPose->eTrackingResult != vr::TrackingResult_Running_OK )
+    {
+        m_lastOrientHand = m_activeOrientHand;
+        return;
+    }
+
+    // The universe center is rotation * reset center * orientation offset,
+    // so applying the orientation offset to the hand gives its rotation in a
+    // frame that doesn't move while we change the offset.
+    vr::HmdMatrix34_t orientationMatrix = orientationOffsetMatrix();
+    vr::HmdMatrix34_t handMatrixAbsolute;
+    utils::matMul33( handMatrixAbsolute,
+                     orientationMatrix,
+                     orientPose->mDeviceToAbsoluteTracking );
+    vr::HmdQuaternion_t handQuaternion
+        = quaternion::fromHmdMatrix34( handMatrixAbsolute );
+
+    // Checking for invalid quaternion using < because == isn't guaranteed
+    // for doubles comparison.
+    if ( m_lastOrientHand == m_activeOrientHand
+         && m_lastOrientHandQuaternion.w
+                >= k_quaternionUnderIsInvalidValueThreshold )
+    {
+        // rotation of the hand since last update
+        vr::HmdQuaternion_t handDiffQuaternion
+            = quaternion::multiply( handQuaternion,
+                                    quaternion::conjugate(
+                                        m_lastOrientHandQuaternion ) );
+
+        // rotate the offset by the same amount so the hand keeps its
+        // orientation relative to the space
+        vr::HmdQuaternion_t newOrientation = quaternion::multiply(
+            handDiffQuaternion,
+            quaternion::fromEulerAngles(
+                static_cast<double>( m_roll ) * M_PI / 180.0,
+                static_cast<double>( m_pitch ) * M_PI / 180.0,
+                static_cast<double>( m_yaw ) * M_PI / 180.0 ) );
+
+        double roll = 0.0;
+        double pitch = 0.0;
+        double yaw = 0.0;
+        quaternion::toEulerAngles( newOrientation, roll, pitch, yaw );
+
+        // set functions respect the axis locks
+        setOffsetRoll( static_cast<float>( roll * 180.0 / M_PI ), false );
+        setOffsetPitch( static_cast<float>( pitch * 180.0 / M_PI ), false );
+        setOffsetYaw( static_cast<float>( yaw * 180.0 / M_PI ), false );
+    }
+    m_lastOrientHandQuaternion = handQuaternion;
+    m_lastOrientHand = m_activeOrientHand;
+}
+
 void MoveCenterTabController::updateGravity()
 {
     float currentGravity = gravityStrength();
@@ -3122,6 +3317,8 @@ void MoveCenterTabController::eventLoopTick(
         {
             m_dragComfortFrameSkipCounter++;
         }
+
+        updateHandOrient( devicePoses );
 
         if ( m_gravityActive
              && m_activeDragHand == vr::TrackedControllerRole_Invalid )

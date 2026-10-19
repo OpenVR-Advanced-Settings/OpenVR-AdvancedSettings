@@ -4,14 +4,13 @@ import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-// UI only for now, not yet connected to a tab controller.
+// Override devices are UI only for now. Empty string means not set.
 SettingsGroupBox {
     id: spaceOrientGroupBox
     Layout.fillWidth: true
 
     title: qsTr("Space Orient")
 
-    // Empty string means no override device is set.
     property string leftOverrideDevice: ""
     property string rightOverrideDevice: ""
     property string customOverrideDevice: ""
@@ -31,6 +30,9 @@ SettingsGroupBox {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.rightMargin: 0
+                onCheckedChanged: {
+                    MoveCenterTabController.orientShortcutLeft = this.checked
+                }
             }
 
             VerticalSeparator {
@@ -72,6 +74,9 @@ SettingsGroupBox {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.rightMargin: 0
+                onCheckedChanged: {
+                    MoveCenterTabController.orientShortcutRight = this.checked
+                }
             }
 
             VerticalSeparator {
@@ -138,6 +143,22 @@ SettingsGroupBox {
                     text: customOverrideDevice === "" ? qsTr("Not Set") : customOverrideDevice
                 }
             }
+        }
+    }
+
+    Component.onCompleted: {
+        orientShortcutLeft.checked = MoveCenterTabController.orientShortcutLeft
+        orientShortcutRight.checked = MoveCenterTabController.orientShortcutRight
+    }
+
+    Connections {
+        target: MoveCenterTabController
+
+        function onOrientShortcutLeftChanged() {
+            orientShortcutLeft.checked = MoveCenterTabController.orientShortcutLeft
+        }
+        function onOrientShortcutRightChanged() {
+            orientShortcutRight.checked = MoveCenterTabController.orientShortcutRight
         }
     }
 }

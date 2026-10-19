@@ -182,6 +182,32 @@ inline vr::HmdQuaternion_t conjugate( const vr::HmdQuaternion_t& quat )
     };
 }
 
+// Inverse of fromEulerAngles, angles in radians. Pitch is kept within
+// [-pi/2, pi/2], roll is folded into yaw at gimbal lock.
+inline void toEulerAngles( const vr::HmdQuaternion_t& quat,
+                           double& roll,
+                           double& pitch,
+                           double& yaw )
+{
+    vr::HmdMatrix33_t m = toHmdMatrix33( quat );
+    double sinPitch = std::fmax(
+        -1.0, std::fmin( 1.0, -static_cast<double>( m.m[1][2] ) ) );
+    pitch = std::asin( sinPitch );
+    if ( std::abs( sinPitch ) < 0.9999 )
+    {
+        roll = std::atan2( static_cast<double>( m.m[1][0] ),
+                           static_cast<double>( m.m[1][1] ) );
+        yaw = std::atan2( static_cast<double>( m.m[0][2] ),
+                          static_cast<double>( m.m[2][2] ) );
+    }
+    else
+    {
+        roll = 0.0;
+        yaw = std::atan2( -static_cast<double>( m.m[2][0] ),
+                          static_cast<double>( m.m[0][0] ) );
+    }
+}
+
 inline double getYaw( const vr::HmdQuaternion_t& quat )
 {
     double yawResult
