@@ -2424,9 +2424,7 @@ void MoveCenterTabController::updateHmdRotationCounter(
     m_lastHmdQuaternion = m_hmdQuaternion;
 }
 
-void MoveCenterTabController::updateHandDrag(
-    vr::TrackedDevicePose_t* devicePoses,
-    double angle )
+void MoveCenterTabController::updateHandDrag()
 {
     auto moveHandId = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
         m_activeDragHand );
@@ -2450,19 +2448,15 @@ void MoveCenterTabController::updateHandDrag(
         return;
     }
 
-    vr::TrackedDevicePose_t* movePose;
-    movePose = devicePoses + moveHandId;
-    if ( m_seatedModeDetected )
-    {
-        vr::TrackedDevicePose_t
-            seatedDevicePoses[vr::k_unMaxTrackedDeviceCount];
-        vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
-            vr::TrackingUniverseSeated,
-            0.0f,
-            seatedDevicePoses,
-            vr::k_unMaxTrackedDeviceCount );
-        movePose = seatedDevicePoses + moveHandId;
-    }
+    // Raw poses don't include our offsets or orientation, so a drag can't
+    // feed back into itself while the space is tilted.
+    vr::TrackedDevicePose_t rawDevicePoses[vr::k_unMaxTrackedDeviceCount];
+    vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
+        vr::TrackingUniverseRawAndUncalibrated,
+        0.0f,
+        rawDevicePoses,
+        vr::k_unMaxTrackedDeviceCount );
+    vr::TrackedDevicePose_t* movePose = rawDevicePoses + moveHandId;
 
     if ( !movePose->bPoseIsValid || !movePose->bDeviceIsConnected
          || movePose->eTrackingResult != vr::TrackingResult_Running_OK )
@@ -2471,17 +2465,23 @@ void MoveCenterTabController::updateHandDrag(
         return;
     }
 
-    double relativeControllerPosition[] = {
-        static_cast<double>( movePose->mDeviceToAbsoluteTracking.m[0][3] ),
-        static_cast<double>( movePose->mDeviceToAbsoluteTracking.m[1][3] ),
-        static_cast<double>( movePose->mDeviceToAbsoluteTracking.m[2][3] )
-    };
-
-    rotateCoordinates( relativeControllerPosition, -angle );
+    // offsets are along the center's axes, so express the raw position in
+    // those axes
+    const vr::HmdMatrix34_t& center = m_seatedModeDetected
+                                          ? m_seatedCenterForReset
+                                          : m_universeCenterForReset;
+    vr::HmdVector3_t rawControllerPosition;
+    for ( unsigned i = 0; i < 3; i++ )
+    {
+        rawControllerPosition.v[i]
+            = movePose->mDeviceToAbsoluteTracking.m[i][3] - center.m[i][3];
+    }
+    vr::HmdVector3_t centerControllerPosition;
+    utils::matMul33( centerControllerPosition, rawControllerPosition, center );
     float absoluteControllerPosition[] = {
-        static_cast<float>( relativeControllerPosition[0] ) + m_offsetX,
-        static_cast<float>( relativeControllerPosition[1] ) + m_offsetY,
-        static_cast<float>( relativeControllerPosition[2] ) + m_offsetZ,
+        centerControllerPosition.v[0],
+        centerControllerPosition.v[1],
+        centerControllerPosition.v[2],
     };
 
     if ( m_lastMoveHand == m_activeDragHand )
@@ -3364,7 +3364,7 @@ void MoveCenterTabController::eventLoopTick(
         if ( m_dragComfortFrameSkipCounter >= static_cast<unsigned>(
                  ( dragComfortFactor() * dragComfortFactor() ) ) )
         {
-            updateHandDrag( devicePoses, angle );
+            updateHandDrag();
             m_lastDragUpdateTimePoint = std::chrono::steady_clock::now();
             m_dragComfortFrameSkipCounter = 0;
         }
