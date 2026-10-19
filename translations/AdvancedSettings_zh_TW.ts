@@ -11,32 +11,32 @@
     <message>
         <location filename="../src/res/qml/orient_page/adjust_orientation/AdjustOrientationGroupBox.qml" line="32"/>
         <source>Roll</source>
-        <translation>縱軸</translation>
+        <translation>翻滾</translation>
     </message>
     <message>
         <location filename="../src/res/qml/orient_page/adjust_orientation/AdjustOrientationGroupBox.qml" line="91"/>
         <source>Lock Roll</source>
-        <translation>鎖定縱軸</translation>
+        <translation>鎖定翻滾</translation>
     </message>
     <message>
         <location filename="../src/res/qml/orient_page/adjust_orientation/AdjustOrientationGroupBox.qml" line="101"/>
         <source>Pitch</source>
-        <translation>橫軸</translation>
+        <translation>俯仰</translation>
     </message>
     <message>
         <location filename="../src/res/qml/orient_page/adjust_orientation/AdjustOrientationGroupBox.qml" line="160"/>
         <source>Lock Pitch</source>
-        <translation>鎖定橫軸</translation>
+        <translation>鎖定俯仰</translation>
     </message>
     <message>
         <location filename="../src/res/qml/orient_page/adjust_orientation/AdjustOrientationGroupBox.qml" line="170"/>
         <source>Yaw</source>
-        <translation>垂軸</translation>
+        <translation>偏擺</translation>
     </message>
     <message>
         <location filename="../src/res/qml/orient_page/adjust_orientation/AdjustOrientationGroupBox.qml" line="229"/>
         <source>Lock Yaw</source>
-        <translation>鎖定垂軸</translation>
+        <translation>鎖定偏擺</translation>
     </message>
 </context>
 <context>
@@ -145,12 +145,8 @@
     </message>
     <message>
         <location filename="../src/res/qml/audio_page/dialog_boxes/AudioNewProfileDialog.qml" line="57"/>
-        <source>ERROR: Empty profile name.</source>
-        <translation>錯誤:沒有名稱。</translation>
-    </message>
-    <message>
         <source>ERROR: No name given.</source>
-        <translation type="vanished">錯誤:沒有名稱。</translation>
+        <translation>錯誤:沒有名稱。</translation>
     </message>
 </context>
 <context>
@@ -221,7 +217,7 @@
     <message>
         <location filename="../src/res/qml/rotation_page/redirected/AutoTurnGroupBox.qml" line="265"/>
         <source>Detangle Min Rotations</source>
-        <translation>解除纏繞最小角度</translation>
+        <translation>最小解除纏繞角度</translation>
     </message>
     <message>
         <location filename="../src/res/qml/rotation_page/redirected/AutoTurnGroupBox.qml" line="299"/>
@@ -258,7 +254,7 @@
     <message>
         <location filename="../src/res/qml/steamvr_page/camera/CameraGroupBox.qml" line="39"/>
         <source>Show camera on bounds collision</source>
-        <translation>邊界碰撞時顯示相機</translation>
+        <translation>碰撞邊界時顯示相機</translation>
     </message>
     <message>
         <location filename="../src/res/qml/steamvr_page/camera/CameraGroupBox.qml" line="51"/>
@@ -342,7 +338,7 @@
     <message>
         <location filename="../src/res/qml/chaperone_page/chaperonemisc/ChaperoneMiscGroupBox.qml" line="65"/>
         <source>Disable chaperone below height </source>
-        <translation>低於時關閉 </translation>
+        <translation>低於時關閉</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/chaperonemisc/ChaperoneMiscGroupBox.qml" line="142"/>
@@ -380,7 +376,7 @@
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="14"/>
         <source>Chaperone Settings</source>
-        <translation>Chaperone 導護系統設定</translation>
+        <translation>導護系統設定</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="31"/>
@@ -429,37 +425,37 @@
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="127"/>
         <source>Visibility Setting</source>
-        <translation>可視度設定</translation>
+        <translation>可視度</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="136"/>
         <source>Fade Distance Setting</source>
-        <translation>關閉距離設定</translation>
+        <translation>淡出距離</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="145"/>
         <source>Center Marker Setting</source>
-        <translation>中央標示設定</translation>
+        <translation>中央標示</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="154"/>
         <source>Play Space Marker Setting</source>
-        <translation>遊玩範圍標示設定</translation>
+        <translation>遊玩範圍標示</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="163"/>
         <source>Floor Bounds Always On Setting</source>
-        <translation>永遠顯示地面邊界設定</translation>
+        <translation>永遠顯示地面邊界</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="172"/>
         <source>Force Bounds Setting</source>
-        <translation>永遠顯示整體邊界設定</translation>
+        <translation>永遠顯示整體邊界</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="181"/>
         <source>Proximity Warning Settings</source>
-        <translation>接近警示設定</translation>
+        <translation>接近警示</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="189"/>
@@ -474,7 +470,7 @@
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="205"/>
         <source>ERROR: Offsets not reset.</source>
-        <translation>錯誤:沒有重設補償。</translation>
+        <translation>錯誤:沒有重設偏移量。</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="244"/>
@@ -514,7 +510,7 @@
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="459"/>
         <source>Fade Distance</source>
-        <translation>關閉距離</translation>
+        <translation>淡出距離</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/ChaperonePage.qml" line="526"/>
@@ -660,7 +656,7 @@
     <message>
         <location filename="../src/res/qml/motion_page/gravity/GravityGroupBox.qml" line="93"/>
         <source>Save Momentum</source>
-        <translation>儲存動量</translation>
+        <translation>保持動量</translation>
     </message>
     <message>
         <location filename="../src/res/qml/motion_page/gravity/GravityGroupBox.qml" line="109"/>
@@ -670,7 +666,7 @@
     <message>
         <location filename="../src/res/qml/motion_page/gravity/GravityGroupBox.qml" line="141"/>
         <source>Fling Strength</source>
-        <translation>投射力</translation>
+        <translation>投射強度</translation>
     </message>
 </context>
 <context>
@@ -678,7 +674,7 @@
     <message>
         <location filename="../src/res/qml/motion_page/height_toggle/HeightToggleGroupBox.qml" line="11"/>
         <source>Height Toggle / Gravity Floor Offset</source>
-        <translation>地面高度補償調整</translation>
+        <translation>高度偏移</translation>
     </message>
     <message>
         <location filename="../src/res/qml/motion_page/height_toggle/HeightToggleGroupBox.qml" line="23"/>
@@ -688,12 +684,12 @@
     <message>
         <location filename="../src/res/qml/motion_page/height_toggle/HeightToggleGroupBox.qml" line="34"/>
         <source>Height Offset (+ is down)</source>
-        <translation>地面高度(向下延伸)</translation>
+        <translation>高度偏移量(向下延伸)</translation>
     </message>
     <message>
         <location filename="../src/res/qml/motion_page/height_toggle/HeightToggleGroupBox.qml" line="61"/>
         <source>Set From Y-Offset</source>
-        <translation>從縱軸補償設定</translation>
+        <translation>從縱軸偏移</translation>
     </message>
 </context>
 <context>
@@ -771,7 +767,7 @@
     <message>
         <location filename="../src/res/qml/utilities_page/keyboard_utils/KeyboardGroupBox.qml" line="171"/>
         <source>Bindings</source>
-        <translation>按鍵綁定</translation>
+        <translation>快速鍵</translation>
     </message>
     <message>
         <location filename="../src/res/qml/utilities_page/keyboard_utils/KeyboardGroupBox.qml" line="186"/>
@@ -998,7 +994,7 @@
     <message>
         <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="11"/>
         <source>Profiles</source>
-        <translation>設定檔</translation>
+        <translation>偏移設定檔</translation>
     </message>
     <message>
         <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="23"/>
@@ -1140,17 +1136,17 @@
     <message>
         <location filename="../src/res/qml/chaperone_page/proximity_warnings/ProximityWarningsGroupBox.qml" line="67"/>
         <source>Audio Warning</source>
-        <translation>音訊警示</translation>
+        <translation>警示音效</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/proximity_warnings/ProximityWarningsGroupBox.qml" line="79"/>
         <source>Loop Audio</source>
-        <translation>音訊循環</translation>
+        <translation>音效循環</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/proximity_warnings/ProximityWarningsGroupBox.qml" line="93"/>
         <source>Volume by Proximity</source>
-        <translation>鄰近音量</translation>
+        <translation>音量基於距離</translation>
     </message>
     <message>
         <location filename="../src/res/qml/chaperone_page/proximity_warnings/ProximityWarningsGroupBox.qml" line="107"/>
@@ -1387,7 +1383,7 @@
     <message>
         <location filename="../src/res/qml/SettingsPage.qml" line="137"/>
         <source>Enable Automatic Crash Recovery of Chaperone Config</source>
-        <translation>啟動自動恢復導護系統</translation>
+        <translation>啟動自動恢復導護系統設定</translation>
     </message>
     <message>
         <location filename="../src/res/qml/SettingsPage.qml" line="149"/>
@@ -1412,7 +1408,7 @@
     <message>
         <location filename="../src/res/qml/SettingsPage.qml" line="200"/>
         <source>Chaperone</source>
-        <translation>Chaperone 導護系統</translation>
+        <translation>導護系統</translation>
     </message>
     <message>
         <location filename="../src/res/qml/SettingsPage.qml" line="208"/>
@@ -1547,7 +1543,7 @@
     <message>
         <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="192"/>
         <source>Force Bounds</source>
-        <translation>整體邊界</translation>
+        <translation>顯示邊界</translation>
     </message>
     <message>
         <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="210"/>
@@ -1565,7 +1561,7 @@
     <message>
         <location filename="../src/res/qml/utilities_page/space_fix/SpaceFixGroupBox.qml" line="20"/>
         <source>Place one controller on the ground, and ensure it is tracked.</source>
-        <translation>請把一個控制器放置在地上，並確保追蹤正常。</translation>
+        <translation>請把一隻控制器放置在地上，並確保追蹤正常。</translation>
     </message>
     <message>
         <location filename="../src/res/qml/utilities_page/space_fix/SpaceFixGroupBox.qml" line="27"/>
@@ -1575,7 +1571,7 @@
     <message>
         <location filename="../src/res/qml/utilities_page/space_fix/SpaceFixGroupBox.qml" line="48"/>
         <source>Fix Floor</source>
-        <translation>校正地面</translation>
+        <translation>地面校正</translation>
     </message>
     <message>
         <location filename="../src/res/qml/utilities_page/space_fix/SpaceFixGroupBox.qml" line="61"/>
@@ -1590,12 +1586,12 @@
     <message>
         <location filename="../src/res/qml/utilities_page/space_fix/SpaceFixGroupBox.qml" line="91"/>
         <source>Apply Space Settings Offsets as Center</source>
-        <translation>將空間設定補償設為中央</translation>
+        <translation>將空間偏移設定設為中央</translation>
     </message>
     <message>
         <location filename="../src/res/qml/utilities_page/space_fix/SpaceFixGroupBox.qml" line="104"/>
         <source>Revert All Changes from This Session</source>
-        <translation>取消這次使用時的所有變更</translation>
+        <translation>取消這次遊玩時的所有變更</translation>
     </message>
 </context>
 <context>
@@ -1794,7 +1790,7 @@
     <message>
         <location filename="../src/res/qml/steamvr_page/steamvrbind/SteamVRBindGroupBox.qml" line="62"/>
         <source>Open Bindings</source>
-        <translation>開啟配置</translation>
+        <translation>按鍵綁定</translation>
     </message>
     <message>
         <location filename="../src/res/qml/steamvr_page/steamvrbind/SteamVRBindGroupBox.qml" line="77"/>
@@ -1985,12 +1981,12 @@
     <message>
         <location filename="../src/res/qml/video_page/miscvid/VideoMiscGroupBox.qml" line="32"/>
         <source>Advanced SS Filtering</source>
-        <translation>進階超取樣濾鏡</translation>
+        <translation>進階超取樣過濾</translation>
     </message>
     <message>
         <location filename="../src/res/qml/video_page/miscvid/VideoMiscGroupBox.qml" line="44"/>
         <source>Use Overlay For Color</source>
-        <translation>使用內嵌介面採現</translation>
+        <translation>使用內嵌介面彩現</translation>
     </message>
 </context>
 <context>
@@ -2012,12 +2008,8 @@
     </message>
     <message>
         <location filename="../src/res/qml/video_page/dialogboxes/VideoNewProfileDialog.qml" line="38"/>
-        <source>ERROR: Empty profile name.</source>
-        <translation>錯誤:沒有名稱。</translation>
-    </message>
-    <message>
         <source>ERROR: No name given.</source>
-        <translation type="vanished">錯誤:沒有名稱。</translation>
+        <translation>錯誤:沒有名稱。</translation>
     </message>
 </context>
 <context>
@@ -2075,7 +2067,7 @@
     <message>
         <location filename="../src/overlaycontroller.cpp" line="146"/>
         <source>Is OpenVR running?</source>
-        <translation>已有開啟的OpenVR?</translation>
+        <translation>已有開啟的OVRAS?</translation>
     </message>
     <message>
         <location filename="../src/overlaycontroller.cpp" line="429"/>
@@ -2128,7 +2120,7 @@
     <message>
         <location filename="../src/res/qml/common/mainwidget.qml" line="71"/>
         <source>Chaperone</source>
-        <translation>導護系統</translation>
+        <translation>Chaperone 導護系統</translation>
     </message>
     <message>
         <location filename="../src/res/qml/common/mainwidget.qml" line="72"/>
