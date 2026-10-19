@@ -379,7 +379,7 @@ private:
         BoolSettingValue{ BoolSetting::APPLICATION_aiTranslatedZhCn,
                           SettingCategory::Application,
                           QtInfo{ "aiTranslated_zh_CN" },
-                          true },
+                          false },
         // Whether the AI translation prompt has been answered for each language.
         BoolSettingValue{ BoolSetting::APPLICATION_aiTranslationPromptSeenEn,
                           SettingCategory::Application,
