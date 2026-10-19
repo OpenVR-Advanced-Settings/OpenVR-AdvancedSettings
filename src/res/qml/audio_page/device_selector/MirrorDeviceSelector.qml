@@ -48,6 +48,14 @@ RowLayout {
             setShownAudioDevice(AudioTabController.mirrorDeviceIndex)
         }
     }
+    // The "<None>" entry is built in JS, so retranslate() can't update it; rebuild instead.
+    Connections {
+        target: OverlayController
+        function onLanguageChanged() {
+            audioMirrorNameCombo.devices = getAudioDeviceList()
+            setShownAudioDevice(AudioTabController.mirrorDeviceIndex)
+        }
+    }
     function getAudioDeviceList() {
         var devices = [qsTr("<None>")]
         var playbackDevicesCount = AudioTabController.getPlaybackDeviceCount()

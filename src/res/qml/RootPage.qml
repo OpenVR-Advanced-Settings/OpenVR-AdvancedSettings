@@ -118,7 +118,10 @@ MyStackViewPage {
                             id: summaryPlaySpaceModeText
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignRight
-                            text: qsTr("Unknown")
+                            // A binding (not assigned from JS) so it retranslates on language change.
+                            text: MoveCenterTabController.trackingUniverse === 0 ? qsTr("Sitting")
+                                : MoveCenterTabController.trackingUniverse === 1 ? qsTr("Standing")
+                                : qsTr("Unknown(%1)").arg(MoveCenterTabController.trackingUniverse)
                         }
                     }
                     VerticalSeparator {
@@ -334,14 +337,6 @@ MyStackViewPage {
            summaryVersionCheckTextRect.color = "transparent"
        }
 
-
-       if (MoveCenterTabController.trackingUniverse === 0) {
-           summaryPlaySpaceModeText.text = qsTr("Sitting")
-       } else if (MoveCenterTabController.trackingUniverse === 1) {
-           summaryPlaySpaceModeText.text = qsTr("Standing")
-       } else {
-           summaryPlaySpaceModeText.text = qsTr("Unknown(%1)").arg(MoveCenterTabController.trackingUniverse)
-       }
        updateStatistics()
        if (visible) {
            summaryUpdateTimer.start()
@@ -404,19 +399,6 @@ MyStackViewPage {
        }
        function onPttEnabledChanged() {
            summaryPttToggle.checked = AudioTabController.pttEnabled
-       }
-   }
-
-   Connections {
-       target: MoveCenterTabController
-       function onTrackingUniverseChanged() {
-           if (MoveCenterTabController.trackingUniverse === 0) {
-               summaryPlaySpaceModeText.text = qsTr("Sitting")
-           } else if (MoveCenterTabController.trackingUniverse === 1) {
-               summaryPlaySpaceModeText.text = qsTr("Standing")
-           } else {
-               summaryPlaySpaceModeText.text = qsTr("Unknown(%1)").arg(MoveCenterTabController.trackingUniverse)
-           }
        }
    }
 

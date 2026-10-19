@@ -26,7 +26,10 @@ SettingsGroupBox {
             MyText {
                 id: spaceModeText
                 font.bold: true
-                text: qsTr("Standing")
+                // A binding (not assigned from JS) so it retranslates on language change.
+                text: MoveCenterTabController.trackingUniverse === 0 ? qsTr("Sitting")
+                    : MoveCenterTabController.trackingUniverse === 1 ? qsTr("Standing")
+                    : qsTr("Unknown(%1)").arg(MoveCenterTabController.trackingUniverse)
             }
         }
 
@@ -103,16 +106,6 @@ SettingsGroupBox {
         }
     }
 
-    function updateTrackingUniverseText() {
-        if (MoveCenterTabController.trackingUniverse === 0) {
-            spaceModeText.text = qsTr("Sitting")
-        } else if (MoveCenterTabController.trackingUniverse === 1) {
-            spaceModeText.text = qsTr("Standing")
-        } else {
-            spaceModeText.text = qsTr("Unknown(%1)").arg(MoveCenterTabController.trackingUniverse)
-        }
-    }
-
     function reloadOffsetProfiles() {
         var profiles = [""]
         var profileCount = MoveCenterTabController.getOffsetProfileCount()
@@ -124,15 +117,11 @@ SettingsGroupBox {
     }
 
     Component.onCompleted: {
-        updateTrackingUniverseText()
         reloadOffsetProfiles()
     }
 
     Connections {
         target: MoveCenterTabController
-        function onTrackingUniverseChanged() {
-            updateTrackingUniverseText()
-        }
         function onOffsetProfilesUpdated() {
             reloadOffsetProfiles()
         }
