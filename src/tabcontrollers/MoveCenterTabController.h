@@ -200,9 +200,12 @@ private:
         = vr::TrackedControllerRole_Invalid;
     vr::ETrackedControllerRole m_lastOrientHand
         = vr::TrackedControllerRole_Invalid;
-    // Orient hand rotation in the frame before the orientation offset
-    vr::HmdQuaternion_t m_lastOrientHandQuaternion
-        = { k_quaternionInvalidValue, 0.0, 0.0, 0.0 };
+    // Orient hand raw pose from the last update
+    vr::HmdMatrix34_t m_lastOrientHandMatrix
+        = { { { 1.0f, 0.0f, 0.0f, 0.0f },
+              { 0.0f, 1.0f, 0.0f, 0.0f },
+              { 0.0f, 0.0f, 1.0f, 0.0f } } };
+    bool m_lastOrientHandValid = false;
     bool m_leftHandDragPressed = false;
     bool m_rightHandDragPressed = false;
     bool m_overrideLeftHandDragPressed = false;
@@ -279,7 +282,7 @@ private:
                                    double angle );
     void updateHandDrag( vr::TrackedDevicePose_t* devicePoses, double angle );
     void updateHandTurn( vr::TrackedDevicePose_t* devicePoses, double angle );
-    void updateHandOrient( vr::TrackedDevicePose_t* devicePoses );
+    void updateHandOrient();
     void updateGravity();
     void updateSpace( bool forceUpdate = false );
     vr::HmdMatrix34_t orientationOffsetMatrix() const;

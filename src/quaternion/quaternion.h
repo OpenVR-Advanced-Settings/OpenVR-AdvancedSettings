@@ -182,14 +182,14 @@ inline vr::HmdQuaternion_t conjugate( const vr::HmdQuaternion_t& quat )
     };
 }
 
-// Inverse of fromEulerAngles, angles in radians. Pitch is kept within
+// Inverse of fromEulerAngles from a rotation matrix (translation is ignored),
+// angles in radians. Pitch is kept within
 // [-pi/2, pi/2], roll is folded into yaw at gimbal lock.
-inline void toEulerAngles( const vr::HmdQuaternion_t& quat,
+inline void toEulerAngles( const vr::HmdMatrix34_t& m,
                            double& roll,
                            double& pitch,
                            double& yaw )
 {
-    vr::HmdMatrix33_t m = toHmdMatrix33( quat );
     double sinPitch = std::fmax(
         -1.0, std::fmin( 1.0, -static_cast<double>( m.m[1][2] ) ) );
     pitch = std::asin( sinPitch );

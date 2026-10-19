@@ -2626,8 +2626,7 @@ void MoveCenterTabController::updateHandTurn(
     m_lastRotateHand = m_activeTurnHand;
 }
 
-void MoveCenterTabController::updateHandOrient(
-    vr::TrackedDevicePose_t* devicePoses )
+void MoveCenterTabController::updateHandOrient()
 {
     auto orientHandId
         = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
@@ -2640,78 +2639,134 @@ void MoveCenterTabController::updateHandOrient(
         // detect new release of orient bind
         if ( m_lastOrientHand != vr::TrackedControllerRole_Invalid )
         {
+            emit offsetXChanged( m_offsetX );
+            emit offsetYChanged( m_offsetY );
+            emit offsetZChanged( m_offsetZ );
             emit offsetRollChanged( m_roll );
             emit offsetPitchChanged( m_pitch );
             emit offsetYawChanged( m_yaw );
         }
+        m_lastOrientHandValid = false;
         m_lastOrientHand = m_activeOrientHand;
         return;
     }
 
-    vr::TrackedDevicePose_t* orientPose;
-    orientPose = devicePoses + orientHandId;
-    if ( m_seatedModeDetected )
-    {
-        vr::TrackedDevicePose_t
-            seatedDevicePoses[vr::k_unMaxTrackedDeviceCount];
-        vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
-            vr::TrackingUniverseSeated,
-            0.0f,
-            seatedDevicePoses,
-            vr::k_unMaxTrackedDeviceCount );
-        orientPose = seatedDevicePoses + orientHandId;
-    }
+    // Raw poses don't include our offsets, so the hand's rotation change
+    // doesn't depend on when the runtime picks up the new orientation.
+    vr::TrackedDevicePose_t rawDevicePoses[vr::k_unMaxTrackedDeviceCount];
+    vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
+        vr::TrackingUniverseRawAndUncalibrated,
+        0.0f,
+        rawDevicePoses,
+        vr::k_unMaxTrackedDeviceCount );
+    vr::TrackedDevicePose_t* orientPose = rawDevicePoses + orientHandId;
+    vr::TrackedDevicePose_t* hmdPose
+        = rawDevicePoses + vr::k_unTrackedDeviceIndex_Hmd;
 
     if ( !orientPose->bPoseIsValid || !orientPose->bDeviceIsConnected
          || orientPose->eTrackingResult != vr::TrackingResult_Running_OK )
     {
+        m_lastOrientHandValid = false;
         m_lastOrientHand = m_activeOrientHand;
         return;
     }
+    vr::HmdMatrix34_t handMatrix = orientPose->mDeviceToAbsoluteTracking;
 
-    // The universe center is rotation * reset center * orientation offset,
-    // so applying the orientation offset to the hand gives its rotation in a
-    // frame that doesn't move while we change the offset.
-    vr::HmdMatrix34_t orientationMatrix = orientationOffsetMatrix();
-    vr::HmdMatrix34_t handMatrixAbsolute;
-    utils::matMul33( handMatrixAbsolute,
-                     orientationMatrix,
-                     orientPose->mDeviceToAbsoluteTracking );
-    vr::HmdQuaternion_t handQuaternion
-        = quaternion::fromHmdMatrix34( handMatrixAbsolute );
-
-    // Checking for invalid quaternion using < because == isn't guaranteed
-    // for doubles comparison.
-    if ( m_lastOrientHand == m_activeOrientHand
-         && m_lastOrientHandQuaternion.w
-                >= k_quaternionUnderIsInvalidValueThreshold )
+    if ( m_lastOrientHand == m_activeOrientHand && m_lastOrientHandValid )
     {
-        // rotation of the hand since last update
-        vr::HmdQuaternion_t handDiffQuaternion
-            = quaternion::multiply( handQuaternion,
-                                    quaternion::conjugate(
-                                        m_lastOrientHandQuaternion ) );
+        // rotation of the hand since last update, in raw axes
+        vr::HmdMatrix34_t handDiff;
+        utils::matMul33( handDiff,
+                         handMatrix,
+                         quaternion::invertRigid( m_lastOrientHandMatrix ) );
 
-        // rotate the offset by the same amount so the hand keeps its
-        // orientation relative to the space
-        vr::HmdQuaternion_t newOrientation = quaternion::multiply(
-            handDiffQuaternion,
-            quaternion::fromEulerAngles(
-                static_cast<double>( m_roll ) * M_PI / 180.0,
-                static_cast<double>( m_pitch ) * M_PI / 180.0,
-                static_cast<double>( m_yaw ) * M_PI / 180.0 ) );
+        // updateSpace builds the space as rotation * center * orientation,
+        // with the offsets along the center's axes
+        const vr::HmdMatrix34_t& center = m_seatedModeDetected
+                                              ? m_seatedCenterForReset
+                                              : m_universeCenterForReset;
+        vr::HmdMatrix34_t rotationMatrix;
+        utils::initRotationMatrix(
+            rotationMatrix,
+            1,
+            static_cast<float>( m_rotation * k_centidegreesToRadians ) );
+        vr::HmdMatrix34_t basis;
+        utils::matMul33( basis, rotationMatrix, center );
+        vr::HmdMatrix34_t basisInverse = quaternion::invertRigid( basis );
+
+        // rotate the space with the hand:
+        // basis * newOrientation = handDiff * basis * oldOrientation
+        vr::HmdMatrix34_t oldOrientation = orientationOffsetMatrix();
+        vr::HmdMatrix34_t handDiffInBasis;
+        vr::HmdMatrix34_t temp;
+        utils::matMul33( temp, handDiff, basis );
+        utils::matMul33( handDiffInBasis, basisInverse, temp );
+        vr::HmdMatrix34_t newOrientation;
+        utils::matMul33( newOrientation, handDiffInBasis, oldOrientation );
 
         double roll = 0.0;
         double pitch = 0.0;
         double yaw = 0.0;
         quaternion::toEulerAngles( newOrientation, roll, pitch, yaw );
 
-        // set functions respect the axis locks
-        setOffsetRoll( static_cast<float>( roll * 180.0 / M_PI ), false );
-        setOffsetPitch( static_cast<float>( pitch * 180.0 / M_PI ), false );
+        // set functions respect the axis locks, pitch and roll can't be
+        // applied without the chaperone transforms
+        if ( chaperoneTransformsValid() )
+        {
+            setOffsetRoll( static_cast<float>( roll * 180.0 / M_PI ), false );
+            setOffsetPitch( static_cast<float>( pitch * 180.0 / M_PI ),
+                            false );
+        }
         setOffsetYaw( static_cast<float>( yaw * 180.0 / M_PI ), false );
+
+        // keep the hmd in place, the same way setRotation does for turns
+        if ( !universeCenteredRotation() && hmdPose->bPoseIsValid )
+        {
+            // rotation the space actually got after locks, in raw axes
+            vr::HmdMatrix34_t appliedOrientation = orientationOffsetMatrix();
+            vr::HmdMatrix34_t appliedDiffInBasis;
+            utils::matMul33( appliedDiffInBasis,
+                             appliedOrientation,
+                             quaternion::invertRigid( oldOrientation ) );
+            vr::HmdMatrix34_t appliedDiff;
+            utils::matMul33( temp, appliedDiffInBasis, basisInverse );
+            utils::matMul33( appliedDiff, basis, temp );
+
+            // space origin in raw coordinates
+            vr::HmdVector3_t origin;
+            for ( unsigned i = 0; i < 3; i++ )
+            {
+                origin.v[i] = center.m[i][3] + center.m[i][0] * m_offsetX
+                              + center.m[i][1] * m_offsetY
+                              + center.m[i][2] * m_offsetZ;
+            }
+
+            // rotating the space about the hmd moves the origin to
+            // hmd + appliedDiff * ( origin - hmd )
+            vr::HmdVector3_t hmdToOrigin;
+            for ( unsigned i = 0; i < 3; i++ )
+            {
+                hmdToOrigin.v[i]
+                    = origin.v[i] - hmdPose->mDeviceToAbsoluteTracking.m[i][3];
+            }
+            vr::HmdVector3_t rotatedHmdToOrigin;
+            utils::matMul33( rotatedHmdToOrigin, appliedDiff, hmdToOrigin );
+            vr::HmdVector3_t originDiff;
+            for ( unsigned i = 0; i < 3; i++ )
+            {
+                originDiff.v[i] = rotatedHmdToOrigin.v[i] - hmdToOrigin.v[i];
+            }
+
+            // offsets are along the center's axes
+            vr::HmdVector3_t offsetDiff;
+            utils::matMul33( offsetDiff, originDiff, center );
+            modOffsetX( offsetDiff.v[0], false );
+            modOffsetY( offsetDiff.v[1], false );
+            modOffsetZ( offsetDiff.v[2], false );
+        }
     }
-    m_lastOrientHandQuaternion = handQuaternion;
+    m_lastOrientHandMatrix = handMatrix;
+    m_lastOrientHandValid = true;
     m_lastOrientHand = m_activeOrientHand;
 }
 
@@ -3318,7 +3373,7 @@ void MoveCenterTabController::eventLoopTick(
             m_dragComfortFrameSkipCounter++;
         }
 
-        updateHandOrient( devicePoses );
+        updateHandOrient();
 
         if ( m_gravityActive
              && m_activeDragHand == vr::TrackedControllerRole_Invalid )
