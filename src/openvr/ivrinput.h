@@ -38,6 +38,12 @@ namespace action_keys
         = "/actions/motion/in/SwapSpaceDragToLeftHandOverride";
     constexpr auto swapSpaceDragToRightHandOverride
         = "/actions/motion/in/SwapSpaceDragToRightHandOverride";
+    constexpr auto customSpaceDrag = "/actions/motion/in/CustomSpaceDrag";
+    constexpr auto leftHandSpaceOrient
+        = "/actions/motion/in/LeftHandSpaceOrient";
+    constexpr auto rightHandSpaceOrient
+        = "/actions/motion/in/RightHandSpaceOrient";
+    constexpr auto customSpaceOrient = "/actions/motion/in/CustomSpaceOrient";
     constexpr auto gravityToggle = "/actions/motion/in/GravityToggle";
     constexpr auto gravityReverse = "/actions/motion/in/GravityReverse";
     constexpr auto resetOffsets = "/actions/motion/in/ResetOffsets";
@@ -143,6 +149,10 @@ public:
     bool optionalOverrideRightHandSpaceDrag();
     bool swapSpaceDragToLeftHandOverride();
     bool swapSpaceDragToRightHandOverride();
+    bool customSpaceDrag();
+    bool leftHandSpaceOrient();
+    bool rightHandSpaceOrient();
+    bool customSpaceOrient();
     bool gravityToggle();
     bool gravityReverse();
     bool heightToggle();
@@ -226,6 +236,10 @@ private:
     DigitalAction m_optionalOverrideRightHandSpaceDrag;
     DigitalAction m_swapSpaceDragToLeftHandOverride;
     DigitalAction m_swapSpaceDragToRightHandOverride;
+    DigitalAction m_customSpaceDrag;
+    DigitalAction m_leftHandSpaceOrient;
+    DigitalAction m_rightHandSpaceOrient;
+    DigitalAction m_customSpaceOrient;
     DigitalAction m_gravityToggle;
     DigitalAction m_gravityReverse;
     DigitalAction m_heightToggle;

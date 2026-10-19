@@ -121,6 +121,26 @@
       "type": "boolean"
     },
     {
+      "name": "/actions/motion/in/CustomSpaceDrag",
+      "requirement": "optional",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/motion/in/LeftHandSpaceOrient",
+      "requirement": "optional",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/motion/in/RightHandSpaceOrient",
+      "requirement": "optional",
+      "type": "boolean"
+    },
+    {
+      "name": "/actions/motion/in/CustomSpaceOrient",
+      "requirement": "optional",
+      "type": "boolean"
+    },
+    {
       "name": "/actions/motion/in/GravityToggle",
       "requirement": "optional",
       "type": "boolean"
@@ -288,6 +308,10 @@
         "/actions/motion/in/OptionalOverrideRightHandSpaceDrag" : "(Optional Override) Right Hand Space Drag",
         "/actions/motion/in/SwapSpaceDragToLeftHandOverride" : "Swap Active Space Drag to Left Hand (Override)",
         "/actions/motion/in/SwapSpaceDragToRightHandOverride" : "Swap Active Space Drag to Right Hand (Override)",
+        "/actions/motion/in/CustomSpaceDrag" : "Custom Space Drag",
+        "/actions/motion/in/LeftHandSpaceOrient" : "Left Hand Space Orient",
+        "/actions/motion/in/RightHandSpaceOrient" : "Right Hand Space Orient",
+        "/actions/motion/in/CustomSpaceOrient" : "Custom Space Orient",
         "/actions/motion/in/GravityToggle" : "Gravity Toggle",
         "/actions/motion/in/GravityReverse" : "Gravity Reverse",
         "/actions/motion/in/ResetOffsets" : "Reset Offsets",

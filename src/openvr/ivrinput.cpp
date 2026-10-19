@@ -124,6 +124,10 @@ SteamIVRInput::SteamIVRInput()
           action_keys::swapSpaceDragToLeftHandOverride ),
       m_swapSpaceDragToRightHandOverride(
           action_keys::swapSpaceDragToRightHandOverride ),
+      m_customSpaceDrag( action_keys::customSpaceDrag ),
+      m_leftHandSpaceOrient( action_keys::leftHandSpaceOrient ),
+      m_rightHandSpaceOrient( action_keys::rightHandSpaceOrient ),
+      m_customSpaceOrient( action_keys::customSpaceOrient ),
       m_gravityToggle( action_keys::gravityToggle ),
       m_gravityReverse( action_keys::gravityReverse ),
       m_heightToggle( action_keys::heightToggle ),
@@ -257,6 +261,26 @@ bool SteamIVRInput::swapSpaceDragToRightHandOverride()
 {
     return isDigitalActionActivatedConstant(
         m_swapSpaceDragToRightHandOverride );
+}
+
+bool SteamIVRInput::customSpaceDrag()
+{
+    return isDigitalActionActivatedConstant( m_customSpaceDrag );
+}
+
+bool SteamIVRInput::leftHandSpaceOrient()
+{
+    return isDigitalActionActivatedConstant( m_leftHandSpaceOrient );
+}
+
+bool SteamIVRInput::rightHandSpaceOrient()
+{
+    return isDigitalActionActivatedConstant( m_rightHandSpaceOrient );
+}
+
+bool SteamIVRInput::customSpaceOrient()
+{
+    return isDigitalActionActivatedConstant( m_customSpaceOrient );
 }
 
 bool SteamIVRInput::gravityToggle()
