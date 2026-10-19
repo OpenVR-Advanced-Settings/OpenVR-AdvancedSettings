@@ -281,7 +281,7 @@ private:
     void updateHmdRotationCounter( vr::TrackedDevicePose_t hmdPose,
                                    double angle );
     void updateHandDrag();
-    void updateHandTurn( vr::TrackedDevicePose_t* devicePoses, double angle );
+    void updateHandTurn();
     void updateHandOrient();
     void updateGravity();
     void updateSpace( bool forceUpdate = false );

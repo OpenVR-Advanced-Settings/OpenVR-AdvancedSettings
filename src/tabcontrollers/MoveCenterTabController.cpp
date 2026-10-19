@@ -22,21 +22,6 @@ void rotateCoordinates( double coordinates[3], double angle )
     coordinates[2] = newZ;
 }
 
-void rotateFloatCoordinates( float coordinates[3], float angle )
-{
-    if ( angle == 0 )
-    {
-        return;
-    }
-    // crazy casts for compiler warnings
-    float s = static_cast<float>( sin( static_cast<double>( angle ) ) );
-    float c = static_cast<float>( cos( static_cast<double>( angle ) ) );
-    float newX = coordinates[0] * c - coordinates[2] * s;
-    float newZ = coordinates[0] * s + coordinates[2] * c;
-    coordinates[0] = newX;
-    coordinates[2] = newZ;
-}
-
 // Wraps an angle in degrees into the (-180, 180] range
 float wrapDegrees( float degrees )
 {
@@ -422,45 +407,42 @@ void MoveCenterTabController::setRotation( int value, bool notify )
 
         double angle = ( value - m_rotation ) * k_centidegreesToRadians;
 
-        // Get hmd pose matrix.
+        // Get hmd pose matrix. Raw poses don't include our rotation or
+        // orientation, so the pivot stays right while the space is tilted.
         vr::TrackedDevicePose_t
             devicePosesForRot[vr::k_unMaxTrackedDeviceCount];
-
-        // source must be current universe
-        if ( m_trackingUniverse == vr::TrackingUniverseSeated )
-        {
-            vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
-                vr::TrackingUniverseSeated,
-                0.0f,
-                devicePosesForRot,
-                vr::k_unMaxTrackedDeviceCount );
-        }
-        else
-        {
-            vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
-                vr::TrackingUniverseStanding,
-                0.0f,
-                devicePosesForRot,
-                vr::k_unMaxTrackedDeviceCount );
-        }
+        vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
+            vr::TrackingUniverseRawAndUncalibrated,
+            0.0f,
+            devicePosesForRot,
+            vr::k_unMaxTrackedDeviceCount );
 
         vr::HmdMatrix34_t oldHmdPos
             = devicePosesForRot[0].mDeviceToAbsoluteTracking;
 
-        // Set up xyz coordinate values from pose matrix.
-        double oldHmdXyz[3] = { static_cast<double>( oldHmdPos.m[0][3] ),
-                                static_cast<double>( oldHmdPos.m[1][3] ),
-                                static_cast<double>( oldHmdPos.m[2][3] ) };
-        double newHmdXyz[3] = { static_cast<double>( oldHmdPos.m[0][3] ),
-                                static_cast<double>( oldHmdPos.m[1][3] ),
-                                static_cast<double>( oldHmdPos.m[2][3] ) };
+        // center must match the current universe
+        const vr::HmdMatrix34_t& center
+            = m_trackingUniverse == vr::TrackingUniverseSeated
+                  ? m_seatedCenterForReset
+                  : m_universeCenterForReset;
 
-        // Convert oldHmdXyz into un-rotated coordinates.
-        double oldAngle = -m_rotation * k_centidegreesToRadians;
-        rotateCoordinates( oldHmdXyz, oldAngle );
+        // Get the hmd in un-rotated coordinates relative to the space
+        // origin: along the center's axes, minus the offsets.
+        vr::HmdVector3_t rawHmdXyz;
+        for ( unsigned i = 0; i < 3; i++ )
+        {
+            rawHmdXyz.v[i] = oldHmdPos.m[i][3] - center.m[i][3];
+        }
+        vr::HmdVector3_t centerHmdXyz;
+        utils::matMul33( centerHmdXyz, rawHmdXyz, center );
+        double oldHmdXyz[3]
+            = { static_cast<double>( centerHmdXyz.v[0] - m_offsetX ),
+                static_cast<double>( centerHmdXyz.v[1] - m_offsetY ),
+                static_cast<double>( centerHmdXyz.v[2] - m_offsetZ ) };
+        double newHmdXyz[3] = { oldHmdXyz[0], oldHmdXyz[1], oldHmdXyz[2] };
 
         // Set newHmdXyz to have additional rotation from incoming angle change.
-        rotateCoordinates( newHmdXyz, oldAngle - angle );
+        rotateCoordinates( newHmdXyz, -angle );
 
         // find difference in x,z offset due to incoming angle change
         // (coordinates are in un-rotated axis).
@@ -2542,9 +2524,7 @@ void MoveCenterTabController::updateHandDrag()
     m_lastMoveHand = m_activeDragHand;
 }
 
-void MoveCenterTabController::updateHandTurn(
-    vr::TrackedDevicePose_t* devicePoses,
-    double angle )
+void MoveCenterTabController::updateHandTurn()
 {
     auto rotateHandId = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
         m_activeTurnHand );
@@ -2560,27 +2540,32 @@ void MoveCenterTabController::updateHandTurn(
         m_lastRotateHand = m_activeTurnHand;
         return;
     }
-    vr::TrackedDevicePose_t* rotatePose = devicePoses + rotateHandId;
+    // Raw poses don't include our rotation or orientation, so a turn can't
+    // feed back into itself while the space is tilted.
+    vr::TrackedDevicePose_t rawDevicePoses[vr::k_unMaxTrackedDeviceCount];
+    vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
+        vr::TrackingUniverseRawAndUncalibrated,
+        0.0f,
+        rawDevicePoses,
+        vr::k_unMaxTrackedDeviceCount );
+    vr::TrackedDevicePose_t* rotatePose = rawDevicePoses + rotateHandId;
     if ( !rotatePose->bPoseIsValid || !rotatePose->bDeviceIsConnected
          || rotatePose->eTrackingResult != vr::TrackingResult_Running_OK )
     {
         m_lastRotateHand = m_activeTurnHand;
         return;
     }
-    // Get hand's rotation.
-    // handMatrix is in rotated coordinates.
+    // Get hand's rotation in raw coordinates.
     vr::HmdMatrix34_t handMatrix = rotatePose->mDeviceToAbsoluteTracking;
 
-    // We need un-rotated coordinates for valid comparison between
-    // handQuaternion and lastHandQuaternion. Set up (un)rotation
-    // matrix.
-    vr::HmdMatrix34_t handMatrixRotMat;
+    // Express it in the center's axes, the same un-rotated coordinates the
+    // universe poses gave once un-rotated.
+    const vr::HmdMatrix34_t& center = m_seatedModeDetected
+                                          ? m_seatedCenterForReset
+                                          : m_universeCenterForReset;
     vr::HmdMatrix34_t handMatrixAbsolute;
-    utils::initRotationMatrix(
-        handMatrixRotMat, 1, static_cast<float>( angle ) );
-
-    // Get handMatrixAbsolute in un-rotated coordinates.
-    utils::matMul33( handMatrixAbsolute, handMatrixRotMat, handMatrix );
+    utils::matMul33(
+        handMatrixAbsolute, quaternion::invertRigid( center ), handMatrix );
 
     // Convert pose matrix to quaternion
     m_handQuaternion = quaternion::fromHmdMatrix34( handMatrixAbsolute );
@@ -3170,35 +3155,32 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
     // Center Marker for playspace.
     if ( parent->m_chaperoneTabController.m_centerMarkerOverlayNeedsUpdate )
     {
-        // Set Unrotated Coordinates
-        float universePlayCenterTempCoords[3] = { 0.0f, 0.0f, 0.0f };
-        universePlayCenterTempCoords[0]
-            -= offsetUniverseCenter.m[0][3] - m_universeCenterForReset.m[0][3];
-        universePlayCenterTempCoords[1]
-            -= offsetUniverseCenter.m[1][3] - m_universeCenterForReset.m[1][3];
-        universePlayCenterTempCoords[2]
-            -= offsetUniverseCenter.m[2][3] - m_universeCenterForReset.m[2][3];
-        // Rotate un-rotated to rotated
-        rotateFloatCoordinates( universePlayCenterTempCoords,
-                                static_cast<float>( offsetUniverseCenterYaw ) );
+        // The marker sits at the raw play center, so its pose in the space
+        // is the inverse of the space center applied to the reset center.
+        // Pitch and roll only reach the runtime through the transforms.
+        vr::HmdMatrix34_t appliedUniverseCenter
+            = hasTiltOffset() && chaperoneTransformsValid()
+                  ? offsetUniverseCenter
+                  : quaternion::yawOnly( offsetUniverseCenter );
+        vr::HmdMatrix34_t universeCenterInverse
+            = quaternion::invertRigid( appliedUniverseCenter );
+
         // Set Up orientation properly away from raw center
-        utils::matMul33(
-            m_offsetmatrix, offsetUniverseCenter, utils::k_forwardUpMatrix );
-        vr::HmdMatrix34_t rotMatrix;
-        utils::initRotationMatrix(
-            rotMatrix,
-            1,
-            static_cast<float>( -( ( m_rotation * k_centidegreesToRadians )
-                                   + offsetUniverseCenterYaw ) ) );
+        utils::matMul33( m_offsetmatrix,
+                         m_universeCenterForReset,
+                         utils::k_forwardUpMatrix );
 
-        // Rotates orientation At playspace center
         vr::HmdMatrix34_t finalmatrix;
-
-        utils::matMul33( finalmatrix, rotMatrix, m_offsetmatrix );
-
-        finalmatrix.m[0][3] = universePlayCenterTempCoords[0];
-        finalmatrix.m[1][3] = universePlayCenterTempCoords[1];
-        finalmatrix.m[2][3] = universePlayCenterTempCoords[2];
+        utils::matMul33( finalmatrix, universeCenterInverse, m_offsetmatrix );
+        for ( unsigned i = 0; i < 3; i++ )
+        {
+            finalmatrix.m[i][3] = universeCenterInverse.m[i][3];
+            for ( unsigned j = 0; j < 3; j++ )
+            {
+                finalmatrix.m[i][3] += universeCenterInverse.m[i][j]
+                                       * m_universeCenterForReset.m[j][3];
+            }
+        }
         if ( m_trackingUniverse == vr::TrackingUniverseSeated )
         {
             vr::HmdMatrix34_t temp;
@@ -3350,7 +3332,7 @@ void MoveCenterTabController::eventLoopTick(
         if ( m_turnComfortFrameSkipCounter >= static_cast<unsigned>(
                  ( turnComfortFactor() * turnComfortFactor() ) ) )
         {
-            updateHandTurn( devicePoses, angle );
+            updateHandTurn();
             m_turnComfortFrameSkipCounter = 0;
         }
         else
