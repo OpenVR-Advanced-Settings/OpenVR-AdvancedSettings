@@ -173,10 +173,14 @@ Rectangle {
                             }
                         }
 
-                        // Entries are centered as a block, so icons stay aligned.
+                        // Material's default padding eats into the label space; the Row handles it.
+                        leftPadding: 0
+                        rightPadding: 0
+
+                        // Entries are centered as a block (nudged left), so icons stay aligned.
                         contentItem: Row {
-                            leftPadding: Math.max(0, (sideBar.width - root.sideBarMenuWidth) / 2 - sideBarButton.leftPadding)
-                            spacing: 16
+                            leftPadding: Math.max(12, (sideBar.width - root.sideBarMenuWidth) / 2 - 10)
+                            spacing: 10
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
                                 source: root.iconBase + modelData.icon
@@ -188,9 +192,9 @@ Rectangle {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.text
                                 color: sideBarButton.selected || sideBarButton.activeFocus ? "#ffffff" : "#b8bcbf"
-                                // icon (26) + row spacing (16) + label
+                                // icon (26) + row spacing (10) + label
                                 function reportWidth() {
-                                    root.sideBarMenuWidth = Math.max(root.sideBarMenuWidth, 26 + 16 + implicitWidth)
+                                    root.sideBarMenuWidth = Math.max(root.sideBarMenuWidth, 26 + 10 + implicitWidth)
                                 }
                                 onImplicitWidthChanged: reportWidth()
                                 Component.onCompleted: reportWidth()
