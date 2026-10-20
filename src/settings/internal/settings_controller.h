@@ -676,6 +676,15 @@ private:
                             SettingCategory::Playspace,
                             QtInfo{ "customOrientDevice" },
                             "" },
+        // Serial of the left/right orient override, empty uses the controller.
+        StringSettingValue{ StringSetting::PLAYSPACE_leftOrientDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "leftOrientDevice" },
+                            "" },
+        StringSettingValue{ StringSetting::PLAYSPACE_rightOrientDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "rightOrientDevice" },
+                            "" },
     };
 
     constexpr static auto intSettingsSize

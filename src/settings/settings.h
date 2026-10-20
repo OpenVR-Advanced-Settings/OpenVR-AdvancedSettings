@@ -136,9 +136,11 @@ enum class StringSetting
     APPLICATION_language,
 
     PLAYSPACE_customOrientDevice,
+    PLAYSPACE_leftOrientDevice,
+    PLAYSPACE_rightOrientDevice,
 
     // LAST_ENUMERATOR must always be set to the last value
-    LAST_ENUMERATOR = PLAYSPACE_customOrientDevice,
+    LAST_ENUMERATOR = PLAYSPACE_rightOrientDevice,
 };
 
 enum class IntSetting

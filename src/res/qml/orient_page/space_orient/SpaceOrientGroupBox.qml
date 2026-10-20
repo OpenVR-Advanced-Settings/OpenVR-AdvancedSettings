@@ -4,15 +4,14 @@ import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-// Left/right override devices are UI only for now. Empty string means not set.
 SettingsGroupBox {
     id: spaceOrientGroupBox
     Layout.fillWidth: true
 
     title: qsTr("Space Orient")
 
-    property string leftOverrideDevice: ""
-    property string rightOverrideDevice: ""
+    property string leftOverrideDevice: MoveCenterTabController.leftOrientDevice
+    property string rightOverrideDevice: MoveCenterTabController.rightOrientDevice
     property string customOverrideDevice: MoveCenterTabController.customOrientDevice
 
     ColumnLayout {
@@ -47,7 +46,7 @@ SettingsGroupBox {
                     onClicked: {
                         spaceOrientDeviceDialog.openPopup(qsTr("Left Hand Override"),
                                                           leftOverrideDevice,
-                                                          function(device) { leftOverrideDevice = device })
+                                                          function(device) { MoveCenterTabController.leftOrientDevice = device })
                     }
                 }
 
@@ -91,7 +90,7 @@ SettingsGroupBox {
                     onClicked: {
                         spaceOrientDeviceDialog.openPopup(qsTr("Right Hand Override"),
                                                           rightOverrideDevice,
-                                                          function(device) { rightOverrideDevice = device })
+                                                          function(device) { MoveCenterTabController.rightOrientDevice = device })
                     }
                 }
 

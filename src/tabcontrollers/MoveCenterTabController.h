@@ -106,6 +106,10 @@ class MoveCenterTabController : public QObject
                     setOrientShortcutLeft NOTIFY orientShortcutLeftChanged )
     Q_PROPERTY( bool orientShortcutCustom READ orientShortcutCustom WRITE
                     setOrientShortcutCustom NOTIFY orientShortcutCustomChanged )
+    Q_PROPERTY( QString leftOrientDevice READ leftOrientDevice WRITE
+                    setLeftOrientDevice NOTIFY leftOrientDeviceChanged )
+    Q_PROPERTY( QString rightOrientDevice READ rightOrientDevice WRITE
+                    setRightOrientDevice NOTIFY rightOrientDeviceChanged )
     Q_PROPERTY( QString customOrientDevice READ customOrientDevice WRITE
                     setCustomOrientDevice NOTIFY customOrientDeviceChanged )
     Q_PROPERTY( bool turnBindLeft READ turnBindLeft WRITE setTurnBindLeft NOTIFY
@@ -210,8 +214,9 @@ private:
     };
     OrientSource m_activeOrientSource = OrientSource::None;
     OrientSource m_lastOrientSource = OrientSource::None;
-    // Device used by the custom orient bind, looked up on press
-    vr::TrackedDeviceIndex_t m_customOrientDeviceIndex
+    // Override device of the active orient bind, looked up when it activates
+    bool m_orientOverrideActive = false;
+    vr::TrackedDeviceIndex_t m_orientOverrideDeviceIndex
         = vr::k_unTrackedDeviceIndexInvalid;
     // Orient hand raw pose from the last update
     vr::HmdMatrix34_t m_lastOrientHandMatrix
@@ -297,6 +302,7 @@ private:
     void updateHandDrag();
     void updateHandTurn();
     void updateHandOrient();
+    void setActiveOrientSource( OrientSource source );
     void releaseOrientSource( OrientSource source );
     vr::TrackedDeviceIndex_t orientSourceDeviceIndex() const;
     void updateGravity();
@@ -335,6 +341,8 @@ public:
     bool orientShortcutRight() const;
     bool orientShortcutLeft() const;
     bool orientShortcutCustom() const;
+    QString leftOrientDevice() const;
+    QString rightOrientDevice() const;
     QString customOrientDevice() const;
     bool turnBindRight() const;
     bool turnBindLeft() const;
@@ -427,6 +435,8 @@ public slots:
     void setOrientShortcutRight( bool value, bool notify = true );
     void setOrientShortcutLeft( bool value, bool notify = true );
     void setOrientShortcutCustom( bool value, bool notify = true );
+    void setLeftOrientDevice( QString value, bool notify = true );
+    void setRightOrientDevice( QString value, bool notify = true );
     void setCustomOrientDevice( QString value, bool notify = true );
     void setTurnBindRight( bool value, bool notify = true );
     void setTurnBindLeft( bool value, bool notify = true );
@@ -489,6 +499,8 @@ signals:
     void orientShortcutRightChanged( bool value );
     void orientShortcutLeftChanged( bool value );
     void orientShortcutCustomChanged( bool value );
+    void leftOrientDeviceChanged( QString value );
+    void rightOrientDeviceChanged( QString value );
     void customOrientDeviceChanged( QString value );
     void turnBindRightChanged( bool value );
     void turnBindLeftChanged( bool value );

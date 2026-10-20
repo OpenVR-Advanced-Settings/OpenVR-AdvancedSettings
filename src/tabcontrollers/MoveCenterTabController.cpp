@@ -657,11 +657,10 @@ void MoveCenterTabController::setOrientShortcutCustom( bool value,
     }
 }
 
-// Display name of the saved custom orient device, only the serial is saved
-QString MoveCenterTabController::customOrientDevice() const
+// Display name of a saved orient override device, only the serial is saved
+QString orientDeviceDisplayName( settings::StringSetting setting )
 {
-    auto serial = settings::getSetting(
-        settings::StringSetting::PLAYSPACE_customOrientDevice );
+    auto serial = settings::getSetting( setting );
     auto index = findTrackedDeviceBySerial( serial );
     if ( index == vr::k_unTrackedDeviceIndexInvalid )
     {
@@ -671,27 +670,96 @@ QString MoveCenterTabController::customOrientDevice() const
     return trackedDeviceDisplayName( static_cast<int>( index ) );
 }
 
-// Takes a display name from getTrackedDeviceList, empty clears the device
-void MoveCenterTabController::setCustomOrientDevice( QString value,
-                                                     bool notify )
+// Takes a display name from getTrackedDeviceList, empty clears the device.
+// Returns false if the device isn't connected, the setting is left as is.
+bool saveOrientDevice( settings::StringSetting setting,
+                       const QString& displayName )
 {
     std::string serial;
-    if ( !value.isEmpty() )
+    if ( !displayName.isEmpty() )
     {
-        auto index = findTrackedDeviceByDisplayName( value );
+        auto index = findTrackedDeviceByDisplayName( displayName );
         if ( index == vr::k_unTrackedDeviceIndexInvalid )
         {
-            qWarning() << "Custom orient device not connected:" << value;
-            return;
+            qWarning() << "Orient override device not connected:"
+                       << displayName;
+            return false;
         }
         serial = trackedDeviceSerial( static_cast<int>( index ) );
     }
-    settings::setSetting( settings::StringSetting::PLAYSPACE_customOrientDevice,
-                          serial );
+    settings::setSetting( setting, serial );
+    return true;
+}
+
+QString MoveCenterTabController::leftOrientDevice() const
+{
+    return orientDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_leftOrientDevice );
+}
+
+void MoveCenterTabController::setLeftOrientDevice( QString value, bool notify )
+{
+    if ( !saveOrientDevice( settings::StringSetting::PLAYSPACE_leftOrientDevice,
+                            value ) )
+    {
+        return;
+    }
+    // follow the new device if the left orient is held
+    if ( m_activeOrientSource == OrientSource::LeftHand )
+    {
+        setActiveOrientSource( OrientSource::LeftHand );
+    }
+
+    if ( notify )
+    {
+        emit leftOrientDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::rightOrientDevice() const
+{
+    return orientDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_rightOrientDevice );
+}
+
+void MoveCenterTabController::setRightOrientDevice( QString value,
+                                                    bool notify )
+{
+    if ( !saveOrientDevice(
+             settings::StringSetting::PLAYSPACE_rightOrientDevice, value ) )
+    {
+        return;
+    }
+    // follow the new device if the right orient is held
+    if ( m_activeOrientSource == OrientSource::RightHand )
+    {
+        setActiveOrientSource( OrientSource::RightHand );
+    }
+
+    if ( notify )
+    {
+        emit rightOrientDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::customOrientDevice() const
+{
+    return orientDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_customOrientDevice );
+}
+
+void MoveCenterTabController::setCustomOrientDevice( QString value,
+                                                     bool notify )
+{
+    if ( !saveOrientDevice(
+             settings::StringSetting::PLAYSPACE_customOrientDevice, value ) )
+    {
+        return;
+    }
     // follow the new device if the custom orient is held
     if ( m_activeOrientSource == OrientSource::Custom )
     {
-        m_customOrientDeviceIndex = findTrackedDeviceBySerial( serial );
+        setActiveOrientSource( OrientSource::Custom );
     }
 
     if ( notify )
@@ -1952,6 +2020,42 @@ void MoveCenterTabController::swapSpaceDragToRightHandOverride(
 
 // START of orient bindings
 
+void MoveCenterTabController::setActiveOrientSource( OrientSource source )
+{
+    m_activeOrientSource = source;
+    m_orientOverrideActive = false;
+    m_orientOverrideDeviceIndex = vr::k_unTrackedDeviceIndexInvalid;
+    // the device may change, don't diff against the old one's pose
+    m_lastOrientHandValid = false;
+
+    std::string serial;
+    switch ( source )
+    {
+    case OrientSource::LeftHand:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_leftOrientDevice );
+        break;
+    case OrientSource::RightHand:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_rightOrientDevice );
+        break;
+    case OrientSource::Custom:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_customOrientDevice );
+        // custom has no hand to fall back to
+        m_orientOverrideActive = true;
+        break;
+    case OrientSource::None:
+        return;
+    }
+    // hands use their controller unless an override is set
+    if ( !serial.empty() )
+    {
+        m_orientOverrideActive = true;
+        m_orientOverrideDeviceIndex = findTrackedDeviceBySerial( serial );
+    }
+}
+
 void MoveCenterTabController::releaseOrientSource( OrientSource source )
 {
     // only hand the orient back if this bind had it
@@ -1962,21 +2066,21 @@ void MoveCenterTabController::releaseOrientSource( OrientSource source )
     // check if we should pass back to another held bind
     if ( m_rightHandOrientPressed && source != OrientSource::RightHand )
     {
-        m_activeOrientSource = OrientSource::RightHand;
+        setActiveOrientSource( OrientSource::RightHand );
         return;
     }
     if ( m_leftHandOrientPressed && source != OrientSource::LeftHand )
     {
-        m_activeOrientSource = OrientSource::LeftHand;
+        setActiveOrientSource( OrientSource::LeftHand );
         return;
     }
     if ( m_customOrientPressed && source != OrientSource::Custom )
     {
-        m_activeOrientSource = OrientSource::Custom;
+        setActiveOrientSource( OrientSource::Custom );
         return;
     }
     // nothing else is pressed, deactivate space orient
-    m_activeOrientSource = OrientSource::None;
+    setActiveOrientSource( OrientSource::None );
     return;
 }
 
@@ -1989,7 +2093,7 @@ void MoveCenterTabController::leftHandSpaceOrient( bool leftHandOrientActive )
     // detect new press
     if ( leftHandOrientActive && !m_leftHandOrientPressed )
     {
-        m_activeOrientSource = OrientSource::LeftHand;
+        setActiveOrientSource( OrientSource::LeftHand );
         // stop any active rotate, turning moves the frame orient works in
         m_activeTurnHand = vr::TrackedControllerRole_Invalid;
     }
@@ -2010,7 +2114,7 @@ void MoveCenterTabController::rightHandSpaceOrient( bool rightHandOrientActive )
     // detect new press
     if ( rightHandOrientActive && !m_rightHandOrientPressed )
     {
-        m_activeOrientSource = OrientSource::RightHand;
+        setActiveOrientSource( OrientSource::RightHand );
         // stop any active rotate, turning moves the frame orient works in
         m_activeTurnHand = vr::TrackedControllerRole_Invalid;
     }
@@ -2031,10 +2135,7 @@ void MoveCenterTabController::customSpaceOrient( bool customOrientActive )
     // detect new press
     if ( customOrientActive && !m_customOrientPressed )
     {
-        m_activeOrientSource = OrientSource::Custom;
-        m_customOrientDeviceIndex
-            = findTrackedDeviceBySerial( settings::getSetting(
-                settings::StringSetting::PLAYSPACE_customOrientDevice ) );
+        setActiveOrientSource( OrientSource::Custom );
         // stop any active rotate, turning moves the frame orient works in
         m_activeTurnHand = vr::TrackedControllerRole_Invalid;
     }
@@ -2747,6 +2848,10 @@ void MoveCenterTabController::updateHandTurn()
 vr::TrackedDeviceIndex_t
     MoveCenterTabController::orientSourceDeviceIndex() const
 {
+    if ( m_orientOverrideActive )
+    {
+        return m_orientOverrideDeviceIndex;
+    }
     switch ( m_activeOrientSource )
     {
     case OrientSource::LeftHand:
@@ -2756,7 +2861,6 @@ vr::TrackedDeviceIndex_t
         return vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
             vr::TrackedControllerRole_RightHand );
     case OrientSource::Custom:
-        return m_customOrientDeviceIndex;
     case OrientSource::None:
         break;
     }
