@@ -342,8 +342,7 @@ OverlayController::OverlayController( bool desktopMode,
         qInfo() << "Version Check: Feature disabled. Not checking version.";
     }
 
-    qInfo() << "OPENSSL VERSION: "
-            << QSslSocket::sslLibraryBuildVersionString();
+    qInfo() << "TLS BACKEND: " << QSslSocket::activeBackend();
 }
 
 OverlayController::~OverlayController()

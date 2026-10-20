@@ -425,18 +425,6 @@ add_custom_command(TARGET AdvancedSettings POST_BUILD
         "$<TARGET_FILE:openvr_api>" "${COPY_DEST_DIR}/$<TARGET_FILE_NAME:openvr_api>"
 )
 
-# opensslCopy
-if (WIN32)
-    add_custom_command(TARGET AdvancedSettings POST_BUILD
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_SOURCE_DIR}/third-party/openssl/libcrypto-1_1-x64.dll" "${COPY_DEST_DIR}/libcrypto-1_1-x64.dll"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_SOURCE_DIR}/third-party/openssl/libssl-1_1-x64.dll" "${COPY_DEST_DIR}/libssl-1_1-x64.dll"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_SOURCE_DIR}/third-party/openssl/LICENSE-OPENSSL" "${COPY_DEST_DIR}/LICENSE-OPENSSL"
-    )
-endif ()
-
 # Qt plugins the app doesn't need, shared by windeployqt and the install deploy script.
 # multimedia: QSoundEffect works without a backend plugin, skipping it drops FFmpeg
 # image formats: only PNG and SVG are used
