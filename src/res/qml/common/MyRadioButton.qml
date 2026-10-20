@@ -13,7 +13,7 @@ RadioButton {
         x: myRadioButton.leftPadding
         y: myRadioButton.height / 2 - height / 2
         radius: 11
-        color: myRadioButton.activeFocus ? "#4b5361" : "#3a4049"
+        color: (myRadioButton.activeFocus || myRadioButton.hovered) ? "#4b5361" : "#3a4049"
         border.width: myRadioButton.checked ? 0 : 1
         border.color: "#5d636b"
         Rectangle {
@@ -33,7 +33,7 @@ RadioButton {
         color: parent.enabled ? "#dcdedf" : "#5d636b"
     }
     onHoveredChanged: {
-        if (hovered) {
+        if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
             forceActiveFocus()
         } else {
             focus = false

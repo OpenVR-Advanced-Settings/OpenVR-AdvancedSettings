@@ -47,12 +47,12 @@ Slider {
         implicitHeight: 24
         radius: 12
         color: parent.pressed ? "#e6e6e6" : "#ffffff"
-        border.width: parent.activeFocus ? 2 : 0
+        border.width: (parent.activeFocus || parent.hovered) ? 2 : 0
         border.color: "#1a9fff"
     }
 
     onHoveredChanged: {
-        if (hovered) {
+        if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
             forceActiveFocus()
         } else {
             focus = false

@@ -18,11 +18,11 @@ Button {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         text: parent.text
-        color: parent.enabled ? (parent.activeFocus ? "#ffffff" : "#dcdedf") : "#5d636b"
+        color: parent.enabled ? ((parent.activeFocus || parent.hovered) ? "#ffffff" : "#dcdedf") : "#5d636b"
     }
     background: Rectangle {
         radius: 3
-        color: parent.enabled ? (parent.down ? "#1a9fff" : (parent.activeFocus ? "#4b5361" : "#3a4049")) : "#32363e"
+        color: parent.enabled ? (parent.down ? "#1a9fff" : ((parent.activeFocus || parent.hovered) ? "#4b5361" : "#3a4049")) : "#32363e"
     }
 
     Image {
@@ -32,7 +32,7 @@ Button {
     }
 
     onHoveredChanged: {
-        if (hovered) {
+        if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
             forceActiveFocus()
         } else {
             focus = false

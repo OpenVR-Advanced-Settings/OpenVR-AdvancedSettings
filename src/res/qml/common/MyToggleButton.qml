@@ -28,7 +28,7 @@ CheckBox {
         x: myToggle.width - width - myToggle.rightPadding
         y: myToggle.height / 2 - height / 2
         radius: implicitHeight / 2
-        color: myToggle.checked ? myToggle.onColor : (myToggle.activeFocus ? "#5a616c" : "#4a505a")
+        color: myToggle.checked ? myToggle.onColor : ((myToggle.activeFocus || myToggle.hovered) ? "#5a616c" : "#4a505a")
         border.width: 0
 
         Rectangle {
@@ -61,7 +61,7 @@ CheckBox {
     }
 
     onHoveredChanged: {
-        if (hovered) {
+        if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
             forceActiveFocus()
         } else {
             focus = false

@@ -13,7 +13,7 @@ ComboBox {
     bottomPadding: 8
     background: Rectangle {
         radius: 3
-        color: parent.pressed ? "#1a9fff" : (parent.activeFocus ? "#4b5361" : "#3a4049")
+        color: parent.pressed ? "#1a9fff" : ((parent.activeFocus || parent.hovered) ? "#4b5361" : "#3a4049")
         border.width: 0
     }
 
@@ -68,7 +68,7 @@ ComboBox {
     }
 
     onHoveredChanged: {
-        if (hovered) {
+        if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
             forceActiveFocus()
         }
     }

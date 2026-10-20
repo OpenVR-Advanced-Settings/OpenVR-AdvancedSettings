@@ -101,6 +101,25 @@ Rectangle {
         }
     }
 
+    //Quirky work-around, handles focus issues with text boxes, so they can behave as expected
+    Item {
+        anchors.fill: parent
+        z: 1000
+        PointHandler {
+            onActiveChanged: {
+                if (!active) {
+                    return
+                }
+                var pressPos = point.scenePosition
+                var item = root.Window.activeFocusItem
+                if (item && item.keyBoardUID !== undefined
+                        && !item.contains(item.mapFromItem(null, pressPos))) {
+                    item.focus = false
+                }
+            }
+        }
+    }
+
     Rectangle {
         id: sideBar
         width: 200
@@ -155,7 +174,7 @@ Rectangle {
                         property bool selected: index == root.currentSideBarIndex
 
                         background: Rectangle {
-                            color: sideBarButton.activeFocus && !sideBarButton.selected ? "#323741" : "transparent"
+                            color: (sideBarButton.activeFocus || sideBarButton.hovered) && !sideBarButton.selected ? "#323741" : "transparent"
                             Rectangle {
                                 anchors.fill: parent
                                 visible: sideBarButton.selected
@@ -191,7 +210,7 @@ Rectangle {
                             MyText {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: modelData.text
-                                color: sideBarButton.selected || sideBarButton.activeFocus ? "#ffffff" : "#b8bcbf"
+                                color: sideBarButton.selected || (sideBarButton.activeFocus || sideBarButton.hovered) ? "#ffffff" : "#b8bcbf"
                                 // icon (26) + row spacing (10) + label
                                 function reportWidth() {
                                     root.sideBarMenuWidth = Math.max(root.sideBarMenuWidth, 26 + 10 + implicitWidth)
@@ -202,7 +221,7 @@ Rectangle {
                         }
 
                         onHoveredChanged: {
-                            if (hovered) {
+                            if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
                                 forceActiveFocus()
                             } else {
                                 focus = false
@@ -251,7 +270,7 @@ Rectangle {
                 hoverEnabled: true
                 background: Rectangle {
                     radius: 4
-                    color: discordButton.activeFocus ? "#323741" : "transparent"
+                    color: (discordButton.activeFocus || discordButton.hovered) ? "#323741" : "transparent"
                 }
                 // A bare Image as a Material Button's contentItem doesn't draw; wrap it.
                 contentItem: Item {
@@ -263,7 +282,7 @@ Rectangle {
                     }
                 }
                 onHoveredChanged: {
-                    if (hovered) {
+                    if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
                         forceActiveFocus()
                     } else {
                         focus = false
@@ -293,7 +312,7 @@ Rectangle {
                 hoverEnabled: true
                 background: Rectangle {
                     radius: 4
-                    color: youtubeButton.activeFocus ? "#323741" : "transparent"
+                    color: (youtubeButton.activeFocus || youtubeButton.hovered) ? "#323741" : "transparent"
                 }
                 contentItem: Item {
                     Image {
@@ -304,7 +323,7 @@ Rectangle {
                     }
                 }
                 onHoveredChanged: {
-                    if (hovered) {
+                    if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
                         forceActiveFocus()
                     } else {
                         focus = false
@@ -331,7 +350,7 @@ Rectangle {
                 hoverEnabled: true
                 background: Rectangle {
                     radius: 4
-                    color: languageButton.activeFocus || languagePopup.opened ? "#323741" : "transparent"
+                    color: (languageButton.activeFocus || languageButton.hovered) || languagePopup.opened ? "#323741" : "transparent"
                 }
                 contentItem: Row {
                     spacing: 6
@@ -341,7 +360,7 @@ Rectangle {
                         horizontalAlignment: Text.AlignHCenter
                         text: root.languageModel[root.currentLanguageIndex].code
                         font.pointSize: 10
-                        color: languageButton.activeFocus || languagePopup.opened ? "#ffffff" : "#b8bcbf"
+                        color: (languageButton.activeFocus || languageButton.hovered) || languagePopup.opened ? "#ffffff" : "#b8bcbf"
                     }
                     Image {
                         anchors.verticalCenter: parent.verticalCenter
@@ -351,7 +370,7 @@ Rectangle {
                     }
                 }
                 onHoveredChanged: {
-                    if (hovered) {
+                    if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
                         forceActiveFocus()
                     } else {
                         focus = false
@@ -393,7 +412,7 @@ Rectangle {
                                 background: Rectangle {
                                     radius: 3
                                     color: languageItem.selected ? "#2d6cae"
-                                         : languageItem.activeFocus ? "#3a4049" : "transparent"
+                                         : (languageItem.activeFocus || languageItem.hovered) ? "#3a4049" : "transparent"
                                 }
                                 contentItem: Row {
                                     leftPadding: 10
@@ -409,11 +428,11 @@ Rectangle {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: modelData.name
                                         font.pointSize: 11
-                                        color: languageItem.selected || languageItem.activeFocus ? "#ffffff" : "#b8bcbf"
+                                        color: languageItem.selected || (languageItem.activeFocus || languageItem.hovered) ? "#ffffff" : "#b8bcbf"
                                     }
                                 }
                                 onHoveredChanged: {
-                                    if (hovered) {
+                                    if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
                                         forceActiveFocus()
                                     } else {
                                         focus = false

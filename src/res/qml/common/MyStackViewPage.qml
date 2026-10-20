@@ -35,13 +35,13 @@ Rectangle {
                     anchors.fill: parent
                 }
                  background: Rectangle {
-                     opacity: parent.down ? 1.0 : (parent.activeFocus ? 0.5 : 0.0)
+                     opacity: parent.down ? 1.0 : ((parent.activeFocus || parent.hovered) ? 0.5 : 0.0)
                      color: "#4b5361"
                      radius: 20
                      anchors.fill: parent
                  }
                 onHoveredChanged: {
-                    if (hovered) {
+                    if (hovered && !(Window.activeFocusItem && Window.activeFocusItem.keyBoardUID !== undefined)) {
                         forceActiveFocus()
                     } else {
                         focus = false

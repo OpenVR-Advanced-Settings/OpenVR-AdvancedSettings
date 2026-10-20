@@ -383,7 +383,7 @@ private:
         BoolSettingValue{ BoolSetting::APPLICATION_aiTranslatedZhTw,
                           SettingCategory::Application,
                           QtInfo{ "aiTranslated_zh_TW" },
-                          true },
+                          false },
         BoolSettingValue{ BoolSetting::APPLICATION_aiTranslatedZhCn,
                           SettingCategory::Application,
                           QtInfo{ "aiTranslated_zh_CN" },
