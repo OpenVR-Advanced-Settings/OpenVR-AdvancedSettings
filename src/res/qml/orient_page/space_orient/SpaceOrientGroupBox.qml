@@ -4,7 +4,7 @@ import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-// Override devices are UI only for now. Empty string means not set.
+// Left/right override devices are UI only for now. Empty string means not set.
 SettingsGroupBox {
     id: spaceOrientGroupBox
     Layout.fillWidth: true
@@ -13,7 +13,7 @@ SettingsGroupBox {
 
     property string leftOverrideDevice: ""
     property string rightOverrideDevice: ""
-    property string customOverrideDevice: ""
+    property string customOverrideDevice: MoveCenterTabController.customOrientDevice
 
     ColumnLayout {
         spacing: 0
@@ -118,6 +118,9 @@ SettingsGroupBox {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.rightMargin: 0
+                onCheckedChanged: {
+                    MoveCenterTabController.orientShortcutCustom = this.checked
+                }
             }
 
             VerticalSeparator {
@@ -132,7 +135,7 @@ SettingsGroupBox {
                     onClicked: {
                         spaceOrientDeviceDialog.openPopup(qsTr("Custom Override"),
                                                           customOverrideDevice,
-                                                          function(device) { customOverrideDevice = device })
+                                                          function(device) { MoveCenterTabController.customOrientDevice = device })
                     }
                 }
 
@@ -149,6 +152,7 @@ SettingsGroupBox {
     Component.onCompleted: {
         orientShortcutLeft.checked = MoveCenterTabController.orientShortcutLeft
         orientShortcutRight.checked = MoveCenterTabController.orientShortcutRight
+        orientShortcutCustom.checked = MoveCenterTabController.orientShortcutCustom
     }
 
     Connections {
@@ -159,6 +163,9 @@ SettingsGroupBox {
         }
         function onOrientShortcutRightChanged() {
             orientShortcutRight.checked = MoveCenterTabController.orientShortcutRight
+        }
+        function onOrientShortcutCustomChanged() {
+            orientShortcutCustom.checked = MoveCenterTabController.orientShortcutCustom
         }
     }
 }

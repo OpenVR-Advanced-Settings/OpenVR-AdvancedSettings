@@ -906,6 +906,8 @@ void OverlayController::processMotionBindings()
         m_actions.leftHandSpaceOrient() );
     m_moveCenterTabController.rightHandSpaceOrient(
         m_actions.rightHandSpaceOrient() );
+    m_moveCenterTabController.customSpaceOrient(
+        m_actions.customSpaceOrient() );
 }
 
 void OverlayController::processChaperoneBindings()

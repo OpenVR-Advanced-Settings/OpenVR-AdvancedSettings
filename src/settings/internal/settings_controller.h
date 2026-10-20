@@ -314,6 +314,10 @@ private:
                           SettingCategory::Playspace,
                           QtInfo{ "orientShortcutRight" },
                           false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_orientShortcutCustom,
+                          SettingCategory::Playspace,
+                          QtInfo{ "orientShortcutCustom" },
+                          false },
 
         BoolSettingValue{ BoolSetting::APPLICATION_disableVersionCheck,
                           SettingCategory::Application,
@@ -666,6 +670,11 @@ private:
         StringSettingValue{ StringSetting::APPLICATION_language,
                             SettingCategory::Application,
                             QtInfo{ "language" },
+                            "" },
+        // Serial of the custom orient device, empty means not set.
+        StringSettingValue{ StringSetting::PLAYSPACE_customOrientDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "customOrientDevice" },
                             "" },
     };
 

@@ -31,6 +31,7 @@ enum class BoolSetting
     PLAYSPACE_adjustChaperone4,
     PLAYSPACE_orientShortcutLeft,
     PLAYSPACE_orientShortcutRight,
+    PLAYSPACE_orientShortcutCustom,
 
     APPLICATION_disableVersionCheck,
     APPLICATION_previousShutdownSafe,
@@ -134,8 +135,10 @@ enum class StringSetting
     APPLICATION_autoApplyChaperoneName,
     APPLICATION_language,
 
+    PLAYSPACE_customOrientDevice,
+
     // LAST_ENUMERATOR must always be set to the last value
-    LAST_ENUMERATOR = APPLICATION_language,
+    LAST_ENUMERATOR = PLAYSPACE_customOrientDevice,
 };
 
 enum class IntSetting

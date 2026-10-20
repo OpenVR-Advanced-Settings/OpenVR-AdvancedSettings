@@ -104,6 +104,10 @@ class MoveCenterTabController : public QObject
                     setOrientShortcutRight NOTIFY orientShortcutRightChanged )
     Q_PROPERTY( bool orientShortcutLeft READ orientShortcutLeft WRITE
                     setOrientShortcutLeft NOTIFY orientShortcutLeftChanged )
+    Q_PROPERTY( bool orientShortcutCustom READ orientShortcutCustom WRITE
+                    setOrientShortcutCustom NOTIFY orientShortcutCustomChanged )
+    Q_PROPERTY( QString customOrientDevice READ customOrientDevice WRITE
+                    setCustomOrientDevice NOTIFY customOrientDeviceChanged )
     Q_PROPERTY( bool turnBindLeft READ turnBindLeft WRITE setTurnBindLeft NOTIFY
                     turnBindLeftChanged )
     Q_PROPERTY( bool turnBindRight READ turnBindRight WRITE setTurnBindRight
@@ -196,10 +200,19 @@ private:
         = vr::TrackedControllerRole_Invalid;
     vr::ETrackedControllerRole m_lastRotateHand
         = vr::TrackedControllerRole_Invalid;
-    vr::ETrackedControllerRole m_activeOrientHand
-        = vr::TrackedControllerRole_Invalid;
-    vr::ETrackedControllerRole m_lastOrientHand
-        = vr::TrackedControllerRole_Invalid;
+    // Which orient bind currently drives the space
+    enum class OrientSource
+    {
+        None,
+        LeftHand,
+        RightHand,
+        Custom,
+    };
+    OrientSource m_activeOrientSource = OrientSource::None;
+    OrientSource m_lastOrientSource = OrientSource::None;
+    // Device used by the custom orient bind, looked up on press
+    vr::TrackedDeviceIndex_t m_customOrientDeviceIndex
+        = vr::k_unTrackedDeviceIndexInvalid;
     // Orient hand raw pose from the last update
     vr::HmdMatrix34_t m_lastOrientHandMatrix
         = { { { 1.0f, 0.0f, 0.0f, 0.0f },
@@ -220,6 +233,7 @@ private:
     bool m_swapDragToRightHandActivated = false;
     bool m_leftHandOrientPressed = false;
     bool m_rightHandOrientPressed = false;
+    bool m_customOrientPressed = false;
     bool m_gravityActive = false;
     bool m_gravityReversed = false;
     bool m_pendingZeroOffsets = true;
@@ -283,6 +297,8 @@ private:
     void updateHandDrag();
     void updateHandTurn();
     void updateHandOrient();
+    void releaseOrientSource( OrientSource source );
+    vr::TrackedDeviceIndex_t orientSourceDeviceIndex() const;
     void updateGravity();
     void updateSpace( bool forceUpdate = false );
     vr::HmdMatrix34_t orientationOffsetMatrix() const;
@@ -318,6 +334,8 @@ public:
     bool moveShortcutLeft() const;
     bool orientShortcutRight() const;
     bool orientShortcutLeft() const;
+    bool orientShortcutCustom() const;
+    QString customOrientDevice() const;
     bool turnBindRight() const;
     bool turnBindLeft() const;
     bool dragBounds() const;
@@ -372,6 +390,7 @@ public:
     void swapSpaceDragToRightHandOverride( bool swapDragToRightHandActive );
     void leftHandSpaceOrient( bool leftHandOrientActive );
     void rightHandSpaceOrient( bool rightHandOrientActive );
+    void customSpaceOrient( bool customOrientActive );
     void gravityToggleAction( bool gravityToggleJustPressed );
     void gravityReverseAction( bool gravityReverseHeld );
     void heightToggleAction( bool heightToggleJustPressed );
@@ -407,6 +426,8 @@ public slots:
     void setMoveShortcutLeft( bool value, bool notify = true );
     void setOrientShortcutRight( bool value, bool notify = true );
     void setOrientShortcutLeft( bool value, bool notify = true );
+    void setOrientShortcutCustom( bool value, bool notify = true );
+    void setCustomOrientDevice( QString value, bool notify = true );
     void setTurnBindRight( bool value, bool notify = true );
     void setTurnBindLeft( bool value, bool notify = true );
     void setDragComfortFactor( int value, bool notify = true );
@@ -467,6 +488,8 @@ signals:
     void moveShortcutLeftChanged( bool value );
     void orientShortcutRightChanged( bool value );
     void orientShortcutLeftChanged( bool value );
+    void orientShortcutCustomChanged( bool value );
+    void customOrientDeviceChanged( QString value );
     void turnBindRightChanged( bool value );
     void turnBindLeftChanged( bool value );
     void dragBoundsChanged( bool value );
