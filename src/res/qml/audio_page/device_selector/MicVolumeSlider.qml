@@ -98,7 +98,7 @@ ColumnLayout {
     }
     Connections {
         target: AudioTabController
-        function onMicDeviceIndexChanged() {
+        function onMicDeviceIndexChanged(index) {
             if (index < 0) {
                 audioMicVolumeMinusButton.enabled = false
                 audioMicVolumeSlider.enabled = false

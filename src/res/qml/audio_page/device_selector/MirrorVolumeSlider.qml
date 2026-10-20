@@ -98,7 +98,7 @@ ColumnLayout {
     }
     Connections {
         target: AudioTabController
-        function onMirrorDeviceIndexChanged() {
+        function onMirrorDeviceIndexChanged(index) {
             if (index < 0) {
                 audioMirrorNameCombo.deviceIndex = 0
                 audioMirrorVolumeMinusButton.enabled = false

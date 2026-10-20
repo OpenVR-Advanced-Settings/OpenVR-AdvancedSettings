@@ -40,7 +40,7 @@ RowLayout {
     }
     Connections {
         target: AudioTabController
-        function onMirrorDeviceIndexChanged() {
+        function onMirrorDeviceIndexChanged(index) {
             setShownAudioDevice(index)
         }
         function onPlaybackDeviceListChanged() {

@@ -437,15 +437,28 @@ if (WIN32)
     )
 endif ()
 
+# Qt plugins the app doesn't need, shared by windeployqt and the install deploy script.
+# multimedia: QSoundEffect works without a backend plugin, skipping it drops FFmpeg
+# image formats: only PNG and SVG are used
+set(DEPLOY_EXCLUDED_PLUGIN_TYPES qmltooling generic networkinformation multimedia)
+set(DEPLOY_EXCLUDED_IMAGE_PLUGINS qtiff qwebp qjpeg qgif qicns qtga qwbmp)
+
 #Windows step actually puts all files in correct location
 if (WIN32)
     set(WINDEPLOYQT "${Qt6_DIR}/../../../bin/windeployqt.exe")
     set(QT_BIN_DIR "${Qt6_DIR}/../../../bin")
+    string(JOIN "," WINDEPLOYQT_SKIP_PLUGIN_TYPES ${DEPLOY_EXCLUDED_PLUGIN_TYPES})
+    string(JOIN "," WINDEPLOYQT_EXCLUDE_PLUGINS ${DEPLOY_EXCLUDED_IMAGE_PLUGINS})
     add_custom_command(TARGET AdvancedSettings POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E env "PATH=${QT_BIN_DIR};$ENV{PATH}"
             "${WINDEPLOYQT}"
             --qmldir "${CMAKE_SOURCE_DIR}/src/res/qml"
             "$<IF:$<CONFIG:Debug>,--debug,--release>"
+            --no-opengl-sw
+            --no-system-d3d-compiler
+            --no-translations
+            --skip-plugin-types "${WINDEPLOYQT_SKIP_PLUGIN_TYPES}"
+            --exclude-plugins "${WINDEPLOYQT_EXCLUDE_PLUGINS}"
             "${COPY_DEST_DIR}/AdvancedSettings.exe"
     )
 endif ()
@@ -620,11 +633,19 @@ endif ()
 # Deploys Qt libraries, plugins and QML modules
 # qgtk3 is excluded because it needs GTK3, which the Steam Linux Runtime
 # (steamrt4) does not ship; Qt falls back to its built-in theme without it.
+# On Windows this script runs windeployqt, which gets the same flags as the post build step.
+set(DEPLOY_TOOL_OPTIONS "")
+if (WIN32)
+    set(DEPLOY_TOOL_OPTIONS --no-opengl-sw --no-system-d3d-compiler)
+endif ()
 qt_generate_deploy_qml_app_script(
     TARGET AdvancedSettings
     OUTPUT_SCRIPT deploy_script
     MACOS_BUNDLE_POST_BUILD
-    EXCLUDE_PLUGINS qgtk3
+    NO_TRANSLATIONS
+    EXCLUDE_PLUGINS qgtk3 ${DEPLOY_EXCLUDED_IMAGE_PLUGINS}
+    EXCLUDE_PLUGIN_TYPES ${DEPLOY_EXCLUDED_PLUGIN_TYPES}
+    DEPLOY_TOOL_OPTIONS ${DEPLOY_TOOL_OPTIONS}
 )
 install(SCRIPT ${deploy_script})
 message(STATUS "Deploy Script ${deploy_script}")

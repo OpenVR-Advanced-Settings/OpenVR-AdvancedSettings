@@ -46,7 +46,7 @@ RowLayout {
 
     Connections {
         target: AudioTabController
-        function onPlaybackDeviceIndexChanged() {
+        function onPlaybackDeviceIndexChanged(index) {
             setShownAudioDevice(index)
         }
         function onPlaybackDeviceListChanged() {

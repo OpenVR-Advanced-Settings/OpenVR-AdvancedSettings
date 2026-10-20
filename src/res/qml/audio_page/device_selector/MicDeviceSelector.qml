@@ -65,7 +65,7 @@ RowLayout {
     }
     Connections {
         target: AudioTabController
-        function onMicDeviceIndexChanged() {
+        function onMicDeviceIndexChanged(index) {
             setShownAudioDevice(index)
         }
         function onRecordingDeviceListChanged() {
