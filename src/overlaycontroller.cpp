@@ -902,6 +902,7 @@ void OverlayController::processMotionBindings()
         m_actions.swapSpaceDragToLeftHandOverride() );
     m_moveCenterTabController.swapSpaceDragToRightHandOverride(
         m_actions.swapSpaceDragToRightHandOverride() );
+    m_moveCenterTabController.customSpaceDrag( m_actions.customSpaceDrag() );
     m_moveCenterTabController.leftHandSpaceOrient(
         m_actions.leftHandSpaceOrient() );
     m_moveCenterTabController.rightHandSpaceOrient(

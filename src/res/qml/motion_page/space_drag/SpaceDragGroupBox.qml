@@ -10,10 +10,9 @@ SettingsGroupBox {
 
     title: qsTr("Space Drag")
 
-    // Override devices are UI only for now. Empty string means not set.
-    property string leftOverrideDevice: ""
-    property string rightOverrideDevice: ""
-    property string customOverrideDevice: ""
+    property string leftOverrideDevice: MoveCenterTabController.leftDragDevice
+    property string rightOverrideDevice: MoveCenterTabController.rightDragDevice
+    property string customOverrideDevice: MoveCenterTabController.customDragDevice
 
     ColumnLayout {
         spacing: 0
@@ -47,7 +46,7 @@ SettingsGroupBox {
                     onClicked: {
                         spaceDragDeviceDialog.openPopup(qsTr("Left Hand Override"),
                                                         leftOverrideDevice,
-                                                        function(device) { leftOverrideDevice = device })
+                                                        function(device) { MoveCenterTabController.leftDragDevice = device })
                     }
                 }
 
@@ -91,7 +90,7 @@ SettingsGroupBox {
                     onClicked: {
                         spaceDragDeviceDialog.openPopup(qsTr("Right Hand Override"),
                                                         rightOverrideDevice,
-                                                        function(device) { rightOverrideDevice = device })
+                                                        function(device) { MoveCenterTabController.rightDragDevice = device })
                     }
                 }
 
@@ -118,6 +117,9 @@ SettingsGroupBox {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.rightMargin: 0
+                onCheckedChanged: {
+                    MoveCenterTabController.moveShortcutCustom = this.checked
+                }
             }
 
             VerticalSeparator {
@@ -132,7 +134,7 @@ SettingsGroupBox {
                     onClicked: {
                         spaceDragDeviceDialog.openPopup(qsTr("Custom Override"),
                                                         customOverrideDevice,
-                                                        function(device) { customOverrideDevice = device })
+                                                        function(device) { MoveCenterTabController.customDragDevice = device })
                     }
                 }
 
@@ -254,6 +256,7 @@ SettingsGroupBox {
     Component.onCompleted: {
         moveShortcutLeft.checked = MoveCenterTabController.moveShortcutLeft
         moveShortcutRight.checked = MoveCenterTabController.moveShortcutRight
+        moveShortcutCustom.checked = MoveCenterTabController.moveShortcutCustom
         dragComfortSlider.value = MoveCenterTabController.dragComfortFactor
         dragBounds.checked = MoveCenterTabController.dragBounds
         dragMultText.text = MoveCenterTabController.dragMult.toFixed(2)
@@ -267,6 +270,9 @@ SettingsGroupBox {
         }
         function onMoveShortcutRightChanged() {
             moveShortcutRight.checked = MoveCenterTabController.moveShortcutRight
+        }
+        function onMoveShortcutCustomChanged() {
+            moveShortcutCustom.checked = MoveCenterTabController.moveShortcutCustom
         }
         function onDragComfortFactorChanged() {
             dragComfortSlider.value = MoveCenterTabController.dragComfortFactor

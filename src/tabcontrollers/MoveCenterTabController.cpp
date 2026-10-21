@@ -605,6 +605,23 @@ void MoveCenterTabController::setMoveShortcutLeft( bool value, bool notify )
     }
 }
 
+bool MoveCenterTabController::moveShortcutCustom() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_moveShortcutCustom );
+}
+
+void MoveCenterTabController::setMoveShortcutCustom( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_moveShortcutCustom,
+                          value );
+
+    if ( notify )
+    {
+        emit moveShortcutCustomChanged( value );
+    }
+}
+
 bool MoveCenterTabController::orientShortcutRight() const
 {
     return settings::getSetting(
@@ -657,8 +674,8 @@ void MoveCenterTabController::setOrientShortcutCustom( bool value,
     }
 }
 
-// Display name of a saved orient override device, only the serial is saved
-QString orientDeviceDisplayName( settings::StringSetting setting )
+// Display name of a saved override device, only the serial is saved
+QString overrideDeviceDisplayName( settings::StringSetting setting )
 {
     auto serial = settings::getSetting( setting );
     auto index = findTrackedDeviceBySerial( serial );
@@ -672,8 +689,8 @@ QString orientDeviceDisplayName( settings::StringSetting setting )
 
 // Takes a display name from getTrackedDeviceList, empty clears the device.
 // Returns false if the device isn't connected, the setting is left as is.
-bool saveOrientDevice( settings::StringSetting setting,
-                       const QString& displayName )
+bool saveOverrideDevice( settings::StringSetting setting,
+                         const QString& displayName )
 {
     std::string serial;
     if ( !displayName.isEmpty() )
@@ -681,8 +698,7 @@ bool saveOrientDevice( settings::StringSetting setting,
         auto index = findTrackedDeviceByDisplayName( displayName );
         if ( index == vr::k_unTrackedDeviceIndexInvalid )
         {
-            qWarning() << "Orient override device not connected:"
-                       << displayName;
+            qWarning() << "Override device not connected:" << displayName;
             return false;
         }
         serial = trackedDeviceSerial( static_cast<int>( index ) );
@@ -693,13 +709,13 @@ bool saveOrientDevice( settings::StringSetting setting,
 
 QString MoveCenterTabController::leftOrientDevice() const
 {
-    return orientDeviceDisplayName(
+    return overrideDeviceDisplayName(
         settings::StringSetting::PLAYSPACE_leftOrientDevice );
 }
 
 void MoveCenterTabController::setLeftOrientDevice( QString value, bool notify )
 {
-    if ( !saveOrientDevice( settings::StringSetting::PLAYSPACE_leftOrientDevice,
+    if ( !saveOverrideDevice( settings::StringSetting::PLAYSPACE_leftOrientDevice,
                             value ) )
     {
         return;
@@ -718,14 +734,14 @@ void MoveCenterTabController::setLeftOrientDevice( QString value, bool notify )
 
 QString MoveCenterTabController::rightOrientDevice() const
 {
-    return orientDeviceDisplayName(
+    return overrideDeviceDisplayName(
         settings::StringSetting::PLAYSPACE_rightOrientDevice );
 }
 
 void MoveCenterTabController::setRightOrientDevice( QString value,
                                                     bool notify )
 {
-    if ( !saveOrientDevice(
+    if ( !saveOverrideDevice(
              settings::StringSetting::PLAYSPACE_rightOrientDevice, value ) )
     {
         return;
@@ -744,14 +760,14 @@ void MoveCenterTabController::setRightOrientDevice( QString value,
 
 QString MoveCenterTabController::customOrientDevice() const
 {
-    return orientDeviceDisplayName(
+    return overrideDeviceDisplayName(
         settings::StringSetting::PLAYSPACE_customOrientDevice );
 }
 
 void MoveCenterTabController::setCustomOrientDevice( QString value,
                                                      bool notify )
 {
-    if ( !saveOrientDevice(
+    if ( !saveOverrideDevice(
              settings::StringSetting::PLAYSPACE_customOrientDevice, value ) )
     {
         return;
@@ -765,6 +781,72 @@ void MoveCenterTabController::setCustomOrientDevice( QString value,
     if ( notify )
     {
         emit customOrientDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::leftDragDevice() const
+{
+    return overrideDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_leftDragDevice );
+}
+
+void MoveCenterTabController::setLeftDragDevice( QString value, bool notify )
+{
+    if ( !saveOverrideDevice( settings::StringSetting::PLAYSPACE_leftDragDevice,
+                            value ) )
+    {
+        return;
+    }
+    // follow the new device if a drag is active
+    m_dragOverrideDirty = true;
+
+    if ( notify )
+    {
+        emit leftDragDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::rightDragDevice() const
+{
+    return overrideDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_rightDragDevice );
+}
+
+void MoveCenterTabController::setRightDragDevice( QString value, bool notify )
+{
+    if ( !saveOverrideDevice( settings::StringSetting::PLAYSPACE_rightDragDevice,
+                            value ) )
+    {
+        return;
+    }
+    // follow the new device if a drag is active
+    m_dragOverrideDirty = true;
+
+    if ( notify )
+    {
+        emit rightDragDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::customDragDevice() const
+{
+    return overrideDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_customDragDevice );
+}
+
+void MoveCenterTabController::setCustomDragDevice( QString value, bool notify )
+{
+    if ( !saveOverrideDevice(
+             settings::StringSetting::PLAYSPACE_customDragDevice, value ) )
+    {
+        return;
+    }
+    // follow the new device if a drag is active
+    m_dragOverrideDirty = true;
+
+    if ( notify )
+    {
+        emit customDragDeviceChanged( value );
     }
 }
 
@@ -1312,7 +1394,7 @@ void MoveCenterTabController::reset()
     m_lastControllerPosition[0] = 0.0f;
     m_lastControllerPosition[1] = 0.0f;
     m_lastControllerPosition[2] = 0.0f;
-    m_lastMoveHand = vr::TrackedControllerRole_Invalid;
+    m_lastDragSource = DragSource::None;
     m_lastRotateHand = vr::TrackedControllerRole_Invalid;
 
     // Option 1: Does not save
@@ -1648,372 +1730,168 @@ float MoveCenterTabController::getBoundsBasisMaxY()
 
 // START of drag bindings:
 
-void MoveCenterTabController::leftHandSpaceDrag( bool leftHandDragActive )
+bool MoveCenterTabController::dragSourceHeld( DragSource source ) const
 {
-    if ( !moveShortcutLeft() )
+    switch ( source )
+    {
+    case DragSource::LeftHand:
+        return m_leftHandDragPressed || m_overrideLeftHandDragPressed
+               || m_swapDragToLeftHandActivated;
+    case DragSource::RightHand:
+        return m_rightHandDragPressed || m_overrideRightHandDragPressed
+               || m_swapDragToRightHandActivated;
+    case DragSource::Custom:
+        return m_customDragPressed;
+    case DragSource::None:
+        break;
+    }
+    return false;
+}
+
+void MoveCenterTabController::pressDragSource( DragSource source )
+{
+    // the newest press always takes the drag
+    m_dragPressCounter++;
+    switch ( source )
+    {
+    case DragSource::LeftHand:
+        m_leftDragPressOrder = m_dragPressCounter;
+        break;
+    case DragSource::RightHand:
+        m_rightDragPressOrder = m_dragPressCounter;
+        break;
+    case DragSource::Custom:
+        m_customDragPressOrder = m_dragPressCounter;
+        break;
+    case DragSource::None:
+        return;
+    }
+    m_activeDragSource = source;
+    // stop any active rotate, the drag takes over
+    m_activeTurnHand = vr::TrackedControllerRole_Invalid;
+}
+
+void MoveCenterTabController::releaseDragSource()
+{
+    // only pass the drag on if the active source was let go
+    if ( m_activeDragSource == DragSource::None
+         || dragSourceHeld( m_activeDragSource ) )
     {
         return;
     }
-    // cancel if other hand is active in override
-    if ( !m_overrideRightHandDragPressed )
+    // fall back to the most recently pressed source that is still held
+    DragSource next = DragSource::None;
+    unsigned nextOrder = 0;
+    const std::pair<DragSource, unsigned> sources[] = {
+        { DragSource::LeftHand, m_leftDragPressOrder },
+        { DragSource::RightHand, m_rightDragPressOrder },
+        { DragSource::Custom, m_customDragPressOrder },
+    };
+    for ( const auto& [source, order] : sources )
     {
-        // detect new press
-        if ( leftHandDragActive && !m_leftHandDragPressed )
+        if ( dragSourceHeld( source ) && order >= nextOrder )
         {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // detect new release
-        else if ( !leftHandDragActive && m_leftHandDragPressed )
-        {
-            // check overrides
-            // pass back to right hand?
-            if ( m_overrideRightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check right hand for activated swap drag
-            if ( m_swapDragToRightHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // override of left hand still active?
-            else if ( m_overrideLeftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // swap activation of left hand still active?
-            else if ( m_swapDragToLeftHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // check non-override right hand action
-            if ( m_rightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // nothing else is pressed, deactivate drag
-            else
-            {
-                m_activeDragHand = vr::TrackedControllerRole_Invalid;
-            }
+            next = source;
+            nextOrder = order;
         }
     }
-    m_leftHandDragPressed = leftHandDragActive;
+    m_activeDragSource = next;
+}
+
+void MoveCenterTabController::updateDragBind( bool& pressed,
+                                              bool active,
+                                              DragSource source )
+{
+    bool newPress = active && !pressed;
+    bool newRelease = !active && pressed;
+    pressed = active;
+    if ( newPress )
+    {
+        pressDragSource( source );
+    }
+    else if ( newRelease )
+    {
+        releaseDragSource();
+    }
+}
+
+void MoveCenterTabController::leftHandSpaceDrag( bool leftHandDragActive )
+{
+    updateDragBind( m_leftHandDragPressed,
+                    leftHandDragActive && moveShortcutLeft(),
+                    DragSource::LeftHand );
 }
 
 void MoveCenterTabController::rightHandSpaceDrag( bool rightHandDragActive )
 {
-    if ( !moveShortcutRight() )
-    {
-        return;
-    }
-    // cancel if other hand is active in override
-    if ( !m_overrideLeftHandDragPressed )
-    {
-        // detect new press
-        if ( rightHandDragActive && !m_rightHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // detect new release
-        else if ( !rightHandDragActive && m_rightHandDragPressed )
-        {
-            // check overrides
-            // pass back to left hand?
-            if ( m_overrideLeftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check left hand for activated swap drag
-            if ( m_swapDragToLeftHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // override of right hand still active?
-            else if ( m_overrideRightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // swap activation of right hand still active?
-            else if ( m_swapDragToRightHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // check non-override left hand action
-            if ( m_leftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // nothing else is pressed, deactivate drag
-            else
-            {
-                m_activeDragHand = vr::TrackedControllerRole_Invalid;
-            }
-        }
-    }
-    m_rightHandDragPressed = rightHandDragActive;
+    updateDragBind( m_rightHandDragPressed,
+                    rightHandDragActive && moveShortcutRight(),
+                    DragSource::RightHand );
 }
 
 void MoveCenterTabController::optionalOverrideLeftHandSpaceDrag(
     bool overrideLeftHandDragActive )
 {
-    if ( !moveShortcutLeft() )
-    {
-        return;
-    }
-    // detect new press
-    if ( overrideLeftHandDragActive && !m_overrideLeftHandDragPressed )
-    {
-        m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        // stop any active rotate because we're in override mode
-        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-    }
-    // detect new release
-    else if ( !overrideLeftHandDragActive && m_overrideLeftHandDragPressed )
-    {
-        // check if we should pass back to other hand
-        // give priority to override action
-        if ( m_overrideRightHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // otherwise check right hand for activated swap drag
-        if ( m_swapDragToRightHandActivated )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // otherwise check normal action
-        else if ( m_rightHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // swap activation of left hand still active?
-        else if ( m_swapDragToLeftHandActivated )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // check if we should fall back to non-override left hand
-        else if ( m_leftHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // nothing else is pressed, deactivate drag
-        else
-        {
-            m_activeDragHand = vr::TrackedControllerRole_Invalid;
-        }
-    }
-    m_overrideLeftHandDragPressed = overrideLeftHandDragActive;
+    updateDragBind( m_overrideLeftHandDragPressed,
+                    overrideLeftHandDragActive && moveShortcutLeft(),
+                    DragSource::LeftHand );
 }
 
 void MoveCenterTabController::optionalOverrideRightHandSpaceDrag(
     bool overrideRightHandDragActive )
 {
-    if ( !moveShortcutRight() )
-    {
-        return;
-    }
-    // detect new press
-    if ( overrideRightHandDragActive && !m_overrideRightHandDragPressed )
-    {
-        m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        // stop any active rotate because we're in override mode
-        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-    }
-    // detect new release
-    else if ( !overrideRightHandDragActive && m_overrideRightHandDragPressed )
-    {
-        // check if we should pass back to other hand
-        // give priority to override action
-        if ( m_overrideLeftHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // otherwise check left hand for activated swap drag
-        if ( m_swapDragToLeftHandActivated )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // otherwise check normal action
-        else if ( m_leftHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // swap activation of right hand still active?
-        else if ( m_swapDragToRightHandActivated )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // check if we should fall back to non-override right hand
-        else if ( m_rightHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // nothing else is pressed, deactivate drag
-        else
-        {
-            m_activeDragHand = vr::TrackedControllerRole_Invalid;
-        }
-    }
-    m_overrideRightHandDragPressed = overrideRightHandDragActive;
+    updateDragBind( m_overrideRightHandDragPressed,
+                    overrideRightHandDragActive && moveShortcutRight(),
+                    DragSource::RightHand );
 }
 
 void MoveCenterTabController::swapSpaceDragToLeftHandOverride(
     bool swapDragToLeftHand )
 {
-    if ( !moveShortcutLeft() )
+    swapDragToLeftHand = swapDragToLeftHand && moveShortcutLeft();
+    // detect new press, only swaps an active right hand drag
+    if ( swapDragToLeftHand && !m_swapDragToLeftHandPressed
+         && m_activeDragSource == DragSource::RightHand )
     {
-        return;
-    }
-    // detect new press
-    if ( swapDragToLeftHand && !m_swapDragToLeftHandPressed )
-    {
-        // check for active right hand drag to swap from
-        if ( m_activeDragHand == vr::TrackedControllerRole_RightHand )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            // stop any active rotate because we're in override mode
-            m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-            // set this hand's swap action to successfully activated for
-            // tracking if we should pass the drag back if another hand is
-            // released
-            m_swapDragToLeftHandActivated = true;
-        }
-    }
-    // detect new release
-    else if ( !swapDragToLeftHand && m_swapDragToLeftHandPressed )
-    {
-        // check if the left hand swap had even activated
-        if ( m_swapDragToLeftHandActivated
-             && m_activeDragHand == vr::TrackedControllerRole_LeftHand )
-        {
-            // check if we should pass back to other hand
-            // give priority to override action
-            if ( m_overrideRightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check if other hand's swap drag was active
-            else if ( m_swapDragToRightHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check if we retain left hand via its override
-            // action
-            else if ( m_overrideLeftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check normal action on right hand
-            else if ( m_rightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check if we retain left hand via its normal action
-            else if ( m_leftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // nothing else is pressed, deactivate drag.
-            else
-            {
-                m_activeDragHand = vr::TrackedControllerRole_Invalid;
-            }
-        }
+        // the swap holds the left hand until it is released
+        m_swapDragToLeftHandActivated = true;
+        pressDragSource( DragSource::LeftHand );
     }
     m_swapDragToLeftHandPressed = swapDragToLeftHand;
-    // we only set activated flag when the swap was successfull, but we
-    // always deactivate when swap action isn't pressed.
-    if ( !swapDragToLeftHand )
+    // detect release of an activated swap
+    if ( !swapDragToLeftHand && m_swapDragToLeftHandActivated )
     {
         m_swapDragToLeftHandActivated = false;
-    }
-    // deactivate turning even when not detecting a new press as long as a
-    // swap is successfully activated now
-    if ( m_swapDragToLeftHandActivated )
-    {
-        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
+        releaseDragSource();
     }
 }
 
 void MoveCenterTabController::swapSpaceDragToRightHandOverride(
     bool swapDragToRightHand )
 {
-    if ( !moveShortcutRight() )
+    swapDragToRightHand = swapDragToRightHand && moveShortcutRight();
+    // detect new press, only swaps an active left hand drag
+    if ( swapDragToRightHand && !m_swapDragToRightHandPressed
+         && m_activeDragSource == DragSource::LeftHand )
     {
-        return;
+        // the swap holds the right hand until it is released
+        m_swapDragToRightHandActivated = true;
+        pressDragSource( DragSource::RightHand );
     }
-    // detect new press
-    if ( swapDragToRightHand && !m_swapDragToRightHandPressed )
-    {
-        // check for active left hand drag to swap from
-        if ( m_activeDragHand == vr::TrackedControllerRole_LeftHand )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            // stop any active rotate because we're in override mode
-            m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-            // set this hand's swap action to successfully activated for
-            // tracking if we should pass the drag back if another hand is
-            // released
-            m_swapDragToRightHandActivated = true;
-        }
-    }
-    // detect new release
-    else if ( !swapDragToRightHand && m_swapDragToRightHandPressed )
-    {
-        // check if the right hand swap had even activated
-        if ( m_swapDragToRightHandActivated
-             && m_activeDragHand == vr::TrackedControllerRole_RightHand )
-        {
-            // check if we should pass back to other hand
-            // give priority to override action
-            if ( m_overrideLeftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check if other hand's swap drag was active
-            else if ( m_swapDragToLeftHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check if we retain right hand via its override
-            // action
-            else if ( m_overrideRightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check normal action on left hand
-            else if ( m_leftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check if we retain right hand via its normal action
-            else if ( m_rightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // nothing else is pressed, deactivate drag.
-            else
-            {
-                m_activeDragHand = vr::TrackedControllerRole_Invalid;
-            }
-        }
-    }
-
     m_swapDragToRightHandPressed = swapDragToRightHand;
-
-    // we only set activated flag when the swap was successfull, but we
-    // always deactivate when swap action isn't pressed.
-    if ( !swapDragToRightHand )
+    // detect release of an activated swap
+    if ( !swapDragToRightHand && m_swapDragToRightHandActivated )
     {
         m_swapDragToRightHandActivated = false;
+        releaseDragSource();
     }
-    // deactivate turning even when not detecting a new press as long as a
-    // swap is successfully activated now
-    if ( m_swapDragToRightHandActivated )
-    {
-        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-    }
+}
+
+void MoveCenterTabController::customSpaceDrag( bool customDragActive )
+{
+    updateDragBind( m_customDragPressed,
+                    customDragActive && moveShortcutCustom(),
+                    DragSource::Custom );
 }
 
 // END of drag bindings
@@ -2249,7 +2127,7 @@ void MoveCenterTabController::optionalOverrideLeftHandSpaceTurn(
     {
         m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
         // stop any active move because we're in override mode
-        m_activeDragHand = vr::TrackedControllerRole_Invalid;
+        m_activeDragSource = DragSource::None;
     }
     // detect new release
     else if ( !overrideLeftHandTurnActive && m_overrideLeftHandTurnPressed )
@@ -2291,7 +2169,7 @@ void MoveCenterTabController::optionalOverrideRightHandSpaceTurn(
     {
         m_activeTurnHand = vr::TrackedControllerRole_RightHand;
         // stop any active move because we're in override mode
-        m_activeDragHand = vr::TrackedControllerRole_Invalid;
+        m_activeDragSource = DragSource::None;
     }
     // detect new release
     else if ( !overrideRightHandTurnActive && m_overrideRightHandTurnPressed )
@@ -2640,17 +2518,69 @@ void MoveCenterTabController::updateHmdRotationCounter(
     m_lastHmdQuaternion = m_hmdQuaternion;
 }
 
+bool MoveCenterTabController::dragActive() const
+{
+    return m_activeDragSource != DragSource::None;
+}
+
+void MoveCenterTabController::resolveDragDevice( DragSource source )
+{
+    m_dragOverrideActive = false;
+    m_dragOverrideDeviceIndex = vr::k_unTrackedDeviceIndexInvalid;
+
+    std::string serial;
+    switch ( source )
+    {
+    case DragSource::LeftHand:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_leftDragDevice );
+        break;
+    case DragSource::RightHand:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_rightDragDevice );
+        break;
+    case DragSource::Custom:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_customDragDevice );
+        // custom has no hand to fall back to
+        m_dragOverrideActive = true;
+        break;
+    case DragSource::None:
+        return;
+    }
+    // hands use their controller unless an override is set
+    if ( !serial.empty() )
+    {
+        m_dragOverrideActive = true;
+        m_dragOverrideDeviceIndex = findTrackedDeviceBySerial( serial );
+    }
+}
+
 void MoveCenterTabController::updateHandDrag()
 {
-    auto moveHandId = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
-        m_activeDragHand );
+    auto source = m_activeDragSource;
+    // the device may change, don't diff against the old one's position
+    bool deviceChanged = source != m_lastDragSource || m_dragOverrideDirty;
+    if ( deviceChanged )
+    {
+        resolveDragDevice( source );
+        m_dragOverrideDirty = false;
+    }
 
-    if ( m_activeDragHand == vr::TrackedControllerRole_Invalid
+    auto moveHandId = m_dragOverrideDeviceIndex;
+    if ( !m_dragOverrideActive )
+    {
+        moveHandId = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
+            source == DragSource::LeftHand ? vr::TrackedControllerRole_LeftHand
+                                           : vr::TrackedControllerRole_RightHand );
+    }
+
+    if ( source == DragSource::None
          || moveHandId == vr::k_unTrackedDeviceIndexInvalid
          || moveHandId >= vr::k_unMaxTrackedDeviceCount )
     {
         // detect new release of drag bind
-        if ( m_lastMoveHand != vr::TrackedControllerRole_Invalid )
+        if ( m_lastDragSource != DragSource::None )
         {
             emit offsetXChanged( m_offsetX );
             emit offsetYChanged( m_offsetY );
@@ -2660,7 +2590,8 @@ void MoveCenterTabController::updateHandDrag()
             // released
             m_lastGravityUpdateTimePoint = std::chrono::steady_clock::now();
         }
-        m_lastMoveHand = m_activeDragHand;
+        // look the device up again next update in case it connects
+        m_lastDragSource = DragSource::None;
         return;
     }
 
@@ -2677,7 +2608,7 @@ void MoveCenterTabController::updateHandDrag()
     if ( !movePose->bPoseIsValid || !movePose->bDeviceIsConnected
          || movePose->eTrackingResult != vr::TrackingResult_Running_OK )
     {
-        m_lastMoveHand = m_activeDragHand;
+        m_lastDragSource = source;
         return;
     }
 
@@ -2700,7 +2631,7 @@ void MoveCenterTabController::updateHandDrag()
         centerControllerPosition.v[2],
     };
 
-    if ( m_lastMoveHand == m_activeDragHand )
+    if ( !deviceChanged )
     {
         double diff[3] = {
             static_cast<double>( absoluteControllerPosition[0]
@@ -2755,7 +2686,7 @@ void MoveCenterTabController::updateHandDrag()
     m_lastControllerPosition[0] = absoluteControllerPosition[0];
     m_lastControllerPosition[1] = absoluteControllerPosition[1];
     m_lastControllerPosition[2] = absoluteControllerPosition[2];
-    m_lastMoveHand = m_activeDragHand;
+    m_lastDragSource = source;
 }
 
 void MoveCenterTabController::updateHandTurn()
@@ -3563,8 +3494,7 @@ void MoveCenterTabController::eventLoopTick(
 
         // force chaperone bounds visible if turn or drag settings
         // require
-        if ( dragBounds()
-             && m_activeDragHand != vr::TrackedControllerRole_Invalid )
+        if ( dragBounds() && dragActive() )
         {
             vr::VRChaperone()->ForceBoundsVisible( true );
         }
@@ -3611,8 +3541,7 @@ void MoveCenterTabController::eventLoopTick(
 
         updateHandOrient();
 
-        if ( m_gravityActive
-             && m_activeDragHand == vr::TrackedControllerRole_Invalid )
+        if ( m_gravityActive && !dragActive() )
         {
             updateGravity();
             m_lastGravityUpdateTimePoint = std::chrono::steady_clock::now();

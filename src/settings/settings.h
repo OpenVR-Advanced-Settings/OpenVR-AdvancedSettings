@@ -32,6 +32,7 @@ enum class BoolSetting
     PLAYSPACE_orientShortcutLeft,
     PLAYSPACE_orientShortcutRight,
     PLAYSPACE_orientShortcutCustom,
+    PLAYSPACE_moveShortcutCustom,
 
     APPLICATION_disableVersionCheck,
     APPLICATION_previousShutdownSafe,
@@ -138,9 +139,12 @@ enum class StringSetting
     PLAYSPACE_customOrientDevice,
     PLAYSPACE_leftOrientDevice,
     PLAYSPACE_rightOrientDevice,
+    PLAYSPACE_leftDragDevice,
+    PLAYSPACE_rightDragDevice,
+    PLAYSPACE_customDragDevice,
 
     // LAST_ENUMERATOR must always be set to the last value
-    LAST_ENUMERATOR = PLAYSPACE_rightOrientDevice,
+    LAST_ENUMERATOR = PLAYSPACE_customDragDevice,
 };
 
 enum class IntSetting

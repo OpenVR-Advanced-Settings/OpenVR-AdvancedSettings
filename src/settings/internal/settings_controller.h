@@ -318,6 +318,10 @@ private:
                           SettingCategory::Playspace,
                           QtInfo{ "orientShortcutCustom" },
                           false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_moveShortcutCustom,
+                          SettingCategory::Playspace,
+                          QtInfo{ "moveShortcutCustom" },
+                          false },
 
         BoolSettingValue{ BoolSetting::APPLICATION_disableVersionCheck,
                           SettingCategory::Application,
@@ -684,6 +688,19 @@ private:
         StringSettingValue{ StringSetting::PLAYSPACE_rightOrientDevice,
                             SettingCategory::Playspace,
                             QtInfo{ "rightOrientDevice" },
+                            "" },
+        // Serials of the space drag overrides, empty hands use the controller.
+        StringSettingValue{ StringSetting::PLAYSPACE_leftDragDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "leftDragDevice" },
+                            "" },
+        StringSettingValue{ StringSetting::PLAYSPACE_rightDragDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "rightDragDevice" },
+                            "" },
+        StringSettingValue{ StringSetting::PLAYSPACE_customDragDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "customDragDevice" },
                             "" },
     };
 

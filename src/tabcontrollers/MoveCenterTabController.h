@@ -100,6 +100,14 @@ class MoveCenterTabController : public QObject
                     setMoveShortcutRight NOTIFY moveShortcutRightChanged )
     Q_PROPERTY( bool moveShortcutLeft READ moveShortcutLeft WRITE
                     setMoveShortcutLeft NOTIFY moveShortcutLeftChanged )
+    Q_PROPERTY( bool moveShortcutCustom READ moveShortcutCustom WRITE
+                    setMoveShortcutCustom NOTIFY moveShortcutCustomChanged )
+    Q_PROPERTY( QString leftDragDevice READ leftDragDevice WRITE
+                    setLeftDragDevice NOTIFY leftDragDeviceChanged )
+    Q_PROPERTY( QString rightDragDevice READ rightDragDevice WRITE
+                    setRightDragDevice NOTIFY rightDragDeviceChanged )
+    Q_PROPERTY( QString customDragDevice READ customDragDevice WRITE
+                    setCustomDragDevice NOTIFY customDragDeviceChanged )
     Q_PROPERTY( bool orientShortcutRight READ orientShortcutRight WRITE
                     setOrientShortcutRight NOTIFY orientShortcutRightChanged )
     Q_PROPERTY( bool orientShortcutLeft READ orientShortcutLeft WRITE
@@ -196,10 +204,28 @@ private:
     double m_hmdYawTotal = 0.0;
     double m_hmdYawOld = 0.0;
     int m_hmdYawTurnCount = 0;
-    vr::ETrackedControllerRole m_activeDragHand
-        = vr::TrackedControllerRole_Invalid;
-    vr::ETrackedControllerRole m_lastMoveHand
-        = vr::TrackedControllerRole_Invalid;
+    // Which drag source currently drives the space. Every bind of a hand
+    // drives that hand's source.
+    enum class DragSource
+    {
+        None,
+        LeftHand,
+        RightHand,
+        Custom,
+    };
+    DragSource m_activeDragSource = DragSource::None;
+    DragSource m_lastDragSource = DragSource::None;
+    // When each source was last pressed, a release falls back to the most
+    // recently pressed source that is still held
+    unsigned m_dragPressCounter = 0;
+    unsigned m_leftDragPressOrder = 0;
+    unsigned m_rightDragPressOrder = 0;
+    unsigned m_customDragPressOrder = 0;
+    // Override device of the active drag bind, looked up when it changes
+    bool m_dragOverrideActive = false;
+    bool m_dragOverrideDirty = false;
+    vr::TrackedDeviceIndex_t m_dragOverrideDeviceIndex
+        = vr::k_unTrackedDeviceIndexInvalid;
     vr::ETrackedControllerRole m_activeTurnHand
         = vr::TrackedControllerRole_Invalid;
     vr::ETrackedControllerRole m_lastRotateHand
@@ -228,6 +254,7 @@ private:
     bool m_rightHandDragPressed = false;
     bool m_overrideLeftHandDragPressed = false;
     bool m_overrideRightHandDragPressed = false;
+    bool m_customDragPressed = false;
     bool m_leftHandTurnPressed = false;
     bool m_rightHandTurnPressed = false;
     bool m_overrideLeftHandTurnPressed = false;
@@ -300,6 +327,12 @@ private:
     void updateHmdRotationCounter( vr::TrackedDevicePose_t hmdPose,
                                    double angle );
     void updateHandDrag();
+    bool dragActive() const;
+    bool dragSourceHeld( DragSource source ) const;
+    void updateDragBind( bool& pressed, bool active, DragSource source );
+    void pressDragSource( DragSource source );
+    void releaseDragSource();
+    void resolveDragDevice( DragSource source );
     void updateHandTurn();
     void updateHandOrient();
     void setActiveOrientSource( OrientSource source );
@@ -338,6 +371,10 @@ public:
     int frictionPercent() const;
     bool moveShortcutRight() const;
     bool moveShortcutLeft() const;
+    bool moveShortcutCustom() const;
+    QString leftDragDevice() const;
+    QString rightDragDevice() const;
+    QString customDragDevice() const;
     bool orientShortcutRight() const;
     bool orientShortcutLeft() const;
     bool orientShortcutCustom() const;
@@ -396,6 +433,7 @@ public:
     void optionalOverrideRightHandSpaceTurn( bool overrideRightHandTurnActive );
     void swapSpaceDragToLeftHandOverride( bool swapDragToLeftHandActive );
     void swapSpaceDragToRightHandOverride( bool swapDragToRightHandActive );
+    void customSpaceDrag( bool customDragActive );
     void leftHandSpaceOrient( bool leftHandOrientActive );
     void rightHandSpaceOrient( bool rightHandOrientActive );
     void customSpaceOrient( bool customOrientActive );
@@ -432,6 +470,10 @@ public slots:
 
     void setMoveShortcutRight( bool value, bool notify = true );
     void setMoveShortcutLeft( bool value, bool notify = true );
+    void setMoveShortcutCustom( bool value, bool notify = true );
+    void setLeftDragDevice( QString value, bool notify = true );
+    void setRightDragDevice( QString value, bool notify = true );
+    void setCustomDragDevice( QString value, bool notify = true );
     void setOrientShortcutRight( bool value, bool notify = true );
     void setOrientShortcutLeft( bool value, bool notify = true );
     void setOrientShortcutCustom( bool value, bool notify = true );
@@ -496,6 +538,10 @@ signals:
     void frictionPercentChanged( int value );
     void moveShortcutRightChanged( bool value );
     void moveShortcutLeftChanged( bool value );
+    void moveShortcutCustomChanged( bool value );
+    void leftDragDeviceChanged( QString value );
+    void rightDragDeviceChanged( QString value );
+    void customDragDeviceChanged( QString value );
     void orientShortcutRightChanged( bool value );
     void orientShortcutLeftChanged( bool value );
     void orientShortcutCustomChanged( bool value );
