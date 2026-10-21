@@ -117,6 +117,43 @@
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
+    },
+    {
+      "name": "linux-arm64-base",
+      "hidden": true,
+      "inherits": "linux-base",
+      "description": "Cross-compile for aarch64 Linux from an x64 Linux host (Debian/Ubuntu multiarch). Set QT_HOST_PATH to the x64 Qt and QT_ARM64_DIR to the arm64 Qt.",
+      "cacheVariables": {
+        "CMAKE_SYSTEM_NAME": "Linux",
+        "CMAKE_SYSTEM_PROCESSOR": "aarch64",
+        "CMAKE_CXX_COMPILER": "aarch64-linux-gnu-g++",
+        "CMAKE_PREFIX_PATH": "$env{QT_ARM64_DIR}",
+        "QT_HOST_PATH": "$env{QT_HOST_PATH}"
+      }
+    },
+    {
+      "name": "linux-arm64-Debug",
+      "displayName": "Linux arm64 Debug",
+      "inherits": "linux-arm64-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
+    },
+    {
+      "name": "linux-arm64-RelWithDebInfo",
+      "displayName": "Linux arm64 RelWithDebInfo",
+      "inherits": "linux-arm64-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
+    },
+    {
+      "name": "linux-arm64-Release",
+      "displayName": "Linux arm64 Release",
+      "inherits": "linux-arm64-base",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
     }
   ],
   "buildPresets": [
@@ -164,6 +201,21 @@
       "name": "linux-clang-Release",
       "displayName": "Linux Clang Release",
       "configurePreset": "linux-clang-Release"
+    },
+    {
+      "name": "linux-arm64-Debug",
+      "displayName": "Linux arm64 Debug",
+      "configurePreset": "linux-arm64-Debug"
+    },
+    {
+      "name": "linux-arm64-RelWithDebInfo",
+      "displayName": "Linux arm64 RelWithDebInfo",
+      "configurePreset": "linux-arm64-RelWithDebInfo"
+    },
+    {
+      "name": "linux-arm64-Release",
+      "displayName": "Linux arm64 Release",
+      "configurePreset": "linux-arm64-Release"
     }
   ]
 }
