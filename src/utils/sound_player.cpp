@@ -3,9 +3,6 @@
 #include <QUrl>
 #include <QtLogging>
 #include <QtDebug>
-#ifdef _WIN32
-#    include <objbase.h>
-#endif
 
 namespace
 {
@@ -29,16 +26,6 @@ QSoundEffect* createSoundEffect( QObject* parent, const char* source )
 
 void SoundWorker::init( double volume )
 {
-#ifdef _WIN32
-    //Windows needs COM
-    const HRESULT hr = CoInitializeEx( nullptr, COINIT_MULTITHREADED );
-    m_comInitialized = SUCCEEDED( hr );
-    if ( !m_comInitialized )
-    {
-        qWarning() << "SoundWorker: CoInitializeEx failed" << Qt::hex << hr;
-    }
-#endif
-
     m_activationSoundEffect = createSoundEffect(
         this, "qrc:/qt/qml/AdvancedSettings/sounds/click.wav" );
     m_activationSoundEffect->setVolume( volume );
@@ -54,20 +41,12 @@ void SoundWorker::init( double volume )
 
 void SoundWorker::cleanup()
 {
-    // Sound effects must go before COM is torn down on this thread.
     delete m_activationSoundEffect;
     delete m_focusChangedSoundEffect;
     delete m_alarm01SoundEffect;
     m_activationSoundEffect = nullptr;
     m_focusChangedSoundEffect = nullptr;
     m_alarm01SoundEffect = nullptr;
-#ifdef _WIN32
-    if ( m_comInitialized )
-    {
-        CoUninitialize();
-        m_comInitialized = false;
-    }
-#endif
 }
 
 void SoundWorker::playActivation()
@@ -107,17 +86,12 @@ void SoundWorker::cancelAlarm01()
     m_alarm01SoundEffect->stop();
 }
 
+// QSoundEffect must live on the main thread: in Qt 6.12 it mixes on its
+// own real-time thread and moves its audio engine to the application thread,
+// so owning it from a worker thread breaks when the default device changes.
 SoundPlayer::SoundPlayer( double volume ) : m_worker( new SoundWorker )
 {
-    m_thread.setObjectName( "SoundPlayer" );
-    m_worker->moveToThread( &m_thread );
-    QObject::connect(
-        &m_thread, &QThread::finished, m_worker, &QObject::deleteLater );
-    m_thread.start();
-    QMetaObject::invokeMethod( m_worker,
-                               &SoundWorker::init,
-                               Qt::QueuedConnection,
-                               volume );
+    m_worker->init( volume );
 }
 
 SoundPlayer::~SoundPlayer()
@@ -127,13 +101,10 @@ SoundPlayer::~SoundPlayer()
 
 void SoundPlayer::shutdown()
 {
-    if ( m_thread.isRunning() )
+    if ( m_worker )
     {
-        // Blocking so cleanup finishes on the worker thread before it exits.
-        QMetaObject::invokeMethod(
-            m_worker, &SoundWorker::cleanup, Qt::BlockingQueuedConnection );
-        m_thread.quit();
-        m_thread.wait();
+        m_worker->cleanup();
+        delete m_worker;
     }
 }
 

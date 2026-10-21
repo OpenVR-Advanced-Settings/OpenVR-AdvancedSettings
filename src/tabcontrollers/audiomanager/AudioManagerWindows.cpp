@@ -2,6 +2,7 @@
 #include <exception>
 #include <QtLogging>
 #include <QtDebug>
+#include <QMetaObject>
 #include "../AudioTabController.h"
 
 #include <locale>
@@ -572,21 +573,36 @@ ULONG AudioManagerWindows::Release( void )
 HRESULT AudioManagerWindows::OnDeviceStateChanged( LPCWSTR, DWORD )
 {
     std::lock_guard<std::recursive_mutex> lock( _mutex );
-    controller->onDeviceStateChanged();
+    // COM notifications arrive on a worker thread; marshal to the
+    // controller's thread before touching Qt objects
+    QMetaObject::invokeMethod(
+        controller,
+        [c = controller] { c->onDeviceStateChanged(); },
+        Qt::QueuedConnection );
     return S_OK;
 }
 
 HRESULT AudioManagerWindows::OnDeviceAdded( LPCWSTR )
 {
     std::lock_guard<std::recursive_mutex> lock( _mutex );
-    controller->onDeviceStateChanged();
+    // COM notifications arrive on a worker thread; marshal to the
+    // controller's thread before touching Qt objects
+    QMetaObject::invokeMethod(
+        controller,
+        [c = controller] { c->onDeviceStateChanged(); },
+        Qt::QueuedConnection );
     return S_OK;
 }
 
 HRESULT AudioManagerWindows::OnDeviceRemoved( LPCWSTR )
 {
     std::lock_guard<std::recursive_mutex> lock( _mutex );
-    controller->onDeviceStateChanged();
+    // COM notifications arrive on a worker thread; marshal to the
+    // controller's thread before touching Qt objects
+    QMetaObject::invokeMethod(
+        controller,
+        [c = controller] { c->onDeviceStateChanged(); },
+        Qt::QueuedConnection );
     return S_OK;
 }
 
@@ -627,7 +643,12 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
                     qWarning() << "Could not find recording device \"" << name
                                << "\".";
                 }
-                controller->onNewRecordingDevice();
+                // COM notifications arrive on a worker thread; marshal to the
+                // controller's thread before touching Qt objects
+                QMetaObject::invokeMethod(
+                    controller,
+                    [c = controller] { c->onNewRecordingDevice(); },
+                    Qt::QueuedConnection );
             }
         }
     }
@@ -657,7 +678,12 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
                     qWarning()
                         << "Could not find playback device \"" << name << "\".";
                 }
-                controller->onNewPlaybackDevice();
+                // COM notifications arrive on a worker thread; marshal to the
+                // controller's thread before touching Qt objects
+                QMetaObject::invokeMethod(
+                    controller,
+                    [c = controller] { c->onNewPlaybackDevice(); },
+                    Qt::QueuedConnection );
             }
         }
     }

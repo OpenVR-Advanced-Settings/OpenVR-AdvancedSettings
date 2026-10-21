@@ -3,7 +3,6 @@
 #include <QObject>
 #include <QPointer>
 #include <QSoundEffect>
-#include <QThread>
 
 class SoundWorker : public QObject
 {
@@ -20,14 +19,13 @@ public slots:
     void cleanup();
 
 private:
-    bool m_comInitialized = false;
     QSoundEffect* m_activationSoundEffect = nullptr;
     QSoundEffect* m_focusChangedSoundEffect = nullptr;
     QSoundEffect* m_alarm01SoundEffect = nullptr;
 };
 
-// Thread-safe front end, all calls are queued to the worker and return
-// immediately.
+// Thread-safe front end, all calls are queued to the worker (which lives on
+// the main thread) and return immediately.
 class SoundPlayer
 {
 public:
@@ -46,6 +44,5 @@ public:
     void shutdown();
 
 private:
-    QThread m_thread;
     QPointer<SoundWorker> m_worker;
 };

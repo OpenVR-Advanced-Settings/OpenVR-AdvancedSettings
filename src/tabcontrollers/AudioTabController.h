@@ -173,6 +173,7 @@ private:
 
     void setDefaultPlayback( int index, bool notify = true );
     void setDefaultMirror( int index, bool notify = true );
+    void setSteamVRMirrorEnabled( bool enabled );
     void setDefaultMic( int index, bool notify = true );
 
     void initOverride();
