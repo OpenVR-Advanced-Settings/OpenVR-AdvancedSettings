@@ -251,6 +251,8 @@ public slots:
 
     void setPlaybackOverride( bool value, bool notify = true );
     void setRecordingOverride( bool value, bool notify = true );
+    void setPlaybackOverrideDevice( int index );
+    void setRecordingOverrideDevice( int index );
 
     void setAudioProfileDefault( bool value, bool notify = true );
 

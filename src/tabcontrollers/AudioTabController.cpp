@@ -960,8 +960,51 @@ void AudioTabController::setRecordingOverride( bool value, bool notify )
         }
         if ( notify )
         {
-            emit playbackOverrideChanged();
+            emit recordingOverrideChanged();
         }
+    }
+}
+
+/*
+ Name: setPlaybackOverrideDevice/setRecordingOverrideDevice
+
+ input int index = index of m_playbackDevices/m_recordingDevices to set,
+ -1 to disable the SteamVR override and let SteamVR pick the device
+
+ description: Switches to the device and makes it the SteamVR override device
+*/
+void AudioTabController::setPlaybackOverrideDevice( int index )
+{
+    if ( index < 0 )
+    {
+        setPlaybackOverride( false );
+    }
+    else if ( static_cast<size_t>( index ) < m_playbackDevices.size()
+              && index != m_mirrorDeviceIndex )
+    {
+        setDefaultPlayback( index );
+    }
+    else
+    {
+        // Rejected, reset the shown device.
+        emit playbackDeviceIndexChanged( m_playbackDeviceIndex );
+    }
+}
+
+void AudioTabController::setRecordingOverrideDevice( int index )
+{
+    if ( index < 0 )
+    {
+        setRecordingOverride( false );
+    }
+    else if ( static_cast<size_t>( index ) < m_recordingDevices.size() )
+    {
+        setDefaultMic( index );
+    }
+    else
+    {
+        // Rejected, reset the shown device.
+        emit micDeviceIndexChanged( m_recordingDeviceIndex );
     }
 }
 
@@ -1130,7 +1173,8 @@ void AudioTabController::setDefaultMic( int index, bool notify )
             &vrSettingsError );
         // SteamVR ignores the override device unless the override is enabled
         setRecordingOverride( true );
-        audioManager->setMicDevice( device.id(), notify );
+        // Goes through setMicDeviceIndex so the old mic is un-muted first.
+        setMicDeviceIndex( index, notify );
     }
 }
 
