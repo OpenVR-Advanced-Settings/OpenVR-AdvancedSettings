@@ -642,6 +642,7 @@ void OverlayController::SetWidget( QQuickItem* quickItem,
             continue;
         }
     }
+    m_steamVRTabController.logCurrentBinding();
     qInfo() << "Initilizaion is complete--------------------------------------------------";
 }
 

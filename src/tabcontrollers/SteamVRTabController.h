@@ -42,6 +42,23 @@ struct DeviceInfo
     bool hasName = false;
 };
 
+// Binding Request options
+enum class BindingRequestMode
+{
+    Save,
+    Export,
+    Log
+};
+
+//To keep each Request Unique even if multiple overlap
+struct BindingRequest
+{
+    std::string appID = "";
+    std::string ctrlType = "";
+    BindingRequestMode mode = BindingRequestMode::Save;
+    bool setDefault = false;
+};
+
 class SteamVRTabController : public QObject
 {
     Q_OBJECT
@@ -94,8 +111,6 @@ private:
     QString m_unparsedDongleString = "";
     QString m_last_pair_sn = "";
     std::string m_lastAppID = "steam.overlay.1009850";
-    bool m_setDefault = false;
-    bool m_exportBinding = false;
 
     std::vector<DeviceInfo> m_deviceList;
 
@@ -109,6 +124,9 @@ private:
                             std::string ctrlType,
                             QString absPath );
     QString gameBindingFilePath( std::string appID, std::string ctrlType );
+    void onGetBindingUrlResponse( QNetworkReply* reply, BindingRequest req );
+    void onGetBindingDataResponse( QNetworkReply* reply,
+                                   const BindingRequest& req );
 
 public:
     void initStage1();
@@ -132,10 +150,8 @@ public:
     QWebSocket m_webSocket;
 
     bool m_adjustBinding = true;
-    void getBindingUrlReq( std::string appID );
-    void getBindingDataReq( std::string steamURL,
-                            std::string appID,
-                            std::string ctrlType );
+    void getBindingUrlReq( BindingRequest req );
+    void getBindingDataReq( std::string steamURL, BindingRequest req );
     bool customBindExists( std::string appID = "",
                            std::string sceneAppID = "",
                            std::string ctrl = "" );
@@ -151,6 +167,7 @@ public:
 
     bool perAppBindEnabled() const;
     void applyAllCustomBindings();
+    void logCurrentBinding();
 
     Q_INVOKABLE void searchRXTX();
 
@@ -187,9 +204,7 @@ public slots:
     void setPerAppBindEnabled( bool value, bool notify = true );
 
     void restartSteamVR();
-    void onGetBindingUrlResponse( QNetworkReply* reply );
     void onApplyBindingResponse( QNetworkReply* reply );
-    void onGetBindingDataResponse( QNetworkReply* reply );
 
 signals:
 
