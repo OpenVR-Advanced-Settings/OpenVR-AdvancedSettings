@@ -78,12 +78,12 @@ int main( int argc, char* argv[] )
         QQmlEngine qmlEngine;
 
         // Just error checking to ensure QRC works properly
-        qDebug() << "list of qmldirs";
-        QDirIterator it( ":", QDirIterator::Subdirectories );
-        while ( it.hasNext() )
-        {
-           qDebug() << it.next();
-        }
+        //qDebug() << "list of qmldirs";
+        //QDirIterator it( ":", QDirIterator::Subdirectories );
+        //while ( it.hasNext() )
+        //{
+        //   qDebug() << it.next();
+        //}
 
         std::unique_ptr<advsettings::OverlayController> controller(
             new advsettings::OverlayController( commandLineArgs.desktopMode,

@@ -4,6 +4,7 @@ import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 
 MyComboBox {
+    id: comboBox
 
     model: [
         { value: 0, text: "00" },
@@ -69,7 +70,7 @@ MyComboBox {
     ]
 
     delegate: ItemDelegate {
-        width: parent.width
+        width: comboBox.width
         text: modelData.text
         hoverEnabled: true
         contentItem: MyText {

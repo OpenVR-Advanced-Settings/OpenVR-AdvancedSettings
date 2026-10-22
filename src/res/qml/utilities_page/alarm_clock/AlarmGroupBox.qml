@@ -28,7 +28,7 @@ SettingsGroupBox {
 
             TimeAssembly {
                 id: alarmClockTimeAssembly
-                onTimeChanged: {
+                onTimeChanged: function(hour, minute, second) {
                     VrAlarm.setAlarmTime(hour, minute, second)
                 }
             }

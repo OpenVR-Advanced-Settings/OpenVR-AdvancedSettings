@@ -21,6 +21,7 @@ public:
     void eventLoopTick();
 
     void showAlarmNotification();
+    void hideAlarmNotification();
 
     bool alarmEnabled();
     void setAlarmEnabled( const bool enabled );
@@ -56,10 +57,15 @@ signals:
     void alarmEnabledChanged();
     void alarmTimeChanged();
     void alarmFired();
+    void alarmStopped();
 
 private:
     QTime m_alarm;
     vr::VROverlayHandle_t m_alarmOverlayHandle = 0;
+
+    bool m_alarmActive = false;
+    bool m_dashboardWasVisible = false;
+    std::chrono::steady_clock::time_point m_alarmShownAt;
 };
 
 } // namespace alarm_clock

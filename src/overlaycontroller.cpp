@@ -132,6 +132,21 @@ OverlayController::OverlayController( bool desktopMode,
     //Makes a Thread for Sound, to prevent stalls
     m_soundPlayer = std::make_unique<SoundPlayer>( soundVolume() );
 
+    // The alarm clock shares the chaperone alarm sound, loop it for as long
+    // as the alarm is shown.
+    connect( &m_alarm,
+             &alarm_clock::VrAlarm::alarmFired,
+             this,
+             [this]()
+             {
+                 setAlarm01SoundVolume( 1.0f );
+                 playAlarm01Sound( true );
+             } );
+    connect( &m_alarm,
+             &alarm_clock::VrAlarm::alarmStopped,
+             this,
+             &OverlayController::cancelAlarm01Sound );
+
     // If we have desktop mode flag ignore waht toggle says otherwise we use
     // toggle
     if ( !m_desktopMode )
