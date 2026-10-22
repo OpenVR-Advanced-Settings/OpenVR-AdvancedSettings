@@ -21,7 +21,8 @@ int main( int argc, char* argv[] )
 
     qInfo() << "Settings File: " << settings::initializeAndGetSettingsPath();
 
-    qInfo() << settings::getSettingsAndValues();
+    qInfo().noquote() << QString::fromStdString(
+        settings::getSettingsAndValues() );
 
     QCoreApplication::setAttribute( Qt::AA_Use96Dpi );
     //TODO check if Needed?

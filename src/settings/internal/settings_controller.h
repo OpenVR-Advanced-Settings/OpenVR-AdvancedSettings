@@ -34,12 +34,17 @@ template <int ArraySize, typename Value>
 [[nodiscard]] std::string
     returnSettingsAndValues( std::array<Value, ArraySize> v )
 {
-    std::string s = "default";
+    // A few settings per line keeps the log readable.
+    constexpr int k_settingsPerLine = 4;
+    std::string s;
+    int settingsOnLine = 0;
 
     for ( const auto& setting : v )
     {
+        s += ( settingsOnLine == 0 ) ? "\n" : " | ";
         s += setting.qtInfo().settingName + ": '"
-             + valueToString( setting.value() ) + "' | ";
+             + valueToString( setting.value() ) + "'";
+        settingsOnLine = ( settingsOnLine + 1 ) % k_settingsPerLine;
     }
 
     return s;
