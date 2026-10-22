@@ -1334,23 +1334,16 @@ void MoveCenterTabController::shutdown()
 
 void MoveCenterTabController::incomingZeroReset()
 {
-    // Calibration state is ultimately no longer a safety issue per discussions
-    // with valve (the warnings/error's dont' mean anything for out context)
-    // However It does appear to effect the recenter method (potentially other
-    // aspects) IN mixed tracking environments I get this issue, the check if
-    // there is an error and apply autosaved profile is hopefully a workaround
-
-    //auto calState = vr::VRChaperone()->GetCalibrationState();
-    //LOG( INFO ) << "Calibration State on Recenter is: " << calState;
-
-    // The vrlink fallback universe has its own origin, capturing it would
-    // replace the reset data we need once the headset is back on its map
+    //10/21/26 This seems to catch and prevent the Frames reset issues
+    //May still get 1 frame of flicker, but probalby the best option available currently
+    //from a performance and catching the issue.
     const uint64_t currentUniverse
         = vr::VRSystem()->GetUint64TrackedDeviceProperty(
             vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_CurrentUniverseId_Uint64 );
     if ( currentUniverse == k_vrlinkFallbackUniverse )
     {
         qInfo() << "Ignoring zero pose reset in the vrlink fallback universe";
+        updateSpace();
         return;
     }
 
@@ -1375,10 +1368,6 @@ void MoveCenterTabController::incomingZeroReset()
 //zerooffsets....
 void MoveCenterTabController::reset()
 {
-    // DO NOT attempt to apply autosaved profile on reset, as it is triggered by
-    // the apply chaperone profile Side effects are bad!
-    //auto calState = vr::VRChaperone()->GetCalibrationState();
-    //LOG( INFO ) << "Calibration State on Reset is: " << calState;
 
     if ( !m_chaperoneBasisAcquired )
     {
@@ -1408,12 +1397,8 @@ void MoveCenterTabController::reset()
     m_lastDragSource = DragSource::None;
     m_lastRotateHand = vr::TrackedControllerRole_Invalid;
 
-    // Option 1: Does not save
     updateSpace( true );
     updateChaperoneResetData();
-
-    // Option 2: on reset will recenter play area
-    // applyChaperoneResetData();
 
     // For Center Marker
     // Needs to happen after apply chaperone
@@ -1550,15 +1535,13 @@ void MoveCenterTabController::zeroOffsets()
     m_pendingZeroOffsets = false;
     if ( !m_chaperoneBasisAcquired )
     {
-        //TODO 8/3/2026, leaving this as is currently, Due to unreliable chaperone state information in current SteamVR versions
+        //8/3/2026, leaving this as is currently, Due to unreliable chaperone state information in current SteamVR versions
         //this initilization can cause issues.
         //m_initComplete = true;
         //parent->m_chaperoneTabController.createNewAutosaveProfile();
         if ( !m_initComplete )
         {
             setTrackingUniverse( vr::VRCompositor()->GetTrackingSpace() );
-            //if ( parent->isPreviousShutdownSafe() )
-            //{
                 auto calState = vr::VRChaperone()->GetCalibrationState();
                 if ( calState != 200 )
                 {
@@ -1568,24 +1551,6 @@ void MoveCenterTabController::zeroOffsets()
                     m_chaperoneBasisAcquired = true;
                     qInfo() << "Chaperone Initilization Complete, Space Drag Now Enabled";
                 }
-            //}
-            // else
-            // {
-            //     // shutdown was unsafe last session!
-            //     LOG( WARNING ) << "DETECTED UNSAFE SHUTDOWN FROM LAST SESSION";
-            //     m_initComplete = false;
-            //     if ( !parent->crashRecoveryDisabled() )
-            //     {
-            //         parent->m_chaperoneTabController.applyAutosavedProfile();
-            //         LOG( INFO ) << "Applying last good chaperone "
-            //                        "profile autosave";
-            //     }
-            // }
-            // // Now mark previous shutdown as unsafe in case we crash
-            // // some time during this session. Previous shutdown will be
-            // // marked as being safe once more just before our app shuts
-            // // down properly.
-            // parent->setPreviousShutdownSafe( false );
         }
         m_pendingZeroOffsets = true;
     }
@@ -1594,8 +1559,6 @@ void MoveCenterTabController::zeroOffsets()
         qInfo() << "room setup EXIT detected";
         m_roomSetupModeDetected = false;
     }
-
-    //LOG( INFO ) << "SUCCESS: Chaperone Data Updated and Offsets zeroed out";
 }
 
 void MoveCenterTabController::sendSeatedRecenter()
@@ -1630,19 +1593,9 @@ void MoveCenterTabController::clampVelocity( double* velocity )
 
 void MoveCenterTabController::updateChaperoneResetData()
 {
-    //auto cstate = vr::VRChaperone()->GetCalibrationState();
-    //TODO 8/3/26 calibration state is unreliable at best.
-    // if ( false)//cstate > 199 )
-    // {
-    //     LOG( WARNING ) << "Chaperone Calibration State is error: " << cstate
-    //                    << " While Trying to Update Reset Data";
-    // }
-    // else
-    //{
-        vr::VRChaperoneSetup()->CommitWorkingCopy(
-            vr::EChaperoneConfigFile_Live );
-        vr::VRChaperoneSetup()->RevertWorkingCopy();
-    //}
+    vr::VRChaperoneSetup()->CommitWorkingCopy(
+        vr::EChaperoneConfigFile_Live );
+    vr::VRChaperoneSetup()->RevertWorkingCopy();
     unsigned currentQuadCount = 0;
     vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,
                                                            &currentQuadCount );
