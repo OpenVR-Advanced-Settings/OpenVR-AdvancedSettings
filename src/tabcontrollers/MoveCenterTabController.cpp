@@ -1343,6 +1343,17 @@ void MoveCenterTabController::incomingZeroReset()
     //auto calState = vr::VRChaperone()->GetCalibrationState();
     //LOG( INFO ) << "Calibration State on Recenter is: " << calState;
 
+    // The vrlink fallback universe has its own origin, capturing it would
+    // replace the reset data we need once the headset is back on its map
+    const uint64_t currentUniverse
+        = vr::VRSystem()->GetUint64TrackedDeviceProperty(
+            vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_CurrentUniverseId_Uint64 );
+    if ( currentUniverse == k_vrlinkFallbackUniverse )
+    {
+        qInfo() << "Ignoring zero pose reset in the vrlink fallback universe";
+        return;
+    }
+
     //TODO 8/3/2026 SteamFrame May Need special handling, will discuss With Valve currently
     //reset zero pose seems to move floor level as well as our changes, requiring 2 resets to set at correct level
     //or we could potentially not apply our offset during this process

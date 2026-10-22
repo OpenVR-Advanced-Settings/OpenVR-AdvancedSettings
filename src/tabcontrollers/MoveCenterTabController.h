@@ -28,6 +28,9 @@ constexpr double k_frictionHalt_mps = 0.0000001;
 constexpr double k_maxOpenvrWorkingSetOffest = 39900.0;
 constexpr double k_maxOpenvrCommitOffset = 990.0;
 constexpr double k_maxOvrasUniverseCenteredTurningOffset = 25000.0;
+// Universe vrlink (Steam Frame) pushes while it has no persistent map, observed
+// in the SteamVR logs rather than documented
+constexpr uint64_t k_vrlinkFallbackUniverse = 424242;
 
 class OverlayController;
 
