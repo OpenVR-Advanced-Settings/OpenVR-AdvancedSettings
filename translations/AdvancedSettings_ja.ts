@@ -42,19 +42,16 @@
 <context>
     <name>AiTranslationPopup</name>
     <message>
-        <location filename="../src/res/qml/common/AiTranslationPopup.qml" line="55"/>
         <source>AI Translation</source>
-        <translation>AI翻訳</translation>
+        <translation type="vanished">AI翻訳</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/AiTranslationPopup.qml" line="71"/>
         <source>The selected language is translated mainly with AI. If you would like to contribute to translation work please reach out in the discord. Or you can continue using English</source>
-        <translation>選択された言語は主にAIを用いて翻訳されています。翻訳の作業に協力したい場合はDiscordでご連絡ください。もしくは、そのまま英語を使い続けることもできます</translation>
+        <translation type="vanished">選択された言語は主にAIを用いて翻訳されています。翻訳の作業に協力したい場合はDiscordでご連絡ください。もしくは、そのまま英語を使い続けることもできます</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/AiTranslationPopup.qml" line="82"/>
         <source>Discord</source>
-        <translation>Discord</translation>
+        <translation type="vanished">Discord</translation>
     </message>
 </context>
 <context>
@@ -117,9 +114,13 @@
         <translation>オーディオデバイス</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/audio_page/device_selector/AudioDeviceSelector.qml" line="23"/>
+        <location filename="../src/res/qml/audio_page/device_selector/AudioDeviceSelector.qml" line="61"/>
+        <source>Default</source>
+        <translation type="unfinished">デフォルト</translation>
+    </message>
+    <message>
         <source>Toggle Override</source>
-        <translation>設定を上書き</translation>
+        <translation type="vanished">設定を上書き</translation>
     </message>
 </context>
 <context>
@@ -602,22 +603,22 @@
 <context>
     <name>GameBindingsGroupBox</name>
     <message>
-        <location filename="../src/res/qml/steamvr_page/gamebindings/GameBindingsGroupBox.qml" line="12"/>
+        <location filename="../src/res/qml/steamvr_page/gamebindings/GameBindingsGroupBox.qml" line="11"/>
         <source>Game Bindings</source>
         <translation>ゲームの割り当て</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/steamvr_page/gamebindings/GameBindingsGroupBox.qml" line="25"/>
+        <location filename="../src/res/qml/steamvr_page/gamebindings/GameBindingsGroupBox.qml" line="24"/>
         <source>Import</source>
         <translation>インポート</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/steamvr_page/gamebindings/GameBindingsGroupBox.qml" line="35"/>
+        <location filename="../src/res/qml/steamvr_page/gamebindings/GameBindingsGroupBox.qml" line="37"/>
         <source>Export</source>
         <translation>エクスポート</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/steamvr_page/gamebindings/GameBindingsGroupBox.qml" line="46"/>
+        <location filename="../src/res/qml/steamvr_page/gamebindings/GameBindingsGroupBox.qml" line="51"/>
         <source>Open Bindings</source>
         <translation>割り当てを開く</translation>
     </message>
@@ -845,9 +846,13 @@
         <translation>マイク</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/audio_page/device_selector/MicDeviceSelector.qml" line="25"/>
+        <location filename="../src/res/qml/audio_page/device_selector/MicDeviceSelector.qml" line="34"/>
+        <source>Default</source>
+        <translation type="unfinished">デフォルト</translation>
+    </message>
+    <message>
         <source>Toggle Override</source>
-        <translation>設定を上書き</translation>
+        <translation type="vanished">設定を上書き</translation>
     </message>
 </context>
 <context>
@@ -866,7 +871,7 @@
         <translation>ミラーデバイス</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/audio_page/device_selector/MirrorDeviceSelector.qml" line="52"/>
+        <location filename="../src/res/qml/audio_page/device_selector/MirrorDeviceSelector.qml" line="60"/>
         <source>&lt;None&gt;</source>
         <translation>&lt;なし&gt;</translation>
     </message>
@@ -1012,38 +1017,37 @@
         <translation>トラッキング空間</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="29"/>
-        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="110"/>
+        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="31"/>
         <source>Standing</source>
         <translation>立位</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="44"/>
+        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="47"/>
         <source>Profile</source>
         <translation>プロファイル</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="66"/>
+        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="69"/>
         <source>Apply</source>
         <translation>適用</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="88"/>
+        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="91"/>
         <source>Delete Profile</source>
         <translation>プロファイルを削除</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="97"/>
+        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="100"/>
         <source>New Profile</source>
         <translation>プロファイルを作成</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="108"/>
+        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="30"/>
         <source>Sitting</source>
         <translation>着席</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="112"/>
+        <location filename="../src/res/qml/motion_page/offset_profiles/OffsetProfilesGroupBox.qml" line="32"/>
         <source>Unknown(%1)</source>
         <translation>不明(%1)</translation>
     </message>
@@ -1264,75 +1268,71 @@
         <translation>トラッキング空間</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="121"/>
         <source>Unknown</source>
-        <translation>不明</translation>
+        <translation type="vanished">不明</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="130"/>
+        <location filename="../src/res/qml/RootPage.qml" line="133"/>
         <source>HMD Rotations</source>
         <translation>HMDの回転量</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="152"/>
+        <location filename="../src/res/qml/RootPage.qml" line="155"/>
         <source>Dropped Frames</source>
         <translation>ドロップしたフレーム数</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="168"/>
+        <location filename="../src/res/qml/RootPage.qml" line="171"/>
         <source>Reprojected Frames</source>
         <translation>再投影されたフレーム数</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="190"/>
+        <location filename="../src/res/qml/RootPage.qml" line="193"/>
         <source>Timed Out</source>
         <translation>タイムアウトしたフレーム数</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="206"/>
+        <location filename="../src/res/qml/RootPage.qml" line="209"/>
         <source>Reprojection Ratio</source>
         <translation>再投影の割合</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="222"/>
+        <location filename="../src/res/qml/RootPage.qml" line="225"/>
         <source>Microphone</source>
         <translation>マイク</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="274"/>
+        <location filename="../src/res/qml/RootPage.qml" line="277"/>
         <source>Push-to-Talk</source>
         <translation>プッシュトゥトーク</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="274"/>
+        <location filename="../src/res/qml/RootPage.qml" line="277"/>
         <source>Push-to-Mute</source>
         <translation>プッシュトゥミュート</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="339"/>
-        <location filename="../src/res/qml/RootPage.qml" line="414"/>
+        <location filename="../src/res/qml/RootPage.qml" line="122"/>
         <source>Sitting</source>
         <translation>着席</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="341"/>
-        <location filename="../src/res/qml/RootPage.qml" line="416"/>
+        <location filename="../src/res/qml/RootPage.qml" line="123"/>
         <source>Standing</source>
         <translation>立位</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="343"/>
-        <location filename="../src/res/qml/RootPage.qml" line="418"/>
+        <location filename="../src/res/qml/RootPage.qml" line="124"/>
         <source>Unknown(%1)</source>
         <translation>不明(%1)</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="427"/>
+        <location filename="../src/res/qml/RootPage.qml" line="409"/>
         <source>%1 CCW</source>
         <translation>%1 反時計回り</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/RootPage.qml" line="429"/>
+        <location filename="../src/res/qml/RootPage.qml" line="411"/>
         <source>%1 CW</source>
         <translation>%1 時計回り</translation>
     </message>
@@ -1416,57 +1416,56 @@
         <translation>ソーシャルを非表示</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="189"/>
         <source>Reset Translation Warning</source>
-        <translation>翻訳の警告をリセット</translation>
+        <translation type="vanished">翻訳の警告をリセット</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="208"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="193"/>
         <source>Force Use SteamVR Chaperone (SteamVR restart required)</source>
         <translation>強制的にSteamVRの境界線を使う (SteamVRの再起動が必要)</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="272"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="257"/>
         <source>Force Use SteamVR (Disable Oculus API)</source>
         <translation>強制的にSteamVRを使う (Oculus APIを無効化)</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="200"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="185"/>
         <source>Chaperone</source>
         <translation>境界線</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="223"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="208"/>
         <source>Auto Apply Chaperone Profile</source>
         <translation>境界線設定を自動的に適用</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="249"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="234"/>
         <source>Select</source>
         <translation>選択</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="264"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="249"/>
         <source>Advanced</source>
         <translation>詳細設定</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="287"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="272"/>
         <source>Custom Update Rate</source>
         <translation>更新レートをカスタム</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="311"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="296"/>
         <source>ms</source>
         <translation>ms</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="340"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="325"/>
         <source>Debug</source>
         <translation>デバッグ</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/SettingsPage.qml" line="353"/>
+        <location filename="../src/res/qml/SettingsPage.qml" line="338"/>
         <source>Shutdown OVRAS</source>
         <translation>OVRASを終了</translation>
     </message>
@@ -1502,61 +1501,61 @@
         <translation>Space Drag</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="29"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="28"/>
         <source>Left Hand</source>
         <translation>左手</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="46"/>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="90"/>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="131"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="45"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="89"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="133"/>
         <source>Override</source>
         <translation>上書き</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="48"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="47"/>
         <source>Left Hand Override</source>
         <translation>左手で上書き</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="58"/>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="102"/>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="143"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="57"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="101"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="145"/>
         <source>Not Set</source>
         <translation>未設定</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="73"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="72"/>
         <source>Right Hand</source>
         <translation>右手</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="92"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="91"/>
         <source>Right Hand Override</source>
         <translation>右手で上書き</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="117"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="116"/>
         <source>Custom</source>
         <translation>カスタム</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="133"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="135"/>
         <source>Custom Override</source>
         <translation>カスタムで上書き</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="161"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="163"/>
         <source>Comfort Mode</source>
         <translation>酔い防止モード</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="192"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="194"/>
         <source>Force Bounds</source>
         <translation>境界線を強制表示</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="210"/>
+        <location filename="../src/res/qml/motion_page/space_drag/SpaceDragGroupBox.qml" line="212"/>
         <source>Drag Multiplier</source>
         <translation>移動量の倍率</translation>
     </message>
@@ -1607,51 +1606,51 @@
 <context>
     <name>SpaceOrientGroupBox</name>
     <message>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="12"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="11"/>
         <source>Space Orient</source>
         <translation>スペースの向き</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="30"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="28"/>
         <source>Left Hand</source>
         <translation>左手</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="44"/>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="85"/>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="126"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="45"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="89"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="133"/>
         <source>Override</source>
         <translation>上書き</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="46"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="47"/>
         <source>Left Hand Override</source>
         <translation>左手で上書き</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="56"/>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="97"/>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="138"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="57"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="101"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="145"/>
         <source>Not Set</source>
         <translation>未設定</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="71"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="72"/>
         <source>Right Hand</source>
         <translation>右手</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="87"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="91"/>
         <source>Right Hand Override</source>
         <translation>右手で上書き</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="112"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="116"/>
         <source>Custom</source>
         <translation>カスタム</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="128"/>
+        <location filename="../src/res/qml/orient_page/space_orient/SpaceOrientGroupBox.qml" line="135"/>
         <source>Custom Override</source>
         <translation>カスタムで上書き</translation>
     </message>
@@ -2070,7 +2069,7 @@
     <name>advsettings::OverlayController</name>
     <message>
         <location filename="../src/overlaycontroller.cpp" line="145"/>
-        <location filename="../src/overlaycontroller.cpp" line="428"/>
+        <location filename="../src/overlaycontroller.cpp" line="427"/>
         <source>OpenVR Advanced Settings Overlay</source>
         <translation>OpenVR Advanced Settings オーバーレイ</translation>
     </message>
@@ -2080,12 +2079,12 @@
         <translation>OpenVRは起動中ですか？</translation>
     </message>
     <message>
-        <location filename="../src/overlaycontroller.cpp" line="429"/>
+        <location filename="../src/overlaycontroller.cpp" line="428"/>
         <source>Another instance is already running.</source>
         <translation>他のインスタンスがすでに起動しています。</translation>
     </message>
     <message>
-        <location filename="../src/overlaycontroller.cpp" line="2045"/>
+        <location filename="../src/overlaycontroller.cpp" line="1973"/>
         <source>Newer version (%1.%2.%3) available.</source>
         <translation>新しいバージョン (%1.%2.%3) が利用可能です。</translation>
     </message>
@@ -2093,67 +2092,67 @@
 <context>
     <name>mainwidget</name>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="64"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="61"/>
         <source>Home</source>
         <translation>ホーム</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="65"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="62"/>
         <source>Motion</source>
         <translation>モーション</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="66"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="63"/>
         <source>Orient</source>
         <translation>向き</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="67"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="64"/>
         <source>Rotation</source>
         <translation>回転</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="68"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="65"/>
         <source>SteamVR</source>
         <translation>SteamVR</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="69"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="66"/>
         <source>Audio</source>
         <translation>音声</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="70"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="67"/>
         <source>Video</source>
         <translation>映像</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="71"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="68"/>
         <source>Chaperone</source>
         <translation>境界線</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="72"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="69"/>
         <source>Utilities</source>
         <translation>ユーティリティ</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="73"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="70"/>
         <source>Statistics</source>
         <translation>統計</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="74"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="71"/>
         <source>Settings</source>
         <translation>設定</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="75"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="72"/>
         <source>Bindings</source>
         <translation>割り当て</translation>
     </message>
     <message>
-        <location filename="../src/res/qml/common/mainwidget.qml" line="121"/>
+        <location filename="../src/res/qml/common/mainwidget.qml" line="125"/>
         <source>OVR Advanced Settings</source>
         <translation>OVR Advanced Settings</translation>
     </message>

@@ -23,7 +23,7 @@ find_package(Vulkan REQUIRED)
 # I18N_TRANSLATED_LANGUAGES must match the languageModel in src/res/qml/common/mainwidget.qml
 qt_standard_project_setup(REQUIRES 6.8
     I18N_SOURCE_LANGUAGE en
-    I18N_TRANSLATED_LANGUAGES de es pt ja zh_TW zh_CN
+    I18N_TRANSLATED_LANGUAGES ja zh_TW zh_CN
 )
 
 #qt_standard_project_setup should cover these
@@ -188,7 +188,6 @@ set(QML_FILERC
     src/res/qml/common/FullWidthSliderBox.qml
     src/res/qml/common/MyDialogOkCancelPopup.qml
     src/res/qml/common/DeviceOverrideDialog.qml
-    src/res/qml/common/AiTranslationPopup.qml
     src/res/qml/common/SettingsGroupBox.qml
     src/res/qml/rotation_page/view_ratchet/ViewRatchetGroupBox.qml
     src/res/qml/rotation_page/redirected/RedirectedGroupBox.qml

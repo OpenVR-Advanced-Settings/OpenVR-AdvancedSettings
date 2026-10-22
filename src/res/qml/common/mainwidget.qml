@@ -34,9 +34,6 @@ Rectangle {
     // Names are intentionally not wrapped in qsTr so each language shows in its own script.
     property var languageModel: [
         { code: "EN", locale: "en", name: "English" },
-        { code: "DE", locale: "de", name: "Deutsch" },
-        { code: "ES", locale: "es", name: "Español" },
-        { code: "PT", locale: "pt", name: "Português" },
         { code: "JA", locale: "ja", name: "日本語" },
         { code: "ZH-TW", locale: "zh_TW", name: "繁體中文" },
         { code: "ZH-CN", locale: "zh_CN", name: "简体中文" }
@@ -74,18 +71,6 @@ Rectangle {
         { text: qsTr("Settings"), icon: "settings_tab_icon.svg", page: settingsPage },
         { text: qsTr("Bindings"), icon: "bindings_tab_icon.svg", action: function() { SteamVRTabController.launchBindingUI() }, separator: true }
     ]
-
-    // Asks once whether to keep a mainly AI translated language, whether it was
-    // picked in the footer or chosen from the system locale at startup.
-    function showAiTranslationPromptIfNeeded() {
-        var locale = OverlayController.language
-        if (!OverlayController.aiTranslationPromptSeen(locale)
-                && OverlayController.isAiTranslated(locale)) {
-            aiTranslationPopup.openFor(locale, languageModel[currentLanguageIndex].name)
-        }
-    }
-
-    Component.onCompleted: showAiTranslationPromptIfNeeded()
 
     function showSideBarPage(index) {
         var entry = sideBarModel[index]
@@ -442,7 +427,6 @@ Rectangle {
                                     OverlayController.playFocusChangedSound()
                                     OverlayController.language = modelData.locale
                                     languagePopup.close()
-                                    root.showAiTranslationPromptIfNeeded()
                                 }
                             }
                         }
@@ -570,10 +554,5 @@ Rectangle {
 		}
 
         initialItem: rootPage
-    }
-
-    AiTranslationPopup {
-        id: aiTranslationPopup
-        discordUrl: root.discordUrl
     }
 }
