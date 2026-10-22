@@ -998,10 +998,10 @@ void SteamVRTabController::exportGameBinding()
     std::string sceneAppID = ovr_application_wrapper::getSceneAppID();
     if ( sceneAppID == "error" || sceneAppID == "" )
     {
-        qCritical() << "No Scene App Detected unable to export bindings";
+        qWarning() << "No Scene App Detected unable to export bindings";
         return;
     }
-    m_setDefault = false;
+    //m_setDefault = false;
     m_exportBinding = true;
     getBindingUrlReq( sceneAppID );
 }
@@ -1011,7 +1011,7 @@ void SteamVRTabController::importGameBinding()
     std::string sceneAppID = ovr_application_wrapper::getSceneAppID();
     if ( sceneAppID == "error" || sceneAppID == "" )
     {
-        qCritical() << "No Scene App Detected unable to import bindings";
+        qWarning() << "No Scene App Detected unable to import bindings";
         return;
     }
     // Files are named <controller>_<appid>.json, apply every controller's
