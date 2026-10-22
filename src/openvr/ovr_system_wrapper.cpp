@@ -11,11 +11,14 @@ SystemError handleTrackedPropertyErrors( vr::TrackedDeviceProperty tdp,
 {
     if ( error != vr::TrackedProp_Success )
     {
-        qCritical() << "Could not get Property with error \""
-                    << vr::VRSystem()->GetPropErrorNameFromEnum( error )
-                    << "\" property: "
-                    << "todo"
-                    << " " << customErrorMsg;
+        //Can Add back, but this is used to pass the error up as such
+        //It should be caught at a higher level rather than printed out here
+        // without context
+        //qDebug() << "Could not get Property with error \""
+        //            << vr::VRSystem()->GetPropErrorNameFromEnum( error )
+        //            << "\" property: "
+        //            << "todo"
+        //            << " " << customErrorMsg;
         if ( tdp == vr::Prop_TrackedDeviceProperty_Max )
         {
             // Just for Error OPPS todo
