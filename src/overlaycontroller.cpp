@@ -612,7 +612,7 @@ void OverlayController::SetWidget( QQuickItem* quickItem,
             // sends steamvr a signal that it is completed
             vr::VRChaperoneSetup()->CommitWorkingCopy(
                 vr::EChaperoneConfigFile_Live );
-            return;
+            //return;
         }
         qWarning() << "Profile Not Found for Auto Apply Chaperone!";
     }
@@ -621,15 +621,16 @@ void OverlayController::SetWidget( QQuickItem* quickItem,
     //Logging for troubleshooting
     for (auto device : indexList)
     {
-        auto info = ovr_system_wrapper::getInt32TrackedProperty(device, vr::Prop_ControllerRoleHint_Int32);
-        //auto error = info.first;
-        auto ctrlRole = info.second;
-        if ( vr::TrackedDeviceClass_HMD == ctrlRole )
+        if ( vr::TrackedDeviceClass_HMD
+             == ovr_system_wrapper::getDeviceClass( device ) )
         {
             qInfo() << "HMD is: "
                     << ovr_system_wrapper::getDeviceName( device );
             continue;
         }
+        auto info = ovr_system_wrapper::getInt32TrackedProperty(device, vr::Prop_ControllerRoleHint_Int32);
+        //auto error = info.first;
+        auto ctrlRole = info.second;
         if ( vr::TrackedControllerRole_LeftHand == ctrlRole )
         {
            qInfo() << "Controller (L) is: " << ovr_system_wrapper::getDeviceName(device);
