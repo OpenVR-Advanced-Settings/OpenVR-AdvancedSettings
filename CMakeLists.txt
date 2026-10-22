@@ -222,12 +222,11 @@ set(ResourcesRC
     src/res/img/audio/microphone/ptt_notification.png
     src/res/img/audio/speaker/speaker_off.svg
     src/res/img/audio/speaker/speaker_on.svg
-    src/res/img/battery/battery_0.png
-    src/res/img/battery/battery_1.png
-    src/res/img/battery/battery_2.png
-    src/res/img/battery/battery_3.png
-    src/res/img/battery/battery_4.png
-    src/res/img/battery/battery_5.png
+    src/res/img/battery/battery_android_1.svg
+    src/res/img/battery/battery_android_3.svg
+    src/res/img/battery/battery_android_5.svg
+    src/res/img/battery/battery_android_alert.svg
+    src/res/img/battery/battery_android_full.svg
     src/res/img/chaperone/centermark.png
     src/res/img/chaperone/centermarkl1.png
     src/res/img/chaperone/centermarkl2.png

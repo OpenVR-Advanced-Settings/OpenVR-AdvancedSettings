@@ -10,6 +10,9 @@
 #include "../openvr/ovr_overlay_wrapper.h"
 #include <chrono>
 #include <qimage.h>
+#include <QPainter>
+#include <QSvgRenderer>
+#include <algorithm>
 #include <thread>
 
 // application namespace
@@ -244,18 +247,21 @@ vr::VROverlayHandle_t UtilitiesTabController::createBatteryOverlay(
         batteryKey.c_str(), batteryKey.c_str(), &handle );
     if ( overlayError == vr::VROverlayError_None )
     {
-        m_batteryImgs[0] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/battery/battery_0.png" ) );
-        m_batteryImgs[1] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/battery/battery_1.png" ) );
-        m_batteryImgs[2] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/battery/battery_2.png" ) );
-        m_batteryImgs[3] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/battery/battery_3.png" ) );
-        m_batteryImgs[4] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/battery/battery_4.png" ) );
-        m_batteryImgs[5] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/battery/battery_5.png" ) );
+        // ordered empty to full, each image covers an equal share of 0-100%
+        static constexpr std::array<const char*, 5> batteryIcons
+            = { "alert", "1", "3", "5", "full" };
+        for ( size_t i = 0; i < batteryIcons.size(); ++i )
+        {
+            QSvgRenderer renderer(
+                QString( ":/qt/qml/AdvancedSettings/img/battery/"
+                         "battery_android_%1.svg" )
+                    .arg( batteryIcons[i] ) );
+            m_batteryImgs[i] = std::make_unique<QImage>(
+                440, 240, QImage::Format_ARGB32_Premultiplied );
+            m_batteryImgs[i]->fill( Qt::transparent );
+            QPainter painter( m_batteryImgs[i].get() );
+            renderer.render( &painter );
+        }
         ovr_overlay_wrapper::setOverlayFromQImage( handle, *m_batteryImgs[0] );
         vr::VROverlay()->SetOverlayWidthInMeters( handle, 0.045f );
         vr::HmdMatrix34_t notificationTransform;
@@ -359,8 +365,12 @@ void UtilitiesTabController::handleTrackerBatOvl()
                     i,
                     vr::ETrackedDeviceProperty::
                         Prop_DeviceBatteryPercentage_Float );
-                int batteryState = static_cast<int>(
-                    ceil( static_cast<double>( battery * 5 ) ) );
+                int batteryState = std::clamp(
+                    static_cast<int>( battery
+                                      * static_cast<float>(
+                                          m_batteryImgs.size() ) ),
+                    0,
+                    static_cast<int>( m_batteryImgs.size() ) - 1 );
 
                 if ( batteryState != m_batteryState[i] )
                 {
