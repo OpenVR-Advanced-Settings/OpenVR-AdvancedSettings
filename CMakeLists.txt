@@ -210,7 +210,7 @@ set(QML_FILERC
 )
 
 set(ResourcesRC
-    src/res/img/alarm/alarm_activated.png
+    src/res/img/alarm/alarm.svg
     src/res/img/audio/media_keys/outline_play_pause_white_24dp.svg
     src/res/img/audio/media_keys/outline_skip_next_white_24dp.svg
     src/res/img/audio/media_keys/outline_skip_previous_white_24dp.svg

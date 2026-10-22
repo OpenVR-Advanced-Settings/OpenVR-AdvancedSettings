@@ -2,6 +2,7 @@
 #include "vr_alarm.h"
 #include "../openvr/ovr_overlay_wrapper.h"
 #include "../utils/update_rate.h"
+#include "../utils/ImageUtils.h"
 #include <thread>
 
 #include <QtLogging>
@@ -25,11 +26,16 @@ VrAlarm::VrAlarm()
     ovr_overlay_wrapper::hideOverlay( m_alarmOverlayHandle );
 
     // Only need to set it once, no need to keep it in memory
-    QImage alarmIcon( ":/qt/qml/AdvancedSettings/img/alarm/alarm_activated.png" );
-    ovr_overlay_wrapper::setOverlayFromQImage( m_alarmOverlayHandle,
-                                               alarmIcon );
+    constexpr QSize k_alarmIconSize( 64, 64 );
+    const QImage alarmIcon = utils::renderSvgToImage(
+        ":/qt/qml/AdvancedSettings/img/alarm/alarm.svg", k_alarmIconSize );
+    if ( !alarmIcon.isNull() )
+    {
+        ovr_overlay_wrapper::setOverlayFromQImage( m_alarmOverlayHandle,
+                                                   alarmIcon );
+    }
 
-    ovr_overlay_wrapper::setOverlayWidthInMeters( m_alarmOverlayHandle, 0.3f );
+    ovr_overlay_wrapper::setOverlayWidthInMeters( m_alarmOverlayHandle, 0.02f );
 
     vr::HmdMatrix34_t overlayTransform = { { { 1.0f, 0.0f, 0.0f, 0.12f },
                                              { 0.0f, 1.0f, 0.0f, 0.08f },
