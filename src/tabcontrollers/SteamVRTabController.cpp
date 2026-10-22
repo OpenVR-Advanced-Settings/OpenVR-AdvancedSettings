@@ -678,7 +678,8 @@ void SteamVRTabController::getBindingUrlReq( std::string appID )
     connect( &m_networkManagerUrl,
              SIGNAL( finished( QNetworkReply* ) ),
              this,
-             SLOT( onGetBindingUrlResponse( QNetworkReply* ) ) );
+             SLOT( onGetBindingUrlResponse( QNetworkReply* ) ),
+             Qt::UniqueConnection );
     m_networkManagerUrl.get( request );
     return;
 }
@@ -727,7 +728,8 @@ void SteamVRTabController::getBindingDataReq( std::string steamURL,
     connect( &m_networkManagerBind,
              SIGNAL( finished( QNetworkReply* ) ),
              this,
-             SLOT( onGetBindingDataResponse( QNetworkReply* ) ) );
+             SLOT( onGetBindingDataResponse( QNetworkReply* ) ),
+             Qt::UniqueConnection );
     m_networkManagerBind.get( request );
     return;
 }
@@ -753,6 +755,28 @@ void SteamVRTabController::onGetBindingDataResponse( QNetworkReply* reply )
     }
     reply->close();
     output = jsonfull["binding_config"];
+    if ( m_exportBinding )
+    {
+        m_exportBinding = false;
+        if ( output.is_null() )
+        {
+            qCritical() << "No binding data received, aborting export";
+            return;
+        }
+        QFile exportFile( gameBindingFilePath(
+            m_lastAppID, ovr_system_wrapper::getControllerName() ) );
+        if ( !exportFile.open( QIODevice::WriteOnly | QIODevice::Truncate
+                               | QIODevice::Text ) )
+        {
+            qCritical() << "Could not open binding export file:"
+                        << exportFile.fileName();
+            return;
+        }
+        exportFile.write( output.dump( 4 ).c_str() );
+        exportFile.close();
+        qInfo() << "Game Binding exported to:" << exportFile.fileName();
+        return;
+    }
     std::string sceneAppID = ovr_application_wrapper::getSceneAppID();
     if ( sceneAppID == "error" )
     {
@@ -883,7 +907,13 @@ void SteamVRTabController::applyBindingReq( std::string appID )
         }
     }
     // TODO possible linux compatibility issue
-    QString absPath = directory.absolutePath() + "/" + Fn;
+    postBindingConfig( appID, ctrlType, directory.absolutePath() + "/" + Fn );
+}
+
+void SteamVRTabController::postBindingConfig( std::string appID,
+                                              std::string ctrlType,
+                                              QString absPath )
+{
     QUrl urlized = QUrl::fromLocalFile( absPath );
     // std::string filePath = "file:///" + absPath.toStdString();
     std::string url = "http://localhost:27062/input/selectconfig.action";
@@ -914,7 +944,8 @@ void SteamVRTabController::applyBindingReq( std::string appID )
     connect( &m_networkManagerApply,
              SIGNAL( finished( QNetworkReply* ) ),
              this,
-             SLOT( onApplyBindingResponse( QNetworkReply* ) ) );
+             SLOT( onApplyBindingResponse( QNetworkReply* ) ),
+             Qt::UniqueConnection );
     m_networkManagerApply.post( request, data );
 }
 
@@ -947,8 +978,61 @@ void SteamVRTabController::onApplyBindingResponse( QNetworkReply* reply )
 void SteamVRTabController::setBindingQMLWrapper( QString appID, bool def )
 {
     m_setDefault = def;
+    m_exportBinding = false;
     std::string aID = appID.toStdString();
     getBindingUrlReq( aID );
+}
+
+QString SteamVRTabController::gameBindingFilePath( std::string appID,
+                                                  std::string ctrlType )
+{
+    // Saved alongside AdvancedSettings.log
+    QFileInfo fi(
+        QString::fromStdString( settings::initializeAndGetSettingsPath() ) );
+    return fi.absolutePath() + "/"
+           + QString::fromStdString( ctrlType + "_" + appID ) + ".json";
+}
+
+void SteamVRTabController::exportGameBinding()
+{
+    std::string sceneAppID = ovr_application_wrapper::getSceneAppID();
+    if ( sceneAppID == "error" || sceneAppID == "" )
+    {
+        qCritical() << "No Scene App Detected unable to export bindings";
+        return;
+    }
+    m_setDefault = false;
+    m_exportBinding = true;
+    getBindingUrlReq( sceneAppID );
+}
+
+void SteamVRTabController::importGameBinding()
+{
+    std::string sceneAppID = ovr_application_wrapper::getSceneAppID();
+    if ( sceneAppID == "error" || sceneAppID == "" )
+    {
+        qCritical() << "No Scene App Detected unable to import bindings";
+        return;
+    }
+    // Files are named <controller>_<appid>.json, apply every controller's
+    QFileInfo fi(
+        QString::fromStdString( settings::initializeAndGetSettingsPath() ) );
+    QDir directory = fi.absolutePath();
+    QString suffix = QString::fromStdString( "_" + sceneAppID + ".json" );
+    QStringList bindings
+        = directory.entryList( QStringList() << "*" + suffix, QDir::Files );
+    if ( bindings.isEmpty() )
+    {
+        qWarning() << "No Game Binding files found for:" << sceneAppID;
+        return;
+    }
+    foreach ( QString filename, bindings )
+    {
+        std::string ctrlType = filename.chopped( suffix.size() ).toStdString();
+        postBindingConfig( sceneAppID,
+                           ctrlType,
+                           gameBindingFilePath( sceneAppID, ctrlType ) );
+    }
 }
 
 bool SteamVRTabController::perAppBindEnabled() const

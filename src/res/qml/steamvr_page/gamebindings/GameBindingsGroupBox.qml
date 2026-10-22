@@ -4,7 +4,6 @@ import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-// Import and Export are UI only for now.
 SettingsGroupBox {
     id: gameBindingsGroupBox
     Layout.fillWidth: true
@@ -25,6 +24,9 @@ SettingsGroupBox {
                 text: qsTr("Import")
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
+                onClicked: {
+                    SteamVRTabController.importGameBinding()
+                }
             }
 
             VerticalSeparator {
@@ -35,6 +37,9 @@ SettingsGroupBox {
                 text: qsTr("Export")
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
+                onClicked: {
+                    SteamVRTabController.exportGameBinding()
+                }
             }
 
             VerticalSeparator {

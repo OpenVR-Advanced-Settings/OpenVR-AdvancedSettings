@@ -95,6 +95,7 @@ private:
     QString m_last_pair_sn = "";
     std::string m_lastAppID = "steam.overlay.1009850";
     bool m_setDefault = false;
+    bool m_exportBinding = false;
 
     std::vector<DeviceInfo> m_deviceList;
 
@@ -104,6 +105,10 @@ private:
     std::vector<QString> getDongleSerialList( std::string deviceString );
     bool isSteamVRTracked( QString sn );
     void applyBindingReq( std::string appID );
+    void postBindingConfig( std::string appID,
+                            std::string ctrlType,
+                            QString absPath );
+    QString gameBindingFilePath( std::string appID, std::string ctrlType );
 
 public:
     void initStage1();
@@ -160,6 +165,8 @@ public:
     Q_INVOKABLE void pairDevice( QString sn );
     Q_INVOKABLE void updateRXTXList();
     Q_INVOKABLE void setBindingQMLWrapper( QString appID, bool def = false );
+    Q_INVOKABLE void exportGameBinding();
+    Q_INVOKABLE void importGameBinding();
 
 public slots:
     void onConnected();
