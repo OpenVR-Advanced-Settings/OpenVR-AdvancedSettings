@@ -9,8 +9,8 @@ ComboBox {
     hoverEnabled: true
     leftPadding: 12
     rightPadding: 36
-    topPadding: 8
-    bottomPadding: 8
+    topPadding: 6
+    bottomPadding: 6
     background: Rectangle {
         radius: 3
         color: parent.pressed ? "#1a9fff" : ((parent.activeFocus || parent.hovered) ? "#4b5361" : "#3a4049")

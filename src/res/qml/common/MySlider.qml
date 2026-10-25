@@ -13,8 +13,8 @@ Slider {
     from: 0.0
     leftPadding: 12
     rightPadding: 12
-    topPadding: 12
-    bottomPadding: 12
+    topPadding: 10
+    bottomPadding: 10
 
     property color fillColor: "#1a9fff"
 

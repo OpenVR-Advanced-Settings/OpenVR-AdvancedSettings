@@ -12,8 +12,8 @@ Button {
     hoverEnabled: true
     leftPadding: 18
     rightPadding: 18
-    topPadding: 8
-    bottomPadding: 8
+    topPadding: 6
+    bottomPadding: 6
     contentItem: MyText {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
