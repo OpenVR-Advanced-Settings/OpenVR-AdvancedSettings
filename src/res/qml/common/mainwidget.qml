@@ -504,6 +504,7 @@ Rectangle {
         clip: true
 
 		replaceEnter: Transition {
+			PropertyAction { property: "x"; value: 0 }
 			PropertyAnimation {
 				property: "opacity"
 				from: 0
@@ -521,6 +522,7 @@ Rectangle {
 		}
 
 		pushEnter: Transition {
+			PropertyAction { property: "opacity"; value: 1 }
 			PropertyAnimation {
 				property: "x"
 				from: mainView.width
@@ -537,6 +539,7 @@ Rectangle {
 			}
 		}
 		popEnter: Transition {
+			PropertyAction { property: "opacity"; value: 1 }
 			PropertyAnimation {
 				property: "x"
 				from: -mainView.width
