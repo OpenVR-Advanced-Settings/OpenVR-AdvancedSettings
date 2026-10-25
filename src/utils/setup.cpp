@@ -9,7 +9,6 @@ constexpr auto debugLoggingEnabled = true;
 constexpr auto debugLoggingEnabled = false;
 #endif
 
-QtMessageHandler originalMessageHandler = nullptr;
 static FILE* f;
 
 // Maps a QtMsgType to its single-letter tag (D/I/W/C/F) so we can format the
@@ -27,14 +26,14 @@ static QString severityTag( QtMsgType type )
     }
 }
 
-// The default Qt message handler prints to stdout on X11 and to the debugger on
-// Windows. That is borderline useless for us, therefore we create our own
-// message handler.
 void mainQtMessageHandler( QtMsgType type,
                             const QMessageLogContext& context,
                             const QString& msg )
 {
     Q_UNUSED( context );
+    // qDebug() output is only logged when built with debugSymbolsAndLogs.
+    if ( type == QtDebugMsg && !debugLoggingEnabled )
+        return;
     const QString timestamp =
         QDateTime::currentDateTime().toString( "yyyy-MM-dd hh:mm:ss.zzz" );
     // Format: [Level] yyyy-MM-dd hh:mm:ss.zzz message
@@ -45,8 +44,6 @@ void mainQtMessageHandler( QtMsgType type,
         fprintf( f, "%s\n", qPrintable( line ) );
         fflush( f );
     }
-    if ( originalMessageHandler )
-        ( *originalMessageHandler )( type, context, msg );
 }
 
 namespace argument
@@ -343,5 +340,5 @@ void setUpLogging()
         = QFileInfo( settings::getQSettings().fileName() ).absolutePath()
           + "/AdvancedSettings.log";
     f = fopen( logPath.toStdString().c_str(), "a" );
-    originalMessageHandler = qInstallMessageHandler( mainQtMessageHandler );
+    qInstallMessageHandler( mainQtMessageHandler );
 }

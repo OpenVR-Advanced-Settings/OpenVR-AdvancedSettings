@@ -272,6 +272,8 @@ qt_add_executable(AdvancedSettings
 )
 
 if (WIN32)
+    # GUI subsystem so no console window opens on launch.
+    set_target_properties(AdvancedSettings PROPERTIES WIN32_EXECUTABLE TRUE)
     configure_file(cmake/AdvancedSettings.rc.in "${CMAKE_CURRENT_BINARY_DIR}/AdvancedSettings.rc" @ONLY)
     target_sources(AdvancedSettings PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/AdvancedSettings.rc")
 endif ()
@@ -458,6 +460,8 @@ if (UNIX AND NOT APPLE)
             COMMAND ${CMAKE_COMMAND} --install "${CMAKE_CURRENT_BINARY_DIR}"
             --config $<CONFIG>
             --prefix "${LINUX_DEPLOY_DIR}"
+            # Make the deployed executable rwxr-xr-x
+            COMMAND chmod 755 "${LINUX_DEPLOY_DIR}/${CMAKE_INSTALL_BINDIR}/$<TARGET_FILE_NAME:AdvancedSettings>"
             COMMENT "Deploying Qt runtime to ${LINUX_DEPLOY_DIR}"
             VERBATIM
     )
