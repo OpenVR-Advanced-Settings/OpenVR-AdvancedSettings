@@ -11,6 +11,7 @@
 #include "../openvr/lh_console_util.h"
 #include <QDir>
 #include "../openvr/ovr_system_wrapper.h"
+#include "../application_strings.h"
 #include <regex>
 #include <QtWebSockets/QWebSocket>
 #include <QUrl>
@@ -171,7 +172,9 @@ public:
 
     Q_INVOKABLE void searchRXTX();
 
-    Q_INVOKABLE void launchBindingUI();
+    Q_INVOKABLE void launchBindingUI(
+        QString appID = application_strings::applicationKey );
+    Q_INVOKABLE QString getSceneAppID();
 
     Q_INVOKABLE unsigned getRXTXCount();
     Q_INVOKABLE QString getTXList( int i );

@@ -496,9 +496,15 @@ void SteamVRTabController::GatherDeviceInfo( DeviceInfo& device )
         device.deviceName += " (R)";
     }
 }
-
-void SteamVRTabController::launchBindingUI()
+//10/25/26 While this is Setup to open for Other apps, It currently appears to be bugged
+// In SteamVR it does not respec, app ID's, or ActionHandles (presumably input handles as well)
+void SteamVRTabController::launchBindingUI( QString appID )
 {
+    if ( appID.isEmpty() || appID == "error" )
+    {
+        qWarning() << "No valid app ID to open bindings for";
+        return;
+    }
     vr::VRActionSetHandle_t actionHandle = 0;
     vr::VRInputValueHandle_t inputHandle = 0;
 
@@ -514,13 +520,22 @@ void SteamVRTabController::launchBindingUI()
     {
         desktopShow = true;
     }
-    auto error = vr::VRInput()->OpenBindingUI(
-        application_strings::applicationKey, actionHandle, inputHandle, desktopShow );
+    qInfo() << "Opening Binding For: " << appID.toStdString().c_str();
+    auto error = vr::VRInput()->OpenBindingUI( appID.toStdString().c_str(),
+                                               actionHandle,
+                                               inputHandle,
+                                               desktopShow );
     if ( error != vr::VRInputError_None )
     {
         qCritical() << "Input Error: " << error;
     }
 }
+
+QString SteamVRTabController::getSceneAppID()
+{
+    return QString::fromStdString( ovr_application_wrapper::getSceneAppID() );
+}
+
 void SteamVRTabController::restartSteamVR()
 {
     QString cmd = QString( "cmd.exe /C restartvrserver.bat \"" )

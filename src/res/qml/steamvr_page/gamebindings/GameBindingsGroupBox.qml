@@ -52,7 +52,7 @@ SettingsGroupBox {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 onClicked: {
-                    SteamVRTabController.launchBindingUI()
+                    SteamVRTabController.launchBindingUI(SteamVRTabController.getSceneAppID())
                 }
             }
         }
