@@ -520,9 +520,8 @@ elseif (UNIX)
         )
     endif ()
 
-    # PipeWire is the default audio backend, set usePulse to use the old
-    # PulseAudio one instead. If the chosen backend's dev package is missing,
-    # fall back to the other one, then to the dummy backend.
+    # PipeWire default, usePulse to use pulse
+    # Will Fallback to pulse/none if libraries not found
     if (NOT APPLE AND NOT noPulse)
         find_package(PkgConfig REQUIRED)
         if (NOT usePulse)

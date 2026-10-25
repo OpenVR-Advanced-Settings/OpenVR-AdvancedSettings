@@ -45,46 +45,56 @@ std::string AudioManagerPipewire::getPlaybackDevId()
 
 void AudioManagerPipewire::setMirrorDevice( const std::string& id, bool notify )
 {
-    // noop
-    UNREFERENCED_PARAMETER( id );
-    UNREFERENCED_PARAMETER( notify );
+    setMirrorDeviceInternal( id );
+
+    if ( notify )
+    {
+        m_controller->onNewMirrorDevice();
+    }
 }
 
 bool AudioManagerPipewire::isMirrorValid()
 {
-    return false;
+    return isMirrorDeviceValid();
 }
 
 std::string AudioManagerPipewire::getMirrorDevName()
 {
-    return "dummy";
+    return getMirrorDeviceName();
 }
 
 std::string AudioManagerPipewire::getMirrorDevId()
 {
-    return "dummy";
+    return getMirrorDeviceId();
 }
 
 float AudioManagerPipewire::getMirrorVolume()
 {
-    return 0;
+    return getMirrorDeviceVolume();
 }
 
 bool AudioManagerPipewire::setMirrorVolume( float value )
 {
-    UNREFERENCED_PARAMETER( value );
-    return false;
+    if ( value > 1.0f )
+    {
+        value = 1.0f;
+    }
+    else if ( value < 0.0f )
+    {
+        value = 0.0f;
+    }
+
+    return setMirrorDeviceVolumeMute( value, {} );
 }
 
 bool AudioManagerPipewire::getMirrorMuted()
 {
-    return true;
+    return getMirrorDeviceMuted();
 }
 
 bool AudioManagerPipewire::setMirrorMuted( bool value )
 {
-    UNREFERENCED_PARAMETER( value );
-    return false;
+    return setMirrorDeviceVolumeMute( {}, value );
 }
 
 bool AudioManagerPipewire::isMicValid()

@@ -849,9 +849,7 @@ void OverlayController::sendMouseEvent( QEvent::Type type,
                                         const QPointF& pos,
                                         Qt::MouseButton button )
 {
-    // handleMouseEvent expects native pixels and divides by the high DPI
-    // scale factor, but pos is already in overlay (logical) pixels. Without
-    // this, desktop scaling (common on Linux) offsets the pointer.
+    //Converts To prevent scaling issues with Linux
     QWindowSystemInterface::handleMouseEvent<
         QWindowSystemInterface::SynchronousDelivery>(
         &m_window,

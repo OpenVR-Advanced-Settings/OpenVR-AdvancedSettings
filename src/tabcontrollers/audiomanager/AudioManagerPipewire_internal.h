@@ -1,5 +1,6 @@
 #pragma once
 #include <pipewire/pipewire.h>
+#include <pipewire/impl.h>
 #include <pipewire/extensions/metadata.h>
 #include <spa/param/audio/raw.h>
 #include <spa/param/props.h>
@@ -38,6 +39,9 @@ constexpr auto pipewireConfiguredSinkKey = "default.configured.audio.sink";
 constexpr auto pipewireConfiguredSourceKey = "default.configured.audio.source";
 
 constexpr auto pipewireSyncTimeoutSeconds = 2;
+
+// Our own mirror loopback streams, these must never be moved around.
+constexpr auto pipewireMirrorNodePrefix = "ovras-mirror";
 
 struct PipewireNode
 {
@@ -88,6 +92,10 @@ struct
     spa_hook registryListener{};
     spa_hook metadataListener{};
 
+    // SteamVR doesn't mirror audio on Linux, so a loopback module copies the
+    // playback device's monitor into the mirror device.
+    pw_impl_module* mirrorModule = nullptr;
+
     bool connected = false;
     int pendingSeq = 0;
     bool syncDone = false;
@@ -97,6 +105,7 @@ struct
 {
     std::string defaultSinkOutputDeviceId;
     std::string defaultSourceInputDeviceId;
+    std::string mirrorDeviceId;
 
     std::string originalDefaultOutputDeviceId;
     std::string originalDefaultInputDeviceId;
@@ -825,6 +834,89 @@ bool setConfiguredDefault( const char* key, const std::string& name )
     return pipewireRoundtrip();
 }
 
+// SPA JSON string, quoted and escaped
+std::string spaJsonString( const std::string& value )
+{
+    std::string result = "\"";
+    for ( const auto c : value )
+    {
+        if ( c == '"' || c == '\\' )
+        {
+            result += '\\';
+        }
+        result += c;
+    }
+    return result + "\"";
+}
+
+void destroyMirrorLoopback()
+{
+    if ( pipewirePointers.mirrorModule )
+    {
+        pw_impl_module_destroy( pipewirePointers.mirrorModule );
+        pipewirePointers.mirrorModule = nullptr;
+    }
+}
+
+// Must hold PipewireLoopLock.
+bool createMirrorLoopback( const std::string& playbackName,
+                           const std::string& mirrorName )
+{
+    destroyMirrorLoopback();
+
+    if ( playbackName.empty() || mirrorName.empty()
+         || playbackName == mirrorName )
+    {
+        qWarning() << "Not mirroring '" << playbackName << "' to '"
+                   << mirrorName << "'.";
+        return false;
+    }
+
+    const auto playback = spaJsonString( playbackName );
+    const auto mirror = spaJsonString( mirrorName );
+    const std::string prefix = pipewireMirrorNodePrefix;
+
+    // The capture side records the playback sink's monitor, the playback side
+    // plays it on the mirror device. dont-fallback keeps either side from
+    // landing on the default sink if its target goes away, which would loop
+    // the audio back into itself.
+    const auto args = "{ node.description = \"Advanced Settings Audio Mirror\""
+                      " capture.props = {"
+                      " node.name = \""
+                      + prefix
+                      + "-capture\""
+                        " stream.capture.sink = true"
+                        " node.passive = true"
+                        " node.dont-fallback = true"
+                        " target.object = "
+                      + playback + " node.target = " + playback
+                      + " }"
+                        " playback.props = {"
+                        " node.name = \""
+                      + prefix
+                      + "-playback\""
+                        " node.dont-fallback = true"
+                        " target.object = "
+                      + mirror + " node.target = " + mirror + " } }";
+
+    pipewirePointers.mirrorModule
+        = pw_context_load_module( pipewirePointers.context,
+                                  "libpipewire-module-loopback",
+                                  args.c_str(),
+                                  nullptr );
+    if ( !pipewirePointers.mirrorModule )
+    {
+        qCritical() << "Failed to load PipeWire loopback module for mirroring: "
+                    << std::strerror( errno );
+        return false;
+    }
+
+    qDebug() << "Mirroring '" << playbackName << "' to '" << mirrorName
+             << "'.";
+
+    return pipewireRoundtrip();
+}
+
 // --- functions used by AudioManagerPipewire ---
 
 void setPlaybackDeviceInternal( const std::string& id )
@@ -841,6 +933,12 @@ void setPlaybackDeviceInternal( const std::string& id )
 
     // The session manager updates the real default asynchronously
     pipewireData.defaultSinkOutputDeviceId = id;
+
+    // The mirror follows the playback device
+    if ( pipewirePointers.mirrorModule )
+    {
+        createMirrorLoopback( id, pipewireData.mirrorDeviceId );
+    }
 
     qDebug() << "setPlaybackDeviceInternal done with id: " << id;
 }
@@ -965,7 +1063,8 @@ void setMicrophoneDevice( const std::string& id )
 
     for ( const auto& [streamId, stream] : pipewireData.nodes )
     {
-        if ( !isInputStreamClass( stream->mediaClass ) )
+        if ( !isInputStreamClass( stream->mediaClass )
+             || stream->name.rfind( pipewireMirrorNodePrefix, 0 ) == 0 )
         {
             continue;
         }
@@ -1061,6 +1160,97 @@ bool setMicMuteState( const bool muted )
     return success;
 }
 
+void setMirrorDeviceInternal( const std::string& id )
+{
+    qDebug() << "setMirrorDeviceInternal called with 'id': " << id;
+
+    PipewireLoopLock lock;
+    pipewireRoundtrip();
+
+    if ( id.empty() )
+    {
+        destroyMirrorLoopback();
+        pipewireData.mirrorDeviceId.clear();
+        return;
+    }
+
+    if ( !findDeviceNode( id, true ) )
+    {
+        qWarning() << "Could not find mirror device '" << id << "'.";
+        return;
+    }
+
+    if ( !createMirrorLoopback( pipewireData.defaultSinkOutputDeviceId, id ) )
+    {
+        qCritical() << "setMirrorDeviceInternal failed to mirror to '" << id
+                    << "'.";
+        pipewireData.mirrorDeviceId.clear();
+        return;
+    }
+    pipewireData.mirrorDeviceId = id;
+
+    qDebug() << "setMirrorDeviceInternal done.";
+}
+
+bool isMirrorDeviceValid()
+{
+    PipewireLoopLock lock;
+
+    return pipewirePointers.mirrorModule
+           && findDeviceNode( pipewireData.mirrorDeviceId, true );
+}
+
+std::string getMirrorDeviceName()
+{
+    PipewireLoopLock lock;
+
+    const auto* node = findDeviceNode( pipewireData.mirrorDeviceId, true );
+    return node ? node->description : "";
+}
+
+std::string getMirrorDeviceId()
+{
+    PipewireLoopLock lock;
+
+    return pipewireData.mirrorDeviceId;
+}
+
+float getMirrorDeviceVolume()
+{
+    PipewireLoopLock lock;
+    pipewireRoundtrip();
+
+    return averageVolume( findDeviceNode( pipewireData.mirrorDeviceId, true ) )
+        .value_or( 0.0f );
+}
+
+bool getMirrorDeviceMuted()
+{
+    PipewireLoopLock lock;
+    pipewireRoundtrip();
+
+    const auto* node = findDeviceNode( pipewireData.mirrorDeviceId, true );
+    return node ? node->mute : false;
+}
+
+bool setMirrorDeviceVolumeMute( const std::optional<float> volume,
+                                const std::optional<bool> mute )
+{
+    PipewireLoopLock lock;
+    pipewireRoundtrip();
+
+    const auto success = setNodeVolumeMute(
+        findDeviceNode( pipewireData.mirrorDeviceId, true ), volume, mute );
+
+    if ( !success )
+    {
+        qCritical() << "setMirrorDeviceVolumeMute failed for device '"
+                    << pipewireData.mirrorDeviceId << "'.";
+    }
+
+    return success;
+}
+
 void restorePipewireState()
 {
     qDebug() << "restorePipewireState called.";
@@ -1100,6 +1290,8 @@ void deinitializePipewire()
     }
 
     pw_thread_loop_lock( pipewirePointers.loop );
+
+    destroyMirrorLoopback();
 
     for ( auto& [id, node] : pipewireData.nodes )
     {
