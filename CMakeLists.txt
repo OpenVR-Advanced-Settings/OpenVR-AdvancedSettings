@@ -520,14 +520,45 @@ elseif (UNIX)
         )
     endif ()
 
+    # PipeWire is the default audio backend, set usePulse to use the old
+    # PulseAudio one instead. If the chosen backend's dev package is missing,
+    # fall back to the other one, then to the dummy backend.
     if (NOT APPLE AND NOT noPulse)
-        target_sources(AdvancedSettings PRIVATE
-                src/tabcontrollers/audiomanager/AudioManagerPulse.cpp
-                src/tabcontrollers/audiomanager/AudioManagerPulse.h
-                src/tabcontrollers/audiomanager/AudioManagerPulse_internal.h
-        )
-        target_link_libraries(AdvancedSettings PRIVATE pulse)
-    elseif (NOT APPLE AND noPulse)
+        find_package(PkgConfig REQUIRED)
+        if (NOT usePulse)
+            pkg_check_modules(PIPEWIRE IMPORTED_TARGET libpipewire-0.3)
+        endif ()
+        if (NOT PIPEWIRE_FOUND)
+            pkg_check_modules(PULSE IMPORTED_TARGET libpulse)
+        endif ()
+
+        if (PIPEWIRE_FOUND)
+            message(STATUS "Audio backend: PipeWire")
+            target_sources(AdvancedSettings PRIVATE
+                    src/tabcontrollers/audiomanager/AudioManagerPipewire.cpp
+                    src/tabcontrollers/audiomanager/AudioManagerPipewire.h
+                    src/tabcontrollers/audiomanager/AudioManagerPipewire_internal.h
+            )
+            target_link_libraries(AdvancedSettings PRIVATE PkgConfig::PIPEWIRE)
+            target_compile_definitions(AdvancedSettings PRIVATE AUDIO_PIPEWIRE)
+        elseif (PULSE_FOUND)
+            if (NOT usePulse)
+                message(WARNING "libpipewire-0.3 not found, falling back to PulseAudio. Install libpipewire-0.3-dev for the PipeWire backend.")
+            endif ()
+            message(STATUS "Audio backend: PulseAudio")
+            target_sources(AdvancedSettings PRIVATE
+                    src/tabcontrollers/audiomanager/AudioManagerPulse.cpp
+                    src/tabcontrollers/audiomanager/AudioManagerPulse.h
+                    src/tabcontrollers/audiomanager/AudioManagerPulse_internal.h
+            )
+            target_link_libraries(AdvancedSettings PRIVATE PkgConfig::PULSE)
+            target_compile_definitions(AdvancedSettings PRIVATE AUDIO_PULSE)
+        else ()
+            message(WARNING "Neither libpipewire-0.3 nor libpulse found, Audio tab device control disabled. Install libpipewire-0.3-dev or pass -DnoPulse=ON to silence this.")
+            set(noPulse ON)
+        endif ()
+    endif ()
+    if (NOT APPLE AND noPulse)
         target_sources(AdvancedSettings PRIVATE
                 src/tabcontrollers/audiomanager/AudioManagerDummy.cpp
                 src/tabcontrollers/audiomanager/AudioManagerDummy.h

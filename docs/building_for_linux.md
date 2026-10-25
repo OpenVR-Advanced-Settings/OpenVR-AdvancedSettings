@@ -191,7 +191,10 @@ This feature and dependency can be disabled during compilation.
 
 ## PulseAudio
 
-PulseAudio is needed for controlling audio devices through the Audio tab.
+PipeWire (`libpipewire-0.3`, with a session manager such as WirePlumber running) is needed for controlling audio devices through the Audio tab.
+Install the headers on Ubuntu with `sudo apt-get -y install libpipewire-0.3-dev`.
+
+The old PulseAudio backend is still available by configuring CMake with `-DusePulse=ON` (needs `libpulse-dev`).
 
 This feature and dependency can be disabled during compilation.
 
@@ -233,7 +236,7 @@ sudo apt-get -y install build-essential libgl1-mesa-dev
 # Install Qt
 sudo apt-get -y install qt512-meta-full qtchooser
 # Install additional features
-sudo apt-get -y install libx11-dev libxt-dev libxtst-dev libpulse-dev
+sudo apt-get -y install libx11-dev libxt-dev libxtst-dev libpipewire-0.3-dev
 # Install necessary SteamVR libraries
 sudo apt-get -y install libsdl2-dev libvulkan-dev
 # Set up qtchooser
@@ -260,7 +263,7 @@ sudo apt-get -y install build-essential libgl1-mesa-dev
 # Install Qt
 sudo apt-get -y install qt512-meta-full qtchooser
 # Install additional features
-sudo apt-get -y install libx11-dev libxt-dev libxtst-dev libpulse-dev
+sudo apt-get -y install libx11-dev libxt-dev libxtst-dev libpipewire-0.3-dev
 # Install necessary SteamVR libraries
 sudo apt-get -y install libsdl2-dev libvulkan-dev
 # Set up qtchooser
@@ -284,7 +287,7 @@ sudo apt-get -y install build-essential libgl1-mesa-dev
 # Install Qt
 sudo apt-get -y install qt5-default qtmultimedia5-dev libqt5multimediawidgets5 libqt5multimedia5-plugins libqt5multimedia5 qml-module-qtquick-extras qml-module-qtquick-controls2 qml-module-qtquick-dialogs qml-module-qtmultimedia qtdeclarative5-dev qtchooser
 # Install additional features
-sudo apt-get -y install libx11-dev libxt-dev libxtst-dev libpulse-dev
+sudo apt-get -y install libx11-dev libxt-dev libxtst-dev libpipewire-0.3-dev
 # Install necessary SteamVR libraries
 sudo apt-get -y install libsdl2-dev libvulkan-dev
 # Set up qtchooser
@@ -307,7 +310,7 @@ sudo pacman --noconfirm -S base-devel mesa libudev0-shim
 # Install Qt
 sudo pacman --noconfirm -S qt5-declarative qt5-multimedia
 # Install additional features
-sudo pacman --noconfirm -S xorg-server dbus pulseaudio
+sudo pacman --noconfirm -S xorg-server dbus pipewire
 # Compile
 qmake
 make -j2

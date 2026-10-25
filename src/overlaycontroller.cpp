@@ -21,6 +21,7 @@
 #include <QtLogging>
 #include <QtDebug>
 #include <qpa/qwindowsysteminterface.h>
+#include <QtGui/private/qhighdpiscaling_p.h>
 #include <iostream>
 #include <cmath>
 #include <openvr.h>
@@ -848,11 +849,15 @@ void OverlayController::sendMouseEvent( QEvent::Type type,
                                         const QPointF& pos,
                                         Qt::MouseButton button )
 {
+    // handleMouseEvent expects native pixels and divides by the high DPI
+    // scale factor, but pos is already in overlay (logical) pixels. Without
+    // this, desktop scaling (common on Linux) offsets the pointer.
     QWindowSystemInterface::handleMouseEvent<
         QWindowSystemInterface::SynchronousDelivery>(
         &m_window,
-        pos,
-        m_window.mapToGlobal( pos ),
+        QHighDpi::toNativeLocalPosition( pos, &m_window ),
+        QHighDpi::toNativeGlobalPosition( m_window.mapToGlobal( pos ),
+                                          &m_window ),
         m_lastMouseButtons,
         button,
         type );

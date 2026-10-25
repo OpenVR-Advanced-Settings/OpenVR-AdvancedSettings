@@ -11,7 +11,9 @@
 #include "../openvr/ovr_overlay_wrapper.h"
 #ifdef _WIN32
 #    include "audiomanager/AudioManagerWindows.h"
-#elif __linux__
+#elif defined( AUDIO_PIPEWIRE )
+#    include "audiomanager/AudioManagerPipewire.h"
+#elif defined( AUDIO_PULSE )
 #    include "audiomanager/AudioManagerPulse.h"
 #else
 #    include "audiomanager/AudioManagerDummy.h"
@@ -34,10 +36,8 @@ namespace
             &error );
         return error == vr::TrackedProp_Success ? buffer : "";
     }
-
-    // SteamVR also keeps per-headset copies of the audio override settings,
-    // keyed as "<setting>_<manufacturer>_<model>", e.g.
-    // "enablePlaybackDeviceOverride_Valve_Index". Empty if no HMD is found.
+    //For w/e reason valve thought it was a good idea to make this per headset
+    //they use the key and append hmd_name + model
     std::string getHmdAudioSettingKey( const char* setting )
     {
         const auto manufacturer
@@ -129,7 +129,9 @@ void AudioTabController::initStage1()
     vr::EVRSettingsError vrSettingsError;
 #ifdef _WIN32
     audioManager.reset( new AudioManagerWindows() );
-#elif __linux__
+#elif defined( AUDIO_PIPEWIRE )
+    audioManager.reset( new AudioManagerPipewire() );
+#elif defined( AUDIO_PULSE )
     audioManager.reset( new AudioManagerPulse() );
 #else
     audioManager.reset( new AudioManagerDummy() );
