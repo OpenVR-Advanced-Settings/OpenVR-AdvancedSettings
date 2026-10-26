@@ -443,6 +443,7 @@ if (WIN32)
             "$<IF:$<CONFIG:Debug>,--debug,--release>"
             --no-opengl-sw
             --no-system-d3d-compiler
+            --no-system-dxc-compiler
             --no-translations
             --skip-plugin-types "${WINDEPLOYQT_SKIP_PLUGIN_TYPES}"
             --exclude-plugins "${WINDEPLOYQT_EXCLUDE_PLUGINS}"
@@ -654,7 +655,7 @@ endif ()
 # On Windows this script runs windeployqt, which gets the same flags as the post build step.
 set(DEPLOY_TOOL_OPTIONS "")
 if (WIN32)
-    set(DEPLOY_TOOL_OPTIONS --no-opengl-sw --no-system-d3d-compiler)
+    set(DEPLOY_TOOL_OPTIONS --no-opengl-sw --no-system-d3d-compiler --no-system-dxc-compiler)
 endif ()
 qt_generate_deploy_qml_app_script(
     TARGET AdvancedSettings
