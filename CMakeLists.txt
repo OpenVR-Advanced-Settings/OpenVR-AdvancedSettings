@@ -415,8 +415,6 @@ if (WIN32)
     add_custom_command(TARGET AdvancedSettings POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
             "${CMAKE_SOURCE_DIR}/src/package_files/restartvrserver.bat" "${COPY_DEST_DIR}/restartvrserver.bat"
-            COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${CMAKE_SOURCE_DIR}/src/package_files/startdesktopmode.bat" "${COPY_DEST_DIR}/startdesktopmode.bat"
     )
 endif ()
 
@@ -646,7 +644,6 @@ install(FILES ${CJK_FONT_FILES}
 if (WIN32)
     install(FILES
             "${CMAKE_SOURCE_DIR}/src/package_files/restartvrserver.bat"
-            "${CMAKE_SOURCE_DIR}/src/package_files/startdesktopmode.bat"
             DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
 endif ()

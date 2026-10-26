@@ -290,7 +290,7 @@ No current default bindings you will have to make your own.
 
 The application (`AdvancedSettings.exe`) can be run with the following optional arguments:
 
-`"--desktop-mode"`: Creates a settings window on the desktop, but not in VR. Running `startdesktopmode.bat` in the install directory has the same effect.
+`"--desktop-mode"`: Creates a settings window on the desktop, but not in VR.
 
 `"--force-no-sound"`: Forces sound effects off.
 
