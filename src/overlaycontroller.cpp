@@ -39,6 +39,9 @@
 #include <QVulkanInstance>
 #include <QVulkanFunctions>
 #endif
+#ifdef _WIN32
+#include <d3d11.h>
+#endif
 
 // application namespace
 namespace advsettings
@@ -738,6 +741,15 @@ void OverlayController::SetOverlayFromQRhiTexture( QRhiTexture& tex )
         throw std::runtime_error( "unimplemented backend" );
     }
     vr::VROverlay()->SetOverlayTexture( m_ulOverlayHandle, &vrTex );
+//D3D11 workaround to keep UI updated quickly
+#ifdef _WIN32
+    if ( rhi->backend() == QRhi::D3D11 )
+    {
+        const auto* d3dHandles = static_cast<const QRhiD3D11NativeHandles*>(
+            rhi->nativeHandles() );
+        static_cast<ID3D11DeviceContext*>( d3dHandles->context )->Flush();
+    }
+#endif
 }
 
 #if QT_CONFIG( vulkan )
