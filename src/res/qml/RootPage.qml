@@ -1,5 +1,5 @@
 import QtQuick
-import QtQuick.Controls
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import ovras.advsettings
 import "." // QTBUG-34418, singletons require explicit import to load qmldir file

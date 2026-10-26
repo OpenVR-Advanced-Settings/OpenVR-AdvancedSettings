@@ -17,7 +17,7 @@ set(CMAKE_VS_INCLUDE_INSTALL_TO_DEFAULT_BUILD 1)
 #find_package(QT NAMES Qt6 REQUIRED COMPONENTS Core)
 #find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui Multimedia Qml Quick WebSockets Widgets QuickControls2 QuickDialogs2 Svg)
 #find_package(Qt${QT_VERSION_MAJOR} OPTIONAL_COMPONENTS DBus)
-find_package(Qt6 REQUIRED COMPONENTS Gui Multimedia Qml Quick WebSockets Widgets QuickControls2 QuickDialogs2 Svg GuiPrivate LinguistTools)
+find_package(Qt6 REQUIRED COMPONENTS Gui Multimedia Qml Quick WebSockets Widgets QuickControls2 Svg GuiPrivate LinguistTools)
 find_package(Vulkan REQUIRED)
 
 # I18N_TRANSLATED_LANGUAGES must match the languageModel in src/res/qml/common/mainwidget.qml
@@ -347,7 +347,6 @@ target_link_libraries(AdvancedSettings PRIVATE
     Qt::WebSockets
     Qt::Widgets
     Qt::QuickControls2
-    Qt::QuickDialogs2
     Qt::Svg
     openvr_api
     
@@ -444,6 +443,7 @@ if (WIN32)
             --no-opengl-sw
             --no-system-d3d-compiler
             --no-system-dxc-compiler
+            --no-compiler-runtime
             --no-translations
             --skip-plugin-types "${WINDEPLOYQT_SKIP_PLUGIN_TYPES}"
             --exclude-plugins "${WINDEPLOYQT_EXCLUDE_PLUGINS}"
@@ -647,25 +647,44 @@ if (WIN32)
             "${CMAKE_SOURCE_DIR}/src/package_files/restartvrserver.bat"
             DESTINATION ${CMAKE_INSTALL_BINDIR}
     )
+
+    # Ship the MSVC runtime DLLs next to the exe instead of windeployqt's
+    # vc_redist installer. The UCRT is part of Windows 10+, so it is skipped.
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
+    set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
+    include(InstallRequiredSystemLibraries)
 endif ()
 
 # Deploys Qt libraries, plugins and QML modules
 # qgtk3 is excluded because it needs GTK3, which the Steam Linux Runtime
 # (steamrt4) does not ship; Qt falls back to its built-in theme without it.
 # On Windows this script runs windeployqt, which gets the same flags as the post build step.
-set(DEPLOY_TOOL_OPTIONS "")
+# The QML variant scans the whole source tree for imports, which picks up stale
+# QML copies in build/deploy dirs under out/ (e.g. Qt's Dialogs with every
+# style). On Windows windeployqt scans only src/res/qml instead.
 if (WIN32)
-    set(DEPLOY_TOOL_OPTIONS --no-opengl-sw --no-system-d3d-compiler --no-system-dxc-compiler)
+    qt_generate_deploy_app_script(
+        TARGET AdvancedSettings
+        OUTPUT_SCRIPT deploy_script
+        NO_TRANSLATIONS
+        NO_COMPILER_RUNTIME
+        EXCLUDE_PLUGINS ${DEPLOY_EXCLUDED_IMAGE_PLUGINS}
+        EXCLUDE_PLUGIN_TYPES ${DEPLOY_EXCLUDED_PLUGIN_TYPES}
+        DEPLOY_TOOL_OPTIONS
+            --qmldir "${CMAKE_SOURCE_DIR}/src/res/qml"
+            --no-opengl-sw --no-system-d3d-compiler --no-system-dxc-compiler
+    )
+else ()
+    qt_generate_deploy_qml_app_script(
+        TARGET AdvancedSettings
+        OUTPUT_SCRIPT deploy_script
+        MACOS_BUNDLE_POST_BUILD
+        NO_TRANSLATIONS
+        NO_COMPILER_RUNTIME
+        EXCLUDE_PLUGINS qgtk3 ${DEPLOY_EXCLUDED_IMAGE_PLUGINS}
+        EXCLUDE_PLUGIN_TYPES ${DEPLOY_EXCLUDED_PLUGIN_TYPES}
+    )
 endif ()
-qt_generate_deploy_qml_app_script(
-    TARGET AdvancedSettings
-    OUTPUT_SCRIPT deploy_script
-    MACOS_BUNDLE_POST_BUILD
-    NO_TRANSLATIONS
-    EXCLUDE_PLUGINS qgtk3 ${DEPLOY_EXCLUDED_IMAGE_PLUGINS}
-    EXCLUDE_PLUGIN_TYPES ${DEPLOY_EXCLUDED_PLUGIN_TYPES}
-    DEPLOY_TOOL_OPTIONS ${DEPLOY_TOOL_OPTIONS}
-)
 install(SCRIPT ${deploy_script})
 message(STATUS "Deploy Script ${deploy_script}")
 
