@@ -336,22 +336,11 @@ void UtilitiesTabController::handleTrackerBatOvl()
 
                 qInfo() << "Creating battery overlay for device " << i;
                 m_batteryOverlayHandles[i] = createBatteryOverlay( i, style );
-                m_batteryVisible[i] = true;
-            }
-
-            bool shouldShow = vr::VROverlay()->IsDashboardVisible();
-
-            if ( shouldShow != m_batteryVisible[i] )
-            {
-                if ( shouldShow )
-                {
-                    vr::VROverlay()->ShowOverlay( m_batteryOverlayHandles[i] );
-                }
-                else
-                {
-                    vr::VROverlay()->HideOverlay( m_batteryOverlayHandles[i] );
-                }
-                m_batteryVisible[i] = shouldShow;
+                // new overlays start hidden and showing the empty icon, so
+                // force the first visibility and battery updates to apply
+                m_batteryVisible[i] = false;
+                m_batteryState[i] = -1;
+                updateBatteryOverlayVisibility();
             }
 
             bool hasBatteryStatus
@@ -387,8 +376,37 @@ void UtilitiesTabController::handleTrackerBatOvl()
     }
 }
 
+void UtilitiesTabController::updateBatteryOverlayVisibility()
+{
+    bool shouldShow = vr::VROverlay()->IsDashboardVisible();
+    for ( vr::TrackedDeviceIndex_t i = 0; i < vr::k_unMaxTrackedDeviceCount;
+          i++ )
+    {
+        if ( m_batteryOverlayHandles[i] == 0
+             || shouldShow == m_batteryVisible[i] )
+        {
+            continue;
+        }
+        if ( shouldShow )
+        {
+            vr::VROverlay()->ShowOverlay( m_batteryOverlayHandles[i] );
+        }
+        else
+        {
+            vr::VROverlay()->HideOverlay( m_batteryOverlayHandles[i] );
+        }
+        m_batteryVisible[i] = shouldShow;
+    }
+}
+
 void UtilitiesTabController::eventLoopTick()
 {
+    // checked every tick so the overlays follow the dashboard without the
+    // update rate delay
+    if ( trackerOvlEnabled() )
+    {
+        updateBatteryOverlayVisibility();
+    }
     if ( updateRate.shouldSubjectNotRun(
              UpdateSubject::UtilitiesTabController ) )
     {

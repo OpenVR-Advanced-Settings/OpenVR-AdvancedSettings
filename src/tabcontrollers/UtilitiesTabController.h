@@ -33,9 +33,10 @@ private:
     std::array<std::unique_ptr<QImage>, 5> m_batteryImgs;
     vr::VROverlayHandle_t m_batteryOverlayHandles[vr::k_unMaxTrackedDeviceCount]
         = { 0 };
-    int m_batteryState[vr::k_unMaxTrackedDeviceCount];
-    bool m_batteryVisible[vr::k_unMaxTrackedDeviceCount];
+    int m_batteryState[vr::k_unMaxTrackedDeviceCount] = {};
+    bool m_batteryVisible[vr::k_unMaxTrackedDeviceCount] = {};
     void handleTrackerBatOvl();
+    void updateBatteryOverlayVisibility();
     vr::VROverlayHandle_t createBatteryOverlay( vr::TrackedDeviceIndex_t index,
                                                 unsigned style = 0 );
     void destroyBatteryOverlays();
