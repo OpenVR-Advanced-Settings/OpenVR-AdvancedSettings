@@ -301,11 +301,6 @@ target_include_directories(AdvancedSettings PUBLIC
     ${Vulkan_INCLUDE_DIR}
 )
 
-# Avoid collision between executable name and QML module directory (QTBUG-98568).
-if(NOT WIN32 AND NOT APPLE)
-    set_property(TARGET AdvancedSettings PROPERTY OUTPUT_NAME AdvancedSettings_app)
-endif()
-
 target_compile_definitions(AdvancedSettings PRIVATE
     APPLICATION_VERSION=\"${PROJECT_VERSION}\"
 )
@@ -460,8 +455,8 @@ if (UNIX AND NOT APPLE)
             COMMAND ${CMAKE_COMMAND} --install "${CMAKE_CURRENT_BINARY_DIR}"
             --config $<CONFIG>
             --prefix "${LINUX_DEPLOY_DIR}"
-            # Make the deployed executable rwxr-xr-x
-            COMMAND chmod 755 "${LINUX_DEPLOY_DIR}/${CMAKE_INSTALL_BINDIR}/$<TARGET_FILE_NAME:AdvancedSettings>"
+            # Make the deployed executable rwxrwxrwx
+            COMMAND chmod 777 "${LINUX_DEPLOY_DIR}/${CMAKE_INSTALL_BINDIR}/$<TARGET_FILE_NAME:AdvancedSettings>"
             COMMENT "Deploying Qt runtime to ${LINUX_DEPLOY_DIR}"
             VERBATIM
     )
@@ -626,12 +621,21 @@ install(IMPORTED_RUNTIME_ARTIFACTS openvr_api
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
 
+# Linux puts the licenses at the top level of the package, next to bin/ and lib/
+if (UNIX AND NOT APPLE)
+    set(LICENSE_INSTALL_DIR .)
+else ()
+    set(LICENSE_INSTALL_DIR ${CMAKE_INSTALL_BINDIR})
+endif ()
 install(FILES
-        "${CMAKE_SOURCE_DIR}/Readme.md"
         "${CMAKE_SOURCE_DIR}/LICENSE"
         "${CMAKE_SOURCE_DIR}/third-party/openvr/LICENSE-VALVE"
         "${CMAKE_SOURCE_DIR}/third-party/material-symbols/LICENSE-MATERIAL-SYMBOLS"
         "${CMAKE_SOURCE_DIR}/third-party/noto-sans-cjk/LICENSE-NOTO-SANS-CJK"
+        DESTINATION ${LICENSE_INSTALL_DIR}
+)
+install(FILES
+        "${CMAKE_SOURCE_DIR}/Readme.md"
         "${CMAKE_SOURCE_DIR}/src/package_files/action_manifest.json"
         "${CMAKE_SOURCE_DIR}/src/package_files/manifest.vrmanifest"
         DESTINATION ${CMAKE_INSTALL_BINDIR}
