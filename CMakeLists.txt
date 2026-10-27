@@ -324,10 +324,15 @@ if (WIN32)
             IMPORTED_IMPLIB "${CMAKE_SOURCE_DIR}/third-party/openvr/lib/win64/openvr_api.lib"
     )
 else ()
+    if (CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
+        set(OPENVR_LINUX_ARCH linuxarm64)
+    else ()
+        set(OPENVR_LINUX_ARCH linux64)
+    endif ()
     # NO_SONAME links with -lopenvr_api so the binary needs "libopenvr_api.so"
     # instead of an absolute path into the source tree
     set_target_properties(openvr_api PROPERTIES
-            IMPORTED_LOCATION "${CMAKE_SOURCE_DIR}/third-party/openvr/lib/linux64/libopenvr_api.so"
+            IMPORTED_LOCATION "${CMAKE_SOURCE_DIR}/third-party/openvr/lib/${OPENVR_LINUX_ARCH}/libopenvr_api.so"
             IMPORTED_NO_SONAME TRUE
     )
 endif ()
@@ -681,6 +686,28 @@ if (WIN32)
             --qmldir "${CMAKE_SOURCE_DIR}/src/res/qml"
             --no-opengl-sw --no-system-d3d-compiler --no-system-dxc-compiler
     )
+elseif (UNIX AND NOT APPLE AND CMAKE_CROSSCOMPILING)
+    # Qt refuses to deploy cross-compiled Linux builds (e.g. the arm64 presets),
+    # but its generic file(GET_RUNTIME_DEPENDENCIES) tool reads target ELF files
+    # fine, so force it on. This is the same script Qt generates for native
+    # Linux, with the target's system lib dirs skipped like a native build.
+    # qt6_ because the versionless wrapper splits CONTENT on the list semicolons.
+    qt6_generate_deploy_script(
+        TARGET AdvancedSettings
+        OUTPUT_SCRIPT deploy_script
+        CONTENT "
+set(__QT_DEPLOY_TOOL GRD)
+set(QT_DEPLOY_IGNORED_LIB_DIRS \"${CMAKE_CXX_IMPLICIT_LINK_DIRECTORIES}\")
+qt_deploy_qml_imports(TARGET AdvancedSettings PLUGINS_FOUND plugins_found)
+qt_deploy_runtime_dependencies(
+    EXECUTABLE \"$<TARGET_FILE:AdvancedSettings>\"
+    ADDITIONAL_MODULES \${plugins_found}
+    GENERATE_QT_CONF
+    NO_TRANSLATIONS
+    NO_COMPILER_RUNTIME
+    EXCLUDE_PLUGINS qgtk3 ${DEPLOY_EXCLUDED_IMAGE_PLUGINS}
+    EXCLUDE_PLUGIN_TYPES ${DEPLOY_EXCLUDED_PLUGIN_TYPES}
+)")
 else ()
     qt_generate_deploy_qml_app_script(
         TARGET AdvancedSettings
