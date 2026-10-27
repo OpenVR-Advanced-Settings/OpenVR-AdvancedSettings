@@ -28,8 +28,7 @@ constexpr double k_frictionHalt_mps = 0.0000001;
 constexpr double k_maxOpenvrWorkingSetOffest = 39900.0;
 constexpr double k_maxOpenvrCommitOffset = 990.0;
 constexpr double k_maxOvrasUniverseCenteredTurningOffset = 25000.0;
-// Universe vrlink (Steam Frame) pushes while it has no persistent map, observed
-// in the SteamVR logs rather than documented
+//Based on Some RE this is the fallback universe for IMU only tracking universe, it should be constant
 constexpr uint64_t k_vrlinkFallbackUniverse = 424242;
 
 class OverlayController;
@@ -410,6 +409,7 @@ public:
     double getHmdYawTotal();
     void resetHmdYawTotal();
     void incomingZeroReset();
+    uint64_t m_previousUniverseId = 0;
     void setBoundsBasisHeight( float newHeight );
     float getBoundsBasisMaxY();
 

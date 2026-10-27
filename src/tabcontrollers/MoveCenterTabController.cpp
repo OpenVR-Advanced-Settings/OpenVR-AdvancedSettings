@@ -1342,7 +1342,14 @@ void MoveCenterTabController::incomingZeroReset()
             vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_CurrentUniverseId_Uint64 );
     if ( currentUniverse == k_vrlinkFallbackUniverse )
     {
-        qInfo() << "Ignoring zero pose reset in the vrlink fallback universe";
+        qInfo() << "Ignoring zero pose reset in the fallback universe 424242";
+        //updateSpace();
+        return;
+    }
+    if ( m_previousUniverseId == k_vrlinkFallbackUniverse )
+    {
+        qInfo() << "Zero pose reset after leaving the fallback universe 424242";
+        m_previousUniverseId = 0;
         updateSpace();
         return;
     }
