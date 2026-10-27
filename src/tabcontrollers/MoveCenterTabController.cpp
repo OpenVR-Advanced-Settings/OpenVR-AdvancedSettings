@@ -1337,20 +1337,26 @@ void MoveCenterTabController::incomingZeroReset()
     //10/21/26 This seems to catch and prevent the Frames reset issues
     //May still get 1 frame of flicker, but probalby the best option available currently
     //from a performance and catching the issue.
+
+    //TODO excessive logging here, but going to leave for potential troubleshooting steps.
+    //It should be mentioned that Prop_CurrentUniverseId_Uint64 going to 424242 doesn't appear to trigger a vr event
     const uint64_t currentUniverse
         = vr::VRSystem()->GetUint64TrackedDeviceProperty(
             vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_CurrentUniverseId_Uint64 );
+    qInfo() << "Curr Universe zero reset: " << currentUniverse
+            << " prev universe: " << m_previousUniverseId;
     if ( currentUniverse == k_vrlinkFallbackUniverse )
     {
         qInfo() << "Ignoring zero pose reset in the fallback universe 424242";
-        //updateSpace();
+        updateSpace(true);
+        m_previousUniverseId = currentUniverse;
         return;
     }
     if ( m_previousUniverseId == k_vrlinkFallbackUniverse )
     {
         qInfo() << "Zero pose reset after leaving the fallback universe 424242";
         m_previousUniverseId = 0;
-        updateSpace();
+        updateSpace(true);
         return;
     }
 

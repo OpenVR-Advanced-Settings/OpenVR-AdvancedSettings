@@ -1486,17 +1486,25 @@ void OverlayController::mainEventLoop()
         //                                   vrEvent.data.keyboard.uUserValue ) );
         // }
         break;
-
+        //TODO I don't think this is strictly necessary
+        //This also does not catch 424242 universe
+        case vr::VREvent_ChaperoneUniverseHasChanged:
+        {
+            m_moveCenterTabController.m_previousUniverseId
+                = m_currentUniverseId;
+            m_currentUniverseId
+                = vr::VRSystem()->GetUint64TrackedDeviceProperty(
+                    vr::k_unTrackedDeviceIndex_Hmd,
+                    vr::Prop_CurrentUniverseId_Uint64 );
+            qInfo() << "prev universe "
+                    << m_moveCenterTabController.m_previousUniverseId
+                    << " curr universe: " << m_currentUniverseId;
+        }
+        break;
         case vr::VREvent_SeatedZeroPoseReset:
         case vr::VREvent_StandingZeroPoseReset:
         {
             m_incomingReset = true;
-        }
-        break;
-        case vr::VREvent_ChaperoneUniverseHasChanged:
-        {
-            m_moveCenterTabController.m_previousUniverseId
-                = vrEvent.data.chaperone.m_nPreviousUniverse;
         }
         break;
         case vr::VREvent_Input_ActionManifestReloaded:

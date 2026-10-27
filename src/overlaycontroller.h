@@ -175,6 +175,7 @@ public:
     VideoTabController m_videoTabController;
     RotationTabController m_rotationTabController;
     bool m_incomingReset = false;
+    uint64_t m_currentUniverseId = 0;
 
 private:
     QPointF getMousePositionForEvent( vr::VREvent_Mouse_t mouse );
