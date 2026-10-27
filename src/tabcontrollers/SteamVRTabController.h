@@ -17,7 +17,7 @@
 #include <QUrl>
 #include <QNetworkRequest>
 #include <QNetworkAccessManager>
-#include "../../third-party/nlhomann/json.hpp"
+#include "../../third-party/nlohmann/json.hpp"
 #include <QNetworkReply>
 #include <set>
 #include <regex>
