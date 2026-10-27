@@ -3,6 +3,8 @@
 #include <QtLogging>
 #include <QtDebug>
 #include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
 #ifdef ENABLE_DEBUG_LOGGING
 constexpr auto debugLoggingEnabled = true;
 #else
@@ -10,6 +12,27 @@ constexpr auto debugLoggingEnabled = false;
 #endif
 
 static FILE* f;
+
+// On startup, a log over kMaxLogSize has its oldest lines dropped until it is
+// at most kTrimmedLogSize. No trimming happens while the program is running.
+constexpr qint64 kMaxLogSize = 8 * 1024 * 1024;
+constexpr qint64 kTrimmedLogSize = 5 * 1024 * 1024;
+
+static void trimLogFile( const QString& logPath )
+{
+    QFile file( logPath );
+    if ( !file.open( QIODevice::ReadOnly ) || file.size() <= kMaxLogSize )
+        return;
+    file.seek( file.size() - kTrimmedLogSize );
+    QByteArray tail = file.readAll();
+    file.close();
+    // Drop the partial line at the cut point.
+    const auto newline = tail.indexOf( '\n' );
+    if ( newline >= 0 )
+        tail.remove( 0, newline + 1 );
+    if ( file.open( QIODevice::WriteOnly | QIODevice::Truncate ) )
+        file.write( tail );
+}
 
 // Maps a QtMsgType to its single-letter tag (D/I/W/C/F) so we can format the
 // leading bracket in mainQtMessageHandler.
@@ -339,6 +362,7 @@ void setUpLogging()
     const auto logPath
         = QFileInfo( settings::getQSettings().fileName() ).absolutePath()
           + "/AdvancedSettings.log";
+    trimLogFile( logPath );
     f = fopen( logPath.toStdString().c_str(), "a" );
     qInstallMessageHandler( mainQtMessageHandler );
 }
