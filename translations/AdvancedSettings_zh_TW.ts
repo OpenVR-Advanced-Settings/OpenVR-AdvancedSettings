@@ -2127,7 +2127,7 @@
     <message>
         <location filename="../src/res/qml/common/mainwidget.qml" line="68"/>
         <source>Chaperone</source>
-        <translation>Chaperone 導護系統</translation>
+        <translation>導護系統</translation>
     </message>
     <message>
         <location filename="../src/res/qml/common/mainwidget.qml" line="69"/>
