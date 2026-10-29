@@ -332,7 +332,7 @@ else ()
     # NO_SONAME links with -lopenvr_api so the binary needs "libopenvr_api.so"
     # instead of an absolute path into the source tree
     set_target_properties(openvr_api PROPERTIES
-            IMPORTED_LOCATION "${CMAKE_SOURCE_DIR}/third-party/openvr/lib/${OPENVR_LINUX_ARCH}/libopenvr_api.so"
+            IMPORTED_LOCATION "${CMAKE_SOURCE_DIR}/third-party/openvr/bin/${OPENVR_LINUX_ARCH}/libopenvr_api.so"
             IMPORTED_NO_SONAME TRUE
     )
 endif ()
