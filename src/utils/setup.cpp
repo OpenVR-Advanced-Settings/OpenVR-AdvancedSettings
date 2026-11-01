@@ -5,6 +5,7 @@
 #include <QDateTime>
 #include <QFile>
 #include <QFileInfo>
+#include <QLoggingCategory>
 #ifdef ENABLE_DEBUG_LOGGING
 constexpr auto debugLoggingEnabled = true;
 #else
@@ -365,4 +366,10 @@ void setUpLogging()
     trimLogFile( logPath );
     f = fopen( logPath.toStdString().c_str(), "a" );
     qInstallMessageHandler( mainQtMessageHandler );
+
+    // Qt's WASAPI probe warns "toWaveFormatExtensible failed" for any endpoint
+    // that has no usable mix format, again each time Windows changes one of its
+    // properties. Qt falls back to default limits, so the warning is just noise.
+    QLoggingCategory::setFilterRules(
+        "qt.multimedia.audiodevice.probes.warning=false" );
 }
