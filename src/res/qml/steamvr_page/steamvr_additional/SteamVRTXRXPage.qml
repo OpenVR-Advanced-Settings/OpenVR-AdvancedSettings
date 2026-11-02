@@ -54,7 +54,7 @@ MyStackViewPage {
                     MyPushButton {
                         id: searchButton
                         text: qsTr("Refresh Device List")
-                        Layout.preferredWidth: 300
+                        Layout.preferredWidth: Math.max(300, implicitWidth)
                         onClicked: {
                             getRXTX()
                         }
@@ -89,6 +89,9 @@ MyStackViewPage {
                     property real halfWidth: width / 2
                     property real labelWidth: 160
                     property real valueWidth: halfWidth - labelWidth - 32
+                    // The left column labels get extra room before their values.
+                    property real leftLabelWidth: labelWidth + 15
+                    property real leftValueWidth: halfWidth - leftLabelWidth - 32
 
                     RowLayout {
                         Layout.fillWidth: true
@@ -100,13 +103,13 @@ MyStackViewPage {
                             Layout.maximumWidth: deviceInfoLayout.halfWidth
                             MyText {
                                 text: qsTr("Device ID")
-                                Layout.preferredWidth: deviceInfoLayout.labelWidth
+                                Layout.preferredWidth: deviceInfoLayout.leftLabelWidth
                             }
                             MyText {
                                 text: TX
                                 elide: Text.ElideRight
-                                Layout.preferredWidth: deviceInfoLayout.valueWidth
-                                Layout.maximumWidth: deviceInfoLayout.valueWidth
+                                Layout.preferredWidth: deviceInfoLayout.leftValueWidth
+                                Layout.maximumWidth: deviceInfoLayout.leftValueWidth
                             }
                             Item {
                                 Layout.fillWidth: true
@@ -143,13 +146,13 @@ MyStackViewPage {
                             Layout.maximumWidth: deviceInfoLayout.halfWidth
                             MyText {
                                 text: qsTr("Dongle Type")
-                                Layout.preferredWidth: deviceInfoLayout.labelWidth
+                                Layout.preferredWidth: deviceInfoLayout.leftLabelWidth
                             }
                             MyText {
                                 text: DT
                                 elide: Text.ElideRight
-                                Layout.preferredWidth: deviceInfoLayout.valueWidth
-                                Layout.maximumWidth: deviceInfoLayout.valueWidth
+                                Layout.preferredWidth: deviceInfoLayout.leftValueWidth
+                                Layout.maximumWidth: deviceInfoLayout.leftValueWidth
                             }
                             Item {
                                 Layout.fillWidth: true

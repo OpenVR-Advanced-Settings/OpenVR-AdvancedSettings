@@ -41,7 +41,7 @@ MyStackViewPage {
 
             MyPushButton {
                 text: qsTr("Lighthouse Device Pairing")
-                Layout.preferredWidth: 350
+                Layout.preferredWidth: Math.max(350, implicitWidth)
 
                 onClicked: {
                     OverlayController.playFocusChangedSound()
@@ -55,7 +55,7 @@ MyStackViewPage {
             MyPushButton {
                 id: steamVRRestartButton
                 text: qsTr("Restart SteamVR")
-                Layout.preferredWidth: 250
+                Layout.preferredWidth: Math.max(250, implicitWidth)
                 onClicked: {
                     SteamVRTabController.restartSteamVR()
                 }

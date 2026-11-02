@@ -615,7 +615,7 @@ MyStackViewPage {
             MyPushButton {
                 id: chaperoneReloadFromDiskButton
                 text: qsTr("Reload from Disk")
-                Layout.preferredWidth: 250
+                Layout.preferredWidth: Math.max(250, implicitWidth)
                 onClicked: {
                     ChaperoneTabController.reloadFromDisk()
                 }

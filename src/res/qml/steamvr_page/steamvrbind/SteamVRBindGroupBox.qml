@@ -60,7 +60,7 @@ SettingsGroupBox {
                 Layout.fillHeight: true
                 activationSoundEnabled: false
                 text: qsTr("Open Bindings")
-                Layout.preferredWidth: 180
+                Layout.preferredWidth: Math.max(180, implicitWidth)
                 onClicked: {
                      SteamVRTabController.launchBindingUI()
                 }

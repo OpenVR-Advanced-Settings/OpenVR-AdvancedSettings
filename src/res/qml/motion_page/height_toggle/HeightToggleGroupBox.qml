@@ -57,7 +57,7 @@ SettingsGroupBox {
 
             MyPushButton {
                 id: heightOffsetFromYOffsetButton
-                Layout.preferredWidth: 230
+                Layout.preferredWidth: Math.max(230, implicitWidth)
                 text:qsTr("Set From Y-Offset")
                 onClicked: {
                     MoveCenterTabController.heightToggleOffset = MoveCenterTabController.offsetY

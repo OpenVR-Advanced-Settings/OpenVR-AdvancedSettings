@@ -141,7 +141,7 @@ SettingsGroupBox {
 
             MyPushButton {
                 text: qsTr("Custom Key 1")
-                Layout.preferredWidth: 200
+                Layout.preferredWidth: Math.max(200, implicitWidth)
                 onClicked: {
                     UtilitiesTabController.sendKeyboardOne();
                 }
@@ -149,7 +149,7 @@ SettingsGroupBox {
 
             MyPushButton {
                 text: qsTr("Custom Key 2")
-                Layout.preferredWidth: 200
+                Layout.preferredWidth: Math.max(200, implicitWidth)
                 onClicked: {
                     UtilitiesTabController.sendKeyboardTwo();
                 }
@@ -157,7 +157,7 @@ SettingsGroupBox {
 
             MyPushButton {
                 text: qsTr("Custom Key 3")
-                Layout.preferredWidth: 200
+                Layout.preferredWidth: Math.max(200, implicitWidth)
                 onClicked: {
                     UtilitiesTabController.sendKeyboardThree();
                 }
