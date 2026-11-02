@@ -367,9 +367,7 @@ void setUpLogging()
     f = fopen( logPath.toStdString().c_str(), "a" );
     qInstallMessageHandler( mainQtMessageHandler );
 
-    // Qt's WASAPI probe warns "toWaveFormatExtensible failed" for any endpoint
-    // that has no usable mix format, again each time Windows changes one of its
-    // properties. Qt falls back to default limits, so the warning is just noise.
+    //We dont' want internal errors about QT audio since we wrap it a bit on our own.
     QLoggingCategory::setFilterRules(
         "qt.multimedia.audiodevice.probes.warning=false" );
 }
