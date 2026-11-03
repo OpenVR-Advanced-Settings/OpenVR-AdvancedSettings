@@ -2,11 +2,24 @@
 #include <QQuickWindow>
 #include <QtLogging>
 #include <QtDebug>
+#include "../openvr/ivr_chaperone_internal.h"
+#include "../openvr/ivr_mailbox.h"
 #include "../overlaycontroller.h"
 
 // application namespace
 namespace advsettings
 {
+namespace
+{
+
+//Detect if SteamFrame at compile time
+#if defined( __linux__ ) && defined( __aarch64__ )
+    constexpr bool k_nativeHeadsetBuild = true;
+#else
+    constexpr bool k_nativeHeadsetBuild = false;
+#endif
+} // namespace
+
 void FixFloorTabController::initStage2( OverlayController* var_parent )
 {
     this->parent = var_parent;
@@ -303,6 +316,73 @@ void FixFloorTabController::fixFloorClicked()
 void FixFloorTabController::recenterClicked()
 {
     parent->m_moveCenterTabController.sendSeatedRecenter();
+}
+
+void FixFloorTabController::adjustFloorHeight()
+{
+    //For now this is really only do-able from Frame
+    //As on Desktop, while you can hit hte adjust floor option you will simply
+    //send it to be handled natively, and there is no way to send our commit's
+    // to the floor
+    if constexpr ( !k_nativeHeadsetBuild )
+    {
+        return;
+    }
+
+    qInfo() << "adjust floor FN called to prevent resets";
+
+    vr::EVRInitError initError = vr::VRInitError_None;
+    auto* chaperoneInternal
+        = static_cast<vr::IVRChaperoneInternal*>( vr::VR_GetGenericInterface(
+            vr::IVRChaperoneInternal_Version, &initError ) );
+    if ( chaperoneInternal == nullptr || initError != vr::VRInitError_None )
+    {
+        qWarning() << "Could not get" << vr::IVRChaperoneInternal_Version
+                   << "error:"
+                   << vr::VR_GetVRInitErrorAsEnglishDescription( initError );
+        return;
+    }
+    chaperoneInternal->SetUpRoomSetupTransform();
+
+    //This should Be the same as the "adjust floor" option on frame, without UI overhead and 0 offset.
+    sendFloorHeightMessage(
+        "vrcompositor_systemlayer",
+        "{\"type\":\"reset_playspace_floorheight\",\"value_source\":0}" );
+    sendFloorHeightMessage( "vrcompositor_systemlayer",
+                            "{\"type\":\"commit_playspace_floorheight\"}" );
+}
+
+//Will set for the fixfloor group box
+void FixFloorTabController::setStatusMessage( const QString& message,
+                                              float timeout )
+{
+    statusMessage = message;
+    statusMessageTimeout = timeout;
+    emit statusMessageSignal();
+}
+
+void FixFloorTabController::sendFloorHeightMessage( const char* recipient,
+                                                    const char* message )
+{
+    vr::EVRInitError initError = vr::VRInitError_None;
+    auto* mailbox = static_cast<vr::IVRMailbox*>(
+        vr::VR_GetGenericInterface( vr::IVRMailbox_Version, &initError ) );
+    if ( mailbox == nullptr || initError != vr::VRInitError_None )
+    {
+        qWarning() << "Could not get" << vr::IVRMailbox_Version << "error:"
+                   << vr::VR_GetVRInitErrorAsEnglishDescription( initError );
+        setStatusMessage( "Could not reach SteamVR.", 2.0f );
+        return;
+    }
+
+    const vr::EVRMailboxError error
+        = mailbox->DeliverMessage( 0, recipient, message );
+    if ( error != vr::VRMailboxError_None )
+    {
+        qWarning() << "Mailbox message to" << recipient
+                   << "failed, error:" << static_cast<int>( error );
+        setStatusMessage( "Could not reach SteamVR.", 2.0f );
+    }
 }
 
 void FixFloorTabController::undoFixFloorClicked()

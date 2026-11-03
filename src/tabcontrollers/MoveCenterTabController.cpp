@@ -1345,6 +1345,8 @@ void MoveCenterTabController::incomingZeroReset()
             vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_CurrentUniverseId_Uint64 );
     qInfo() << "Curr Universe zero reset: " << currentUniverse
             << " prev universe: " << m_previousUniverseId;
+    //424242 is Headset IMU tracked only, this is special case hardcoded into driver
+    //
     if ( currentUniverse == k_vrlinkFallbackUniverse )
     {
         qInfo() << "Ignoring zero pose reset in the fallback universe 424242";
@@ -1352,6 +1354,8 @@ void MoveCenterTabController::incomingZeroReset()
         m_previousUniverseId = currentUniverse;
         return;
     }
+    //TODO check universe change event and read here, if stay same universe we should ignore it.
+    //Hopefully that will keep manual resets valid
     if ( m_previousUniverseId == k_vrlinkFallbackUniverse )
     {
         qInfo() << "Zero pose reset after leaving the fallback universe 424242";
@@ -1560,9 +1564,10 @@ void MoveCenterTabController::zeroOffsets()
                 {
                     // all init complete, safe to autosave chaperone profile
                     parent->m_chaperoneTabController.createNewAutosaveProfile();
+                    parent->m_fixFloorTabController.adjustFloorHeight();
                     m_initComplete = true;
                     m_chaperoneBasisAcquired = true;
-                    qInfo() << "Chaperone Initilization Complete, Space Drag Now Enabled";
+                    qInfo() << "Chaperone Initilization Complete, Space Features Now Enabled";
                 }
         }
         m_pendingZeroOffsets = true;

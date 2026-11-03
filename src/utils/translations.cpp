@@ -115,6 +115,13 @@ bool install( const QString& locale )
 // Tries the full locale (e.g. "pt_BR"), then just its language ("pt").
 bool installForLocale( const QLocale& locale )
 {
+    //Fix for Undeclared language on unix
+    if ( locale.language() == QLocale::C
+         || QLocale::languageToCode( locale.language() )
+                == QLatin1String( translations::kSourceLanguage ) )
+    {
+        return install( translations::kSourceLanguage );
+    }
     if ( install( locale.name() ) )
     {
         return true;

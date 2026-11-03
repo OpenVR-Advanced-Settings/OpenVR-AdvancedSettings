@@ -51,12 +51,15 @@ private:
     };
 
     int getControllerType( vr::TrackedDeviceIndex_t controllerRole );
+    void setStatusMessage( const QString& message, float timeout );
+    void sendFloorHeightMessage( const char* recipient, const char* message );
 
 public:
     void initStage2( OverlayController* parent );
 
     void eventLoopTick( vr::TrackedDevicePose_t* devicePoses );
     void dashboardLoopTick( vr::TrackedDevicePose_t* devicePoses );
+    void adjustFloorHeight();
 
     Q_INVOKABLE QString currentStatusMessage();
     Q_INVOKABLE float currentStatusMessageTimeout();

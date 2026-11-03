@@ -86,6 +86,8 @@ set(HEADERS
     src/keyboard_input/keyboard_input.h
     #TODO, check if we need this
     #src/keyboard_input/keyboard_sender.h
+    src/openvr/ivr_chaperone_internal.h
+    src/openvr/ivr_mailbox.h
     src/openvr/ivrinput.h
     src/openvr/ivrinput_action.h
     src/openvr/ivrinput_input_source.h
@@ -426,8 +428,6 @@ add_custom_command(TARGET AdvancedSettings POST_BUILD
 )
 
 # Qt plugins the app doesn't need, shared by windeployqt and the install deploy script.
-# multimedia: QSoundEffect works without a backend plugin, skipping it drops FFmpeg
-# image formats: only PNG and SVG are used
 set(DEPLOY_EXCLUDED_PLUGIN_TYPES qmltooling generic networkinformation multimedia)
 set(DEPLOY_EXCLUDED_IMAGE_PLUGINS qtiff qwebp qjpeg qgif qicns qtga qwbmp)
 
