@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QStringList>
+#include <QTimer>
 #include <openvr.h>
 #include <chrono>
 #include <qmath.h>
@@ -325,6 +326,16 @@ private:
               { 0.0f, 0.0f, 1.0f, 0.0f } } };
     // vr::HmdQuad_t* m_collisionBoundsForOffset;
     // void updateCollisionBoundsForOffset();
+
+    // Debounce for same universe zero pose resets (relocalization + manual
+    // recenter) on the Frame, the runtime can fire several in a row
+    static constexpr int k_zeroResetDebounceMs = 250;
+    QTimer m_zeroResetDebounceTimer;
+    unsigned m_zeroResetDebounceCount = 0;
+    void applyDebouncedZeroReset();
+    void applyZeroResetRecenter();
+    void cancelDebouncedZeroReset();
+    bool isFrameHmd() const;
 
     void updateHmdRotationCounter( vr::TrackedDevicePose_t hmdPose,
                                    double angle );

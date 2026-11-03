@@ -45,6 +45,13 @@ void MoveCenterTabController::initStage1()
     reloadOffsetProfiles();
     m_lastDragUpdateTimePoint = std::chrono::steady_clock::now();
     m_lastGravityUpdateTimePoint = std::chrono::steady_clock::now();
+
+    m_zeroResetDebounceTimer.setSingleShot( true );
+    m_zeroResetDebounceTimer.setInterval( k_zeroResetDebounceMs );
+    connect( &m_zeroResetDebounceTimer,
+             &QTimer::timeout,
+             this,
+             &MoveCenterTabController::applyDebouncedZeroReset );
 }
 
 void MoveCenterTabController::initStage2( OverlayController* var_parent )
@@ -1334,36 +1341,63 @@ void MoveCenterTabController::shutdown()
 
 void MoveCenterTabController::incomingZeroReset()
 {
-    //10/21/26 This seems to catch and prevent the Frames reset issues
-    //May still get 1 frame of flicker, but probalby the best option available currently
-    //from a performance and catching the issue.
-
-    //TODO excessive logging here, but going to leave for potential troubleshooting steps.
-    //It should be mentioned that Prop_CurrentUniverseId_Uint64 going to 424242 doesn't appear to trigger a vr event
     const uint64_t currentUniverse
         = vr::VRSystem()->GetUint64TrackedDeviceProperty(
             vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_CurrentUniverseId_Uint64 );
     qInfo() << "Curr Universe zero reset: " << currentUniverse
             << " prev universe: " << m_previousUniverseId;
-    //424242 is Headset IMU tracked only, this is special case hardcoded into driver
-    //
-    if ( currentUniverse == k_vrlinkFallbackUniverse )
+    //11/3/2026, as of date, frame is only headset that is handled this way
+    if ( isFrameHmd() )
     {
-        qInfo() << "Ignoring zero pose reset in the fallback universe 424242";
-        updateSpace(true);
-        m_previousUniverseId = currentUniverse;
-        return;
-    }
-    //TODO check universe change event and read here, if stay same universe we should ignore it.
-    //Hopefully that will keep manual resets valid
-    if ( m_previousUniverseId == k_vrlinkFallbackUniverse )
-    {
-        qInfo() << "Zero pose reset after leaving the fallback universe 424242";
-        m_previousUniverseId = 0;
-        updateSpace(true);
-        return;
+        //These handle Special Case Where Frame is in IMU only mode
+        //Hardcoded in valve's code at 424242 universe
+        if ( currentUniverse == k_vrlinkFallbackUniverse )
+        {
+            cancelDebouncedZeroReset();
+            qInfo() << "Ignoring zero pose reset in the fallback universe 424242";
+            updateSpace( true );
+            m_previousUniverseId = currentUniverse;
+            return;
+        }
+        if ( m_previousUniverseId == k_vrlinkFallbackUniverse )
+        {
+            cancelDebouncedZeroReset();
+            qInfo() << "Zero pose reset after leaving the fallback universe 424242";
+            m_previousUniverseId = currentUniverse;
+            updateSpace( true );
+            return;
+        }
+        //TODO check if we need this for ARM, I think arm is covered, as we shouldn't relocalize because of
+        //special initialization
+        //TODO if we need more handling around not = universes.
+        //These should be User Initiated, or Relocalization.
+        if ( currentUniverse == m_previousUniverseId )
+        {
+            //Always Suspend first or nth hit on this
+            //Timer will trigger reset on expire
+            updateSpace( true );
+            if ( m_zeroResetDebounceTimer.isActive() )
+            {
+                m_zeroResetDebounceCount++;
+                qInfo() << "Zero pose reset debounce: reset #"
+                        << m_zeroResetDebounceCount << "extending timer to"
+                        << k_zeroResetDebounceMs << "ms";
+                m_zeroResetDebounceTimer.setInterval( 250 );
+                return;
+            }
+            m_zeroResetDebounceCount = 0;
+            m_zeroResetDebounceTimer.start();
+            return;
+        }
     }
 
+    // Universe changed, any pending same universe reset is stale
+    cancelDebouncedZeroReset();
+    applyZeroResetRecenter();
+}
+
+void MoveCenterTabController::applyZeroResetRecenter()
+{
     //TODO 8/3/2026 SteamFrame May Need special handling, will discuss With Valve currently
     //reset zero pose seems to move floor level as well as our changes, requiring 2 resets to set at correct level
     //or we could potentially not apply our offset during this process
@@ -1378,7 +1412,39 @@ void MoveCenterTabController::incomingZeroReset()
     addOffset(offset);
     resetOffsets(true);
     //reset();
-    return;
+}
+
+void MoveCenterTabController::applyDebouncedZeroReset()
+{
+    const unsigned resetCount = m_zeroResetDebounceCount;
+    m_zeroResetDebounceCount = 0;
+    if ( resetCount > 1 )
+    {
+        //TODO potentially commit space.
+        updateSpace( true );
+        return;
+    }
+    qInfo() << "Zero pose reset debounce: single reset, recentering";
+    applyZeroResetRecenter();
+}
+
+void MoveCenterTabController::cancelDebouncedZeroReset()
+{
+    if ( m_zeroResetDebounceTimer.isActive() )
+    {
+        qInfo() << "Zero pose reset debounce: cancelling pending reset after"
+                << m_zeroResetDebounceCount << "reset(s)";
+        m_zeroResetDebounceTimer.stop();
+    }
+    m_zeroResetDebounceCount = 0;
+}
+
+bool MoveCenterTabController::isFrameHmd() const
+{
+    return ovr_system_wrapper::getStringTrackedProperty(
+               vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_ControllerType_String )
+               .second
+           == "frame_hmd";
 }
 
 //TODO 9/4/26 This needs to be looked at This moves the chaperone, and seems to do same thing as
