@@ -1377,6 +1377,7 @@ void MoveCenterTabController::incomingZeroReset()
                         << m_zeroResetDebounceCount << "extending timer to"
                         << k_zeroResetDebounceMs << "ms";
                 m_zeroResetDebounceTimer.setInterval( 250 );
+                //TODO commit
                 return;
             }
             m_zeroResetDebounceCount = 0;
@@ -1394,7 +1395,7 @@ void MoveCenterTabController::applyZeroResetRecenter()
 {
     float offset[3] = { 0, 0, 0 };
     //VERIFY is this desired behavior
-    if ( !isFrameHmd )
+    if ( !isFrameHmd() )
     {
         offset[1] = -m_offsetY;    
     }
@@ -1489,7 +1490,6 @@ void MoveCenterTabController::reset()
             vr::VRChaperoneSetup()->GetWorkingSeatedZeroPoseToRawTrackingPose(
                 &temp );
             m_offsetmatrix.m[1][3] = temp.m[1][3];
-            // TODO check orientation
         }
         else
         {
@@ -1676,11 +1676,16 @@ void MoveCenterTabController::updateChaperoneResetData()
     unsigned currentQuadCount = 0;
     vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,
                                                            &currentQuadCount );
-    m_collisionBoundsForReset = new vr::HmdQuad_t[currentQuadCount];
+    m_collisionBoundsForReset.resize( currentQuadCount );
     // m_collisionBoundsForOffset = new vr::HmdQuad_t[currentQuadCount];
+    if ( currentQuadCount > 0 )
+    {
+        vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo(
+            m_collisionBoundsForReset.data(), &currentQuadCount );
+        // keep the buffer in sync with what the runtime actually wrote
+        m_collisionBoundsForReset.resize( currentQuadCount );
+    }
     m_collisionBoundsCountForReset = currentQuadCount;
-    vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo(
-        m_collisionBoundsForReset, &currentQuadCount );
 
     vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
         &m_universeCenterForReset );
@@ -1705,7 +1710,7 @@ void MoveCenterTabController::applyChaperoneResetData()
     if ( m_collisionBoundsCountForReset > 0 )
     {
         vr::VRChaperoneSetup()->SetWorkingCollisionBoundsInfo(
-            m_collisionBoundsForReset, m_collisionBoundsCountForReset );
+            m_collisionBoundsForReset.data(), m_collisionBoundsCountForReset );
     }
     // zeroOffsets();
     // These commands set play area as centered which is un-desirable

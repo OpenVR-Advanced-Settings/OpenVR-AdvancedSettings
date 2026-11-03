@@ -6,6 +6,7 @@
 #include <QTimer>
 #include <openvr.h>
 #include <chrono>
+#include <vector>
 #include <qmath.h>
 #include "../utils/Matrix.h"
 #include "../utils/FrameRateUtils.h"
@@ -314,7 +315,7 @@ private:
     double m_velocity[3] = { 0.0, 0.0, 0.0 };
     std::chrono::steady_clock::time_point m_lastGravityUpdateTimePoint;
     std::chrono::steady_clock::time_point m_lastDragUpdateTimePoint;
-    vr::HmdQuad_t* m_collisionBoundsForReset;
+    std::vector<vr::HmdQuad_t> m_collisionBoundsForReset;
     uint32_t m_collisionBoundsCountForReset = 0;
     vr::HmdMatrix34_t m_universeCenterForReset
         = { { { 1.0f, 0.0f, 0.0f, 0.0f },
