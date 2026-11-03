@@ -341,12 +341,6 @@ void MoveCenterTabController::setTrackingUniverse( int value, bool notify )
     if ( m_trackingUniverse != value )
     {
         vr::VRChaperoneSetup()->HideWorkingSetPreview();
-        //TODO verify
-        // if ( !m_roomSetupModeDetected && value == vr::TrackingUniverseStanding )
-        // {
-        //     reset();
-        // }
-
         m_trackingUniverse = value;
         if ( notify )
         {
@@ -1398,12 +1392,12 @@ void MoveCenterTabController::incomingZeroReset()
 
 void MoveCenterTabController::applyZeroResetRecenter()
 {
-    //TODO 8/3/2026 SteamFrame May Need special handling, will discuss With Valve currently
-    //reset zero pose seems to move floor level as well as our changes, requiring 2 resets to set at correct level
-    //or we could potentially not apply our offset during this process
     float offset[3] = { 0, 0, 0 };
-    offset[1] = -m_offsetY;
-    //TODO set universe center and seated recenter as 0 for this part
+    //VERIFY is this desired behavior
+    if ( !isFrameHmd )
+    {
+        offset[1] = -m_offsetY;    
+    }
     vr::VRChaperoneSetup()->RevertWorkingCopy();
     vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
         &m_universeCenterForReset );
@@ -1411,7 +1405,6 @@ void MoveCenterTabController::applyZeroResetRecenter()
         &m_seatedCenterForReset );
     addOffset(offset);
     resetOffsets(true);
-    //reset();
 }
 
 void MoveCenterTabController::applyDebouncedZeroReset()
