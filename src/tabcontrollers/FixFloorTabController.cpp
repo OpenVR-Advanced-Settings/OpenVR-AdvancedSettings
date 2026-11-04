@@ -18,6 +18,13 @@ namespace
 #else
     constexpr bool k_nativeHeadsetBuild = false;
 #endif
+
+    // mode 2 is FloorAdjustExisting
+    constexpr const char* k_openFloorAdjustMessage
+        = "{\"type\":\"vrlink_room_setup\",\"mode\":2}";
+    // Undocumented HMD property, true when the HMD supports in-headset room setup
+    constexpr auto k_propRoomSetupRequestsBool
+        = static_cast<vr::ETrackedDeviceProperty>( 11004 );
 } // namespace
 
 void FixFloorTabController::initStage2( OverlayController* var_parent )
@@ -320,16 +327,14 @@ void FixFloorTabController::recenterClicked()
 
 void FixFloorTabController::adjustFloorHeight()
 {
-    //For now this is really only do-able from Frame
-    //As on Desktop, while you can hit hte adjust floor option you will simply
-    //send it to be handled natively, and there is no way to send our commit's
-    // to the floor
+    qInfo() << "adjust floor FN called to prevent resets";
+
+    //Desktop Option, forces open panel
     if constexpr ( !k_nativeHeadsetBuild )
     {
+        openFloorAdjustPanel();
         return;
     }
-
-    qInfo() << "adjust floor FN called to prevent resets";
 
     vr::EVRInitError initError = vr::VRInitError_None;
     auto* chaperoneInternal
@@ -350,6 +355,31 @@ void FixFloorTabController::adjustFloorHeight()
         "{\"type\":\"reset_playspace_floorheight\",\"value_source\":0}" );
     sendFloorHeightMessage( "vrcompositor_systemlayer",
                             "{\"type\":\"commit_playspace_floorheight\"}" );
+}
+
+void FixFloorTabController::openFloorAdjustPanel()
+{
+    // Same step as SteamVR's "Adjust Floor Height" menu entry. SteamVR's panel
+    // does the rest: touch the floor or use the thumbstick, then Accept/Cancel.
+    // The dashboard ignores the request unless one of these two is set.
+    vr::ETrackedPropertyError propError = vr::TrackedProp_Success;
+    const bool hmdSupported = vr::VRSystem()->GetBoolTrackedDeviceProperty(
+        vr::k_unTrackedDeviceIndex_Hmd,
+        k_propRoomSetupRequestsBool,
+        &propError );
+    vr::EVRSettingsError settingsError = vr::VRSettingsError_None;
+    const bool debugEnabled = vr::VRSettings()->GetBool(
+        vr::k_pch_SteamVR_Section, "inHMDRoomSetupDebug", &settingsError );
+    if ( !hmdSupported && !debugEnabled )
+    {
+        qWarning() << "Adjust floor panel not supported by this headset";
+        return;
+    }
+
+    // The vrlink_room_setup handler is registered on the dashboard store
+    // mailbox, systemui logs it as unhandled
+    sendFloorHeightMessage( "vrwebui_dashboardstore",
+                            k_openFloorAdjustMessage );
 }
 
 //Will set for the fixfloor group box

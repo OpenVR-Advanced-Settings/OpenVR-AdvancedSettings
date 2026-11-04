@@ -73,6 +73,25 @@ struct OffsetProfile : settings::ISettingsObject
     }
 };
 
+// Chaperone state as it was when OVRAS launched, before we change anything
+struct InitialPose
+{
+    bool valid = false;
+    uint64_t universeId = 0;
+    vr::ETrackingUniverseOrigin trackingSpace = vr::TrackingUniverseStanding;
+    vr::ChaperoneCalibrationState calibrationState
+        = vr::ChaperoneCalibrationState_OK;
+    vr::HmdMatrix34_t standingZeroPose = { { { 1.0f, 0.0f, 0.0f, 0.0f },
+                                             { 0.0f, 1.0f, 0.0f, 0.0f },
+                                             { 0.0f, 0.0f, 1.0f, 0.0f } } };
+    vr::HmdMatrix34_t seatedZeroPose = { { { 1.0f, 0.0f, 0.0f, 0.0f },
+                                           { 0.0f, 1.0f, 0.0f, 0.0f },
+                                           { 0.0f, 0.0f, 1.0f, 0.0f } } };
+    std::vector<vr::HmdQuad_t> collisionBounds;
+    float playAreaSizeX = 0.0f;
+    float playAreaSizeZ = 0.0f;
+};
+
 class MoveCenterTabController : public QObject
 {
     Q_OBJECT
@@ -328,14 +347,10 @@ private:
     // vr::HmdQuad_t* m_collisionBoundsForOffset;
     // void updateCollisionBoundsForOffset();
 
-    // Debounce for same universe zero pose resets (relocalization + manual
-    // recenter) on the Frame, the runtime can fire several in a row
-    static constexpr int k_zeroResetDebounceMs = 250;
-    QTimer m_zeroResetDebounceTimer;
-    unsigned m_zeroResetDebounceCount = 0;
-    void applyDebouncedZeroReset();
+    InitialPose m_initialPose;
+    void captureInitialPose();
+
     void applyZeroResetRecenter();
-    void cancelDebouncedZeroReset();
     bool isFrameHmd() const;
 
     void updateHmdRotationCounter( vr::TrackedDevicePose_t hmdPose,
@@ -368,6 +383,11 @@ private:
 public:
     void initStage1();
     void initStage2( OverlayController* parent );
+
+    const InitialPose& initialPose() const
+    {
+        return m_initialPose;
+    }
 
     void eventLoopTick( vr::ETrackingUniverseOrigin universe,
                         vr::TrackedDevicePose_t* devicePoses );

@@ -42,22 +42,79 @@ namespace advsettings
 {
 void MoveCenterTabController::initStage1()
 {
+    // Must run before anything commits or edits the working copy
+    captureInitialPose();
     reloadOffsetProfiles();
     m_lastDragUpdateTimePoint = std::chrono::steady_clock::now();
     m_lastGravityUpdateTimePoint = std::chrono::steady_clock::now();
-
-    m_zeroResetDebounceTimer.setSingleShot( true );
-    m_zeroResetDebounceTimer.setInterval( k_zeroResetDebounceMs );
-    connect( &m_zeroResetDebounceTimer,
-             &QTimer::timeout,
-             this,
-             &MoveCenterTabController::applyDebouncedZeroReset );
 }
 
 void MoveCenterTabController::initStage2( OverlayController* var_parent )
 {
     this->parent = var_parent;
     zeroOffsets();
+}
+
+void MoveCenterTabController::captureInitialPose()
+{
+    if ( !vr::VRChaperoneSetup() || !vr::VRSystem() )
+    {
+        qWarning() << "Initial pose: OpenVR interfaces "
+                      "unavailable, initial pose not captured";
+        return;
+    }
+
+    // Make sure the working copy mirrors the live config
+    vr::VRChaperoneSetup()->RevertWorkingCopy();
+
+    InitialPose pose;
+    pose.universeId = vr::VRSystem()->GetUint64TrackedDeviceProperty(
+        vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_CurrentUniverseId_Uint64 );
+    pose.trackingSpace = vr::VRCompositor()
+                             ? vr::VRCompositor()->GetTrackingSpace()
+                             : vr::TrackingUniverseStanding;
+    pose.calibrationState = vr::VRChaperone()
+                                ? vr::VRChaperone()->GetCalibrationState()
+                                : vr::ChaperoneCalibrationState_OK;
+
+    vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
+        &pose.standingZeroPose );
+    vr::VRChaperoneSetup()->GetWorkingSeatedZeroPoseToRawTrackingPose(
+        &pose.seatedZeroPose );
+    vr::VRChaperoneSetup()->GetWorkingPlayAreaSize( &pose.playAreaSizeX,
+                                                    &pose.playAreaSizeZ );
+
+    unsigned quadCount = 0;
+    vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,
+                                                           &quadCount );
+    if ( quadCount > 0 )
+    {
+        pose.collisionBounds.resize( quadCount );
+        vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo(
+            pose.collisionBounds.data(), &quadCount );
+        pose.collisionBounds.resize( quadCount );
+    }
+
+    pose.valid = true;
+    m_initialPose = std::move( pose );
+
+    qInfo() << "Initial pose: universe"
+            << m_initialPose.universeId << "tracking space"
+            << m_initialPose.trackingSpace << "calibration state"
+            << m_initialPose.calibrationState << "bounds quads"
+            << m_initialPose.collisionBounds.size() << "play area"
+            << m_initialPose.playAreaSizeX << "x"
+            << m_initialPose.playAreaSizeZ;
+    qInfo() << "Initial standing zero pose";
+    outputLogHmdMatrix( m_initialPose.standingZeroPose );
+    qInfo() << "Initial seated zero pose";
+    outputLogHmdMatrix( m_initialPose.seatedZeroPose );
+    if ( m_initialPose.calibrationState
+         >= vr::ChaperoneCalibrationState_Error )
+    {
+        qWarning() << "Initial pose captured while calibration "
+                      "state is an error, data may not be reliable";
+    }
 }
 
 void MoveCenterTabController::reloadOffsetProfiles()
@@ -1347,7 +1404,6 @@ void MoveCenterTabController::incomingZeroReset()
         //Hardcoded in valve's code at 424242 universe
         if ( currentUniverse == k_vrlinkFallbackUniverse )
         {
-            cancelDebouncedZeroReset();
             qInfo() << "Ignoring zero pose reset in the fallback universe 424242";
             updateSpace( true );
             m_previousUniverseId = currentUniverse;
@@ -1355,7 +1411,6 @@ void MoveCenterTabController::incomingZeroReset()
         }
         if ( m_previousUniverseId == k_vrlinkFallbackUniverse )
         {
-            cancelDebouncedZeroReset();
             qInfo() << "Zero pose reset after leaving the fallback universe 424242";
             m_previousUniverseId = currentUniverse;
             updateSpace( true );
@@ -1364,30 +1419,8 @@ void MoveCenterTabController::incomingZeroReset()
         //TODO check if we need this for ARM, I think arm is covered, as we shouldn't relocalize because of
         //special initialization
         //TODO if we need more handling around not = universes.
-        //These should be User Initiated, or Relocalization.
-        if ( currentUniverse == m_previousUniverseId )
-        {
-            //Always Suspend first or nth hit on this
-            //Timer will trigger reset on expire
-            updateSpace( true );
-            if ( m_zeroResetDebounceTimer.isActive() )
-            {
-                m_zeroResetDebounceCount++;
-                qInfo() << "Zero pose reset debounce: reset #"
-                        << m_zeroResetDebounceCount << "extending timer to"
-                        << k_zeroResetDebounceMs << "ms";
-                m_zeroResetDebounceTimer.setInterval( 250 );
-                //TODO commit
-                return;
-            }
-            m_zeroResetDebounceCount = 0;
-            m_zeroResetDebounceTimer.start();
-            return;
-        }
     }
 
-    // Universe changed, any pending same universe reset is stale
-    cancelDebouncedZeroReset();
     applyZeroResetRecenter();
 }
 
@@ -1406,31 +1439,6 @@ void MoveCenterTabController::applyZeroResetRecenter()
         &m_seatedCenterForReset );
     addOffset(offset);
     resetOffsets(true);
-}
-
-void MoveCenterTabController::applyDebouncedZeroReset()
-{
-    const unsigned resetCount = m_zeroResetDebounceCount;
-    m_zeroResetDebounceCount = 0;
-    if ( resetCount > 1 )
-    {
-        //TODO potentially commit space.
-        updateSpace( true );
-        return;
-    }
-    qInfo() << "Zero pose reset debounce: single reset, recentering";
-    applyZeroResetRecenter();
-}
-
-void MoveCenterTabController::cancelDebouncedZeroReset()
-{
-    if ( m_zeroResetDebounceTimer.isActive() )
-    {
-        qInfo() << "Zero pose reset debounce: cancelling pending reset after"
-                << m_zeroResetDebounceCount << "reset(s)";
-        m_zeroResetDebounceTimer.stop();
-    }
-    m_zeroResetDebounceCount = 0;
 }
 
 bool MoveCenterTabController::isFrameHmd() const
@@ -1623,7 +1631,14 @@ void MoveCenterTabController::zeroOffsets()
                 {
                     // all init complete, safe to autosave chaperone profile
                     parent->m_chaperoneTabController.createNewAutosaveProfile();
-                    parent->m_fixFloorTabController.adjustFloorHeight();
+
+                    //On Native This will essentially apply the floor adjust automatically
+                    //On Streamed this will force bring up the floor adjust option.
+                    //I hate this, but this allows limited amount of drawbacks.
+                    if ( isFrameHmd )
+                    {
+                        parent->m_fixFloorTabController.adjustFloorHeight();
+                    }
                     m_initComplete = true;
                     m_chaperoneBasisAcquired = true;
                     qInfo() << "Chaperone Initilization Complete, Space Features Now Enabled";

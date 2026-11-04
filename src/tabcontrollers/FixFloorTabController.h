@@ -53,6 +53,7 @@ private:
     int getControllerType( vr::TrackedDeviceIndex_t controllerRole );
     void setStatusMessage( const QString& message, float timeout );
     void sendFloorHeightMessage( const char* recipient, const char* message );
+    void openFloorAdjustPanel();
 
 public:
     void initStage2( OverlayController* parent );
