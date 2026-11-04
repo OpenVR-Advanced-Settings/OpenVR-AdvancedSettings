@@ -143,13 +143,17 @@ void installFromSettingsOrSystem()
         settings::getSetting( settings::StringSetting::APPLICATION_language ) );
     if ( !saved.isEmpty() )
     {
+        qInfo() << "Language: using saved setting" << saved;
         install( saved );
         return;
     }
 
     // No saved choice: follow the OS display languages in order of preference
     // (not the regional format), using the first one that has a translation.
-    for ( const auto& uiLanguage : QLocale::system().uiLanguages() )
+    const auto uiLanguages = QLocale::system().uiLanguages();
+    qInfo() << "Language: no saved setting, trying system languages"
+            << uiLanguages;
+    for ( const auto& uiLanguage : uiLanguages )
     {
         if ( installForLocale( QLocale( uiLanguage ) ) )
         {
@@ -167,14 +171,26 @@ void initialize()
     loadCjkFonts();
     installFromSettingsOrSystem();
     applyFont();
+    qInfo() << "Language: starting in" << g_currentLanguage;
 }
 
 bool setLanguage( const QString& locale )
 {
+    const QString previous = g_currentLanguage;
     const bool ok = install( locale );
     applyFont();
     settings::setSetting( settings::StringSetting::APPLICATION_language,
                           g_currentLanguage.toStdString() );
+    if ( ok )
+    {
+        qInfo() << "Language: switched from" << previous << "to"
+                << g_currentLanguage;
+    }
+    else
+    {
+        qWarning() << "Language: failed to switch from" << previous << "to"
+                   << locale << "- now using" << g_currentLanguage;
+    }
     return ok;
 }
 

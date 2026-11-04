@@ -23,7 +23,7 @@ find_package(Vulkan REQUIRED)
 # I18N_TRANSLATED_LANGUAGES must match the languageModel in src/res/qml/common/mainwidget.qml
 qt_standard_project_setup(REQUIRES 6.8
     I18N_SOURCE_LANGUAGE en
-    I18N_TRANSLATED_LANGUAGES ja zh_TW zh_CN fr
+    I18N_TRANSLATED_LANGUAGES ja zh_TW zh_CN fr ru
 )
 
 #qt_standard_project_setup should cover these
