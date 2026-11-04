@@ -1957,10 +1957,7 @@ void OverlayController::OnNetworkReply( QNetworkReply* reply )
             m_remoteVersionPatch
                 = m_remoteVersionJsonObject.value( "patch" ).toInt();
             qInfo().noquote()
-                << QString( "Version Check: Local version %1.%2.%3 (%4)" )
-                       .arg( m_localVersionMajor )
-                       .arg( m_localVersionMinor )
-                       .arg( m_localVersionPatch )
+                << QString( "Version Check: Local version %1" )
                        .arg( getVersionString() );
             m_updateMessage
                 = m_remoteVersionJsonObject.value( "updateMessage" ).toString();
