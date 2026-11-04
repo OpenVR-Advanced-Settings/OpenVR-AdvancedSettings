@@ -298,7 +298,6 @@ qt_add_translations(AdvancedSettings
 )
 
 target_include_directories(AdvancedSettings PUBLIC
-    third-party/nlohmann
     third-party/openvr/headers
     ${Vulkan_INCLUDE_DIR}
 )
@@ -383,8 +382,6 @@ add_custom_command(TARGET AdvancedSettings POST_BUILD
         "${CMAKE_SOURCE_DIR}/third-party/material-symbols/LICENSE-MATERIAL-SYMBOLS" "${COPY_DEST_DIR}/LICENSE-MATERIAL-SYMBOLS"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_SOURCE_DIR}/third-party/noto-sans-cjk/LICENSE-NOTO-SANS-CJK" "${COPY_DEST_DIR}/LICENSE-NOTO-SANS-CJK"
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_SOURCE_DIR}/third-party/nlohmann/LICENSE-NLOHMANN.MIT" "${COPY_DEST_DIR}/LICENSE-NLOHMANN.MIT"
         #COMMAND ${CMAKE_COMMAND} -E copy_if_different
         #"${CMAKE_SOURCE_DIR}/third-party/magic_enum/LICENSE" "${COPY_DEST_DIR}/LICENSE-MAGIC-ENUM"
 )
@@ -639,7 +636,6 @@ install(FILES
         "${CMAKE_SOURCE_DIR}/third-party/openvr/LICENSE-VALVE"
         "${CMAKE_SOURCE_DIR}/third-party/material-symbols/LICENSE-MATERIAL-SYMBOLS"
         "${CMAKE_SOURCE_DIR}/third-party/noto-sans-cjk/LICENSE-NOTO-SANS-CJK"
-        "${CMAKE_SOURCE_DIR}/third-party/nlohmann/LICENSE-NLOHMANN.MIT"
         DESTINATION ${LICENSE_INSTALL_DIR}
 )
 install(FILES

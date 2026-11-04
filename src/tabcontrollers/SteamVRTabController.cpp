@@ -6,6 +6,25 @@
 #include "../utils/update_rate.h"
 #include <QDesktopServices>
 
+namespace
+{
+// Parses a JSON object from raw bytes; returns false (and logs) on failure.
+bool parseJsonObject( const QByteArray& data,
+                      QJsonObject& out,
+                      const char* context )
+{
+    QJsonParseError err;
+    const QJsonDocument doc = QJsonDocument::fromJson( data, &err );
+    if ( err.error != QJsonParseError::NoError || !doc.isObject() )
+    {
+        qCritical() << context << "JSON parse failed:" << err.errorString();
+        return false;
+    }
+    out = doc.object();
+    return true;
+}
+} // namespace
+
 QT_USE_NAMESPACE
 
 // application namespace
@@ -706,7 +725,7 @@ void SteamVRTabController::onGetBindingUrlResponse( QNetworkReply* reply,
                     << reply->errorString();
         return;
     }
-    QString data = QString::fromUtf8( reply->readAll() );
+    const QByteArray data = reply->readAll();
     if ( data.size() < 2 )
     {
         return;
@@ -717,13 +736,23 @@ void SteamVRTabController::onGetBindingUrlResponse( QNetworkReply* reply,
         qWarning() << "No Controller Detected Skipping Bindings";
         return;
     }
-    json jsonfull = json::parse( data.toStdString() );
-    //     qInfo () << "URL RESPOSNE XXXXXXX";
-    //     qInfo () << jsonfull.dump().c_str();
-    std::string filepath
-        = jsonfull["current_binding_url"][req.ctrlType].get<std::string>();
+    QJsonObject jsonfull;
+    if ( !parseJsonObject( data, jsonfull, "Binding URL Response" ) )
+    {
+        return;
+    }
+    const std::string filepath
+        = jsonfull.value( "current_binding_url" )
+              .toObject()
+              .value( QString::fromStdString( req.ctrlType ) )
+              .toString()
+              .toStdString();
+    if ( filepath.empty() )
+    {
+        qWarning() << "No binding url found for controller" << req.ctrlType;
+        return;
+    }
     qInfo() << "binding url at " << filepath;
-    // TODO perhaps some form of error checking if packet wrong?
     reply->close();
     getBindingDataReq( filepath, req );
     return;
@@ -761,42 +790,47 @@ void SteamVRTabController::onGetBindingDataResponse( QNetworkReply* reply,
                     << reply->errorString();
         return;
     }
-    json output = "";
-    QString data = QString::fromUtf8( reply->readAll() );
+    const QByteArray data = reply->readAll();
     if ( data.size() < 2 )
     {
         return;
     }
-    //     qWarning () << "DATA RESPONSE";
-    //     qWarning () << data.toStdString();
-    json jsonfull = json::parse( data.toStdString() );
+    QJsonObject jsonfull;
+    if ( !parseJsonObject( data, jsonfull, "Binding Data Response" ) )
+    {
+        return;
+    }
     if ( !jsonfull.contains( "success" ) )
     {
         qCritical() << "Binding Data Packet Mal-Formed?";
     }
-    if ( !jsonfull["success"].get<bool>() )
+    if ( !jsonfull.value( "success" ).toBool() )
     {
         // TODO better error handling?
         qCritical() << "Binding Data Request Failed";
     }
     reply->close();
-    output = jsonfull["binding_config"];
+    const QJsonValue bindingConfig = jsonfull.value( "binding_config" );
+    const bool hasOutput = bindingConfig.isObject();
+    const QJsonObject output = bindingConfig.toObject();
     switch ( req.mode )
     {
     case BindingRequestMode::Log:
     {
-        if ( output.is_null() )
+        if ( !hasOutput )
         {
             qWarning() << "No binding data received for" << req.appID;
             return;
         }
         qInfo() << "Current Bindings for" << req.appID << ":"
-                << output.dump( 4 ).c_str();
+                << QJsonDocument( output )
+                       .toJson( QJsonDocument::Indented )
+                       .constData();
         return;
     }
     case BindingRequestMode::Export:
     {
-        if ( output.is_null() )
+        if ( !hasOutput )
         {
             qCritical() << "No binding data received, aborting export";
             return;
@@ -809,7 +843,8 @@ void SteamVRTabController::onGetBindingDataResponse( QNetworkReply* reply,
                         << exportFile.fileName();
             return;
         }
-        exportFile.write( output.dump( 4 ).c_str() );
+        exportFile.write(
+            QJsonDocument( output ).toJson( QJsonDocument::Indented ) );
         exportFile.close();
         qInfo() << "Game Binding exported to:" << exportFile.fileName();
         return;
@@ -822,6 +857,11 @@ void SteamVRTabController::onGetBindingDataResponse( QNetworkReply* reply,
             qCritical() << "aborting bind save, could not find scene app ID";
             return;
         }
+        if ( !hasOutput )
+        {
+            qCritical() << "No binding data received, aborting bind save";
+            return;
+        }
         saveBind( req.appID, sceneAppID, req.ctrlType, output, req.setDefault );
         return;
     }
@@ -831,7 +871,7 @@ void SteamVRTabController::onGetBindingDataResponse( QNetworkReply* reply,
 bool SteamVRTabController::saveBind( std::string appID,
                                      std::string sceneAppID,
                                      std::string ctrlType,
-                                     json binds,
+                                     const QJsonObject& binds,
                                      bool def )
 {
     QFileInfo fi(
@@ -853,7 +893,8 @@ bool SteamVRTabController::saveBind( std::string appID,
     QFile bindFile( absPath );
     bindFile.open( QIODevice::ReadWrite | QIODevice::Truncate
                    | QIODevice::Text );
-    QByteArray qba = binds.dump().c_str();
+    const QByteArray qba
+        = QJsonDocument( binds ).toJson( QJsonDocument::Compact );
     bindFile.write( qba );
     bindFile.flush();
     bindFile.close();
@@ -862,8 +903,7 @@ bool SteamVRTabController::saveBind( std::string appID,
         qInfo() << ( def ? "Default " : ( sceneAppID + " " ) )
                        + "Binding File saved at:"
                 << absPath.toStdString();
-        std::string jsonstring = binds.dump().c_str();
-        qInfo() << jsonstring;
+        qInfo() << qba.constData();
         return true;
     }
     return false;
@@ -991,25 +1031,27 @@ void SteamVRTabController::postBindingConfig( std::string appID,
 
 void SteamVRTabController::onApplyBindingResponse( QNetworkReply* reply )
 {
-    json output = "";
-    QString data = QString::fromUtf8( reply->readAll() );
+    const QByteArray data = reply->readAll();
     if ( data.size() < 2 )
     {
         return;
     }
-    //     qInfo () << "APPLY RESPONSE";
-    //     qInfo () << data.toStdString();
     reply->close();
-    json jsonfull = json::parse( data.toStdString() );
+    QJsonObject jsonfull;
+    if ( !parseJsonObject( data, jsonfull, "Apply Binding Response" ) )
+    {
+        return;
+    }
     if ( !jsonfull.contains( "success" ) )
     {
         qCritical() << "Apply Binding Packet Mal-Formed?";
         return;
     }
-    if ( !jsonfull["success"].get<bool>() )
+    if ( !jsonfull.value( "success" ).toBool() )
     {
         // TODO better error handling?
         qCritical() << "Binding Failed To Apply";
+        return;
     }
     qInfo() << "New Binding Applied";
     return;

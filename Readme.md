@@ -631,5 +631,3 @@ This software is released under GPL 3.0, and other third-party Licenses
 Icons are [Material Symbols](https://fonts.google.com/icons) by Google, used under the [Apache License 2.0](third-party/material-symbols/LICENSE-MATERIAL-SYMBOLS).
 
 Japanese and Chinese text uses [Noto Sans CJK](https://github.com/notofonts/noto-cjk) by Google and Adobe, used under the [SIL Open Font License 1.1](third-party/noto-sans-cjk/LICENSE-NOTO-SANS-CJK).
-
-JSON parsing uses [JSON for Modern C++](https://github.com/nlohmann/json) by Niels Lohmann, used under the [MIT License](third-party/nlohmann/LICENSE-NLOHMANN.MIT).

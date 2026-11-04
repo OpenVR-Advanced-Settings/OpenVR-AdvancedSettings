@@ -17,12 +17,13 @@
 #include <QUrl>
 #include <QNetworkRequest>
 #include <QNetworkAccessManager>
-#include "../../third-party/nlohmann/json.hpp"
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
 #include <QNetworkReply>
 #include <set>
 #include <regex>
 
-using namespace nlohmann;
 class QQuickWindow;
 // application namespace
 namespace advsettings
@@ -163,7 +164,7 @@ public:
     bool saveBind( std::string appID,
                    std::string sceneAppID,
                    std::string ctrlType,
-                   json binds,
+                   const QJsonObject& binds,
                    bool def = false );
 
     bool perAppBindEnabled() const;
