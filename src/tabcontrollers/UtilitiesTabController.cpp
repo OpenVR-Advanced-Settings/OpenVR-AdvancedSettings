@@ -334,7 +334,7 @@ void UtilitiesTabController::handleTrackerBatOvl()
                     }
                 }
 
-                qInfo() << "Creating battery overlay for device " << i;
+                //qInfo() << "Creating battery overlay for device " << i;
                 m_batteryOverlayHandles[i] = createBatteryOverlay( i, style );
                 // new overlays start hidden and showing the empty icon, so
                 // force the first visibility and battery updates to apply

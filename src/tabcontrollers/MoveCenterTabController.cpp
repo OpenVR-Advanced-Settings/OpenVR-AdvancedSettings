@@ -1635,7 +1635,7 @@ void MoveCenterTabController::zeroOffsets()
                     //On Native This will essentially apply the floor adjust automatically
                     //On Streamed this will force bring up the floor adjust option.
                     //I hate this, but this allows limited amount of drawbacks.
-                    if ( isFrameHmd )
+                    if ( isFrameHmd() )
                     {
                         parent->m_fixFloorTabController.adjustFloorHeight();
                     }

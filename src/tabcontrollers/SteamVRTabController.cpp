@@ -917,6 +917,7 @@ bool SteamVRTabController::defBindExists( std::string appID, std::string ctrl )
 
 void SteamVRTabController::applyBindingReq( std::string appID )
 {
+    qInfo() << "apply Binding for: " << appID;
     std::string ctrlType = ovr_system_wrapper::getControllerName();
     QFileInfo fi(
         QString::fromStdString( settings::initializeAndGetSettingsPath() ) );
@@ -1103,6 +1104,7 @@ void SteamVRTabController::setPerAppBindEnabled( bool value, bool notify )
 
 void SteamVRTabController::applyAllCustomBindings()
 {
+    qInfo() << "Applying Custom Bindings";
     QFileInfo fi(
         QString::fromStdString( settings::initializeAndGetSettingsPath() ) );
     QDir directory = fi.absolutePath();
