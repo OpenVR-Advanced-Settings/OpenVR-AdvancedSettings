@@ -179,9 +179,12 @@ Rectangle {
                             }
                         }
 
-                        // Material's default padding eats into the label space; the Row handles it.
+                        //Padding just ate up space
                         leftPadding: 0
                         rightPadding: 0
+                        //This makes highlight a bit taller, default is 6px
+                        topInset: 0
+                        bottomInset: 0
 
                         // Entries are centered as a block (nudged left), so icons stay aligned.
                         contentItem: Row {
