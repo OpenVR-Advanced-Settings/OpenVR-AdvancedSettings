@@ -14,54 +14,60 @@ SettingsGroupBox {
         spacing: 0
         anchors.fill: parent
 
-      RowLayout{
+        RowLayout {
             Layout.preferredHeight: rowHeight
+            Layout.fillWidth: true
+
             MyToggleButton {
                 id: redirectedModeToggle
                 text: qsTr("On/Off")
-                Layout.preferredWidth: 225
+                Layout.fillWidth: true
                 onCheckedChanged: {
                     RotationTabController.setVestibularMotionEnabled(this.checked, true);
-
                 }
             }
-            Item{
+        }
 
-                Layout.fillWidth: true
-            }
+        LineSeparator {
+        }
 
+        RowLayout {
+            Layout.preferredHeight: rowHeight
+            Layout.fillWidth: true
+
+            // Buttons size to their own text.
             MyPushButton {
                 id: imperceptableButton
-                Layout.preferredWidth: 180
-                text:qsTr("Imperceptable")
+                text: qsTr("Imperceptable")
                 onClicked: {
                     RotationTabController.setVestibularMotionRadius(22.0)
                 }
-           }
+            }
             MyPushButton {
                 id: lightButton
-                Layout.preferredWidth: 125
-                text:qsTr("Light")
+                text: qsTr("Light")
                 onClicked: {
                     RotationTabController.setVestibularMotionRadius(11.0)
                 }
-           }
+            }
             MyPushButton {
                 id: strongButton
-                Layout.preferredWidth: 125
-                text:qsTr("Strong")
+                text: qsTr("Strong")
                 onClicked: {
                     RotationTabController.setVestibularMotionRadius(5.0)
                 }
-           }
+            }
             MyPushButton {
                 id: extremeButton
-                Layout.preferredWidth: 125
-                text:qsTr("Extreme")
+                text: qsTr("Extreme")
                 onClicked: {
                     RotationTabController.setVestibularMotionRadius(1.0)
                 }
-           }
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
 
             MyText{
                 text: qsTr("Radius ")
@@ -89,7 +95,7 @@ SettingsGroupBox {
                     }
                 }
             }
-      }
+        }
     }
 
 

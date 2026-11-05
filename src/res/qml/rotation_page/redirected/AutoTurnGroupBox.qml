@@ -21,13 +21,27 @@ SettingsGroupBox {
             MyToggleButton {
                 id: autoTurn
                 text: qsTr("On/Off")
+                Layout.fillWidth: true
                 onCheckedChanged: {
                     RotationTabController.setAutoTurnEnabled(this.checked, true)
                 }
             }
+        }
 
-            Item {
+        LineSeparator {
+        }
+
+        RowLayout {
+            Layout.preferredHeight: rowHeight
+            Layout.fillWidth: true
+
+            MyToggleButton {
+                id: autoTurnNotificationToggle
+                text: qsTr("HMD Icon")
                 Layout.fillWidth: true
+                onCheckedChanged: {
+                    RotationTabController.setAutoTurnShowNotification(this.checked, true)
+                }
             }
         }
 
@@ -40,25 +54,10 @@ SettingsGroupBox {
             spacing: 16
 
             MyToggleButton {
-                id: autoTurnNotificationToggle
-                text: qsTr("HMD Icon")
-                Layout.fillWidth: true
-                Layout.preferredWidth: 1
-                Layout.rightMargin: 0
-                onCheckedChanged: {
-                    RotationTabController.setAutoTurnShowNotification(this.checked, true)
-                }
-            }
-
-            VerticalSeparator {
-            }
-
-            MyToggleButton {
                 id: cornerAngle
                 text: qsTr("Use Corner Angle")
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
-                Layout.rightMargin: 0
                 onCheckedChanged: {
                     RotationTabController.setAutoTurnUseCornerAngle(this.checked, true)
                 }
@@ -72,7 +71,6 @@ SettingsGroupBox {
                 text: qsTr("Use Smooth Turn")
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
-                Layout.rightMargin: 0
                 onCheckedChanged: {
                     RotationTabController.setAutoTurnMode(this.checked ? 1 : 0, true)
                 }

@@ -18,7 +18,9 @@ SettingsGroupBox {
             MyToggleButton{
                 id: viewRatchetToggleBtn
                 text: qsTr("View Ratchetting")
-                Layout.preferredWidth: 275
+                // Keeps the 275 width so the slider lines up with the ones above,
+                // but grows (shrinking the slider) if the label needs more room.
+                Layout.preferredWidth: Math.max(275, implicitWidth)
                 onCheckedChanged: {
                     RotationTabController.setViewRatchettingEnabled(this.checked, true);
                 }

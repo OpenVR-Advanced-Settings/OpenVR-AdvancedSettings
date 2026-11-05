@@ -185,6 +185,7 @@ Rectangle {
 
                         // Entries are centered as a block (nudged left), so icons stay aligned.
                         contentItem: Row {
+                            id: sideBarRow
                             leftPadding: Math.max(12, (sideBar.width - root.sideBarMenuWidth) / 2 - 10)
                             spacing: 10
                             Image {
@@ -194,16 +195,52 @@ Rectangle {
                                 sourceSize.height: 26
                                 opacity: sideBarButton.selected ? 1.0 : 0.85
                             }
-                            MyText {
+                            // Clips the label to the space left of the icon and
+                            // scrolls it back and forth when it doesn't fit.
+                            Item {
+                                id: sideBarLabelClip
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: modelData.text
-                                color: sideBarButton.selected || (sideBarButton.activeFocus || sideBarButton.hovered) ? "#ffffff" : "#b8bcbf"
-                                // icon (26) + row spacing (10) + label
-                                function reportWidth() {
-                                    root.sideBarMenuWidth = Math.max(root.sideBarMenuWidth, 26 + 10 + implicitWidth)
+                                // sidebar - left padding - icon (26) - spacing - 12px right margin
+                                width: Math.max(0, Math.min(sideBarLabel.implicitWidth,
+                                                            sideBar.width - sideBarRow.leftPadding - 26 - sideBarRow.spacing - 12))
+                                height: sideBarLabel.implicitHeight
+                                clip: true
+                                readonly property real overflow: sideBarLabel.implicitWidth - width
+
+                                MyText {
+                                    id: sideBarLabel
+                                    text: modelData.text
+                                    color: sideBarButton.selected || (sideBarButton.activeFocus || sideBarButton.hovered) ? "#ffffff" : "#b8bcbf"
+                                    // icon (26) + row spacing (10) + label
+                                    function reportWidth() {
+                                        root.sideBarMenuWidth = Math.max(root.sideBarMenuWidth, 26 + 10 + implicitWidth)
+                                    }
+                                    onImplicitWidthChanged: reportWidth()
+                                    Component.onCompleted: reportWidth()
                                 }
-                                onImplicitWidthChanged: reportWidth()
-                                Component.onCompleted: reportWidth()
+
+                                SequentialAnimation {
+                                    running: sideBarLabelClip.overflow > 0.5
+                                    loops: Animation.Infinite
+                                    onRunningChanged: if (!running) sideBarLabel.x = 0
+                                    PauseAnimation { duration: 1500 }
+                                    NumberAnimation {
+                                        target: sideBarLabel
+                                        property: "x"
+                                        to: -sideBarLabelClip.overflow
+                                        // ~30 px/s
+                                        duration: Math.max(1, sideBarLabelClip.overflow * 33)
+                                        easing.type: Easing.InOutSine
+                                    }
+                                    PauseAnimation { duration: 1500 }
+                                    NumberAnimation {
+                                        target: sideBarLabel
+                                        property: "x"
+                                        to: 0
+                                        duration: Math.max(1, sideBarLabelClip.overflow * 33)
+                                        easing.type: Easing.InOutSine
+                                    }
+                                }
                             }
                         }
 
