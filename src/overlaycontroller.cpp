@@ -1405,19 +1405,23 @@ void OverlayController::mainEventLoop()
         case vr::VREvent_ScrollSmooth:
         {
             // Wheel speed is defined as 1/8 of a degree
-            QWheelEvent wheelEvent(
-                m_ptLastMouse,
-                m_window.mapToGlobal( m_ptLastMouse ),
+            // Route through QWindowSystemInterface (same as mouse events) so
+            // QtQuick delivers the wheel to the item under the cursor instead
+            // of only the focused/grabbing item.
+            const QPoint angleDelta(
+                static_cast<int>( vrEvent.data.scroll.xdelta
+                                  * ( 360.0f * 8.0f ) ),
+                static_cast<int>( vrEvent.data.scroll.ydelta
+                                  * ( 360.0f * 8.0f ) ) );
+            QWindowSystemInterface::handleWheelEvent(
+                &m_window,
+                QHighDpi::toNativeLocalPosition( m_ptLastMouse, &m_window ),
+                QHighDpi::toNativeGlobalPosition(
+                    m_window.mapToGlobal( m_ptLastMouse ), &m_window ),
                 QPoint(),
-                QPoint( static_cast<int>( vrEvent.data.scroll.xdelta
-                                          * ( 360.0f * 8.0f ) ),
-                        static_cast<int>( vrEvent.data.scroll.ydelta
-                                          * ( 360.0f * 8.0f ) ) ),
-                m_lastMouseButtons,
-                Qt::KeyboardModifiers::fromInt( 0 ),
-                Qt::ScrollPhase::NoScrollPhase,
-                false );
-            QCoreApplication::sendEvent( &m_window, &wheelEvent );
+                angleDelta );
+            QWindowSystemInterface::flushWindowSystemEvents();
+            OnRenderRequest();
         }
         break;
 
