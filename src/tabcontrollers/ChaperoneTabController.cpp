@@ -184,7 +184,6 @@ void ChaperoneTabController::handleChaperoneWarnings( float distance )
     // Alarm Sound
     if ( isChaperoneAlarmSoundEnabled() )
     {
-        qWarning() << "In alarm";
         float activationDistance = chaperoneAlarmSoundDistance();
 
         if ( distance <= activationDistance && proxSensorOverrideState )
