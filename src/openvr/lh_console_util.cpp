@@ -22,12 +22,11 @@ bool LHCUtil::FindAll()
 
 bool LHCUtil::FindAllRX()
 {
-    QProcess* lhProcess = new QProcess();
-    QString program = "lighthouse_console.exe";
-    lhProcess->start( path_, QStringList() << "" );
-    lhProcess->waitForFinished();
+    QProcess lhProcess;
+    lhProcess.start( path_, QStringList() << "" );
+    lhProcess.waitForFinished();
 
-    QString output = QString( lhProcess->readAllStandardOutput() );
+    QString output = QString( lhProcess.readAllStandardOutput() );
     QStringList outputLines
         = output.split( QRegularExpression( "[\r\n]" ), Qt::SkipEmptyParts );
     bool RecieverStart = false;
@@ -57,11 +56,11 @@ bool LHCUtil::FindAllRX()
 bool LHCUtil::FindConnectedTX( QString RXSerial )
 {
     qWarning() << RXSerial;
-    QProcess* lhProcess = new QProcess();
-    lhProcess->start( path_, QStringList() << "/serial" << RXSerial << "exit" );
-    lhProcess->waitForFinished();
+    QProcess lhProcess;
+    lhProcess.start( path_, QStringList() << "/serial" << RXSerial << "exit" );
+    lhProcess.waitForFinished();
 
-    QString output = QString( lhProcess->readAllStandardOutput() );
+    QString output = QString( lhProcess.readAllStandardOutput() );
     QStringList outputLines
         = output.split( QRegularExpression( "[\r\n]" ), Qt::SkipEmptyParts );
     // std::vector<std::string> OutputLines

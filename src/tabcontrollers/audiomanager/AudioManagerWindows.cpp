@@ -36,6 +36,10 @@ AudioManagerWindows::~AudioManagerWindows()
     {
         playbackAudioDevice->Release();
     }
+    if ( policyConfig )
+    {
+        policyConfig->Release();
+    }
     audioDeviceEnumerator->Release();
 }
 
@@ -84,13 +88,18 @@ void AudioManagerWindows::setPlaybackDevice( const std::string& id,
         }
         else
         {
+            if ( playbackAudioDevice )
+            {
+                playbackAudioDevice->Release();
+            }
             playbackAudioDevice = dev;
             if ( policyConfig )
             {
-                LPWSTR devId;
+                LPWSTR devId = nullptr;
                 if ( dev->GetId( &devId ) >= 0 )
                 {
                     policyConfig->SetDefaultEndpoint( devId, eConsole );
+                    CoTaskMemFree( devId );
                 }
             }
         }
@@ -137,6 +146,7 @@ void AudioManagerWindows::setMirrorDevice( const std::string& id, bool notify )
         auto dev = getDevice( audioDeviceEnumerator, id );
         if ( dev )
         {
+            deleteMirrorDevice();
             mirrorAudioDevice = dev;
             mirrorAudioEndpointVolume
                 = getAudioEndpointVolume( mirrorAudioDevice );
@@ -263,13 +273,23 @@ void AudioManagerWindows::setMicDevice( const std::string& id, bool notify )
         }
         else
         {
+            if ( micAudioEndpointVolume )
+            {
+                micAudioEndpointVolume->Release();
+            }
+            if ( micAudioDevice )
+            {
+                micAudioDevice->Release();
+            }
             micAudioDevice = dev;
+            micAudioEndpointVolume = getAudioEndpointVolume( micAudioDevice );
             if ( policyConfig )
             {
-                LPWSTR devId;
+                LPWSTR devId = nullptr;
                 if ( dev->GetId( &devId ) >= 0 )
                 {
                     policyConfig->SetDefaultEndpoint( devId, eConsole );
+                    CoTaskMemFree( devId );
                 }
             }
         }
@@ -481,25 +501,33 @@ IAudioEndpointVolume*
 std::string AudioManagerWindows::getDeviceName( IMMDevice* device )
 {
     IPropertyStore* pProps = nullptr;
-    PROPVARIANT varString;
-    if ( device->OpenPropertyStore( STGM_READ, &pProps ) >= 0
-         && pProps->GetValue( PKEY_Device_FriendlyName, &varString ) >= 0 )
+    if ( device->OpenPropertyStore( STGM_READ, &pProps ) < 0 )
     {
-        if ( varString.pwszVal == nullptr )
-        {
-            return "INVALID-NAME";
-        }
-
-        std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-        std::string name = converter.to_bytes( varString.pwszVal );
-        return name;
+        return "";
     }
-    return "";
+    std::string name;
+    PROPVARIANT varString;
+    PropVariantInit( &varString );
+    if ( pProps->GetValue( PKEY_Device_FriendlyName, &varString ) >= 0 )
+    {
+        if ( varString.vt != VT_LPWSTR || varString.pwszVal == nullptr )
+        {
+            name = "INVALID-NAME";
+        }
+        else
+        {
+            std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
+            name = converter.to_bytes( varString.pwszVal );
+        }
+        PropVariantClear( &varString );
+    }
+    pProps->Release();
+    return name;
 }
 
 std::string AudioManagerWindows::getDeviceId( IMMDevice* device )
 {
-    LPWSTR ppstrId;
+    LPWSTR ppstrId = nullptr;
     if ( device->GetId( &ppstrId ) >= 0 )
     {
         if ( ppstrId == nullptr )
@@ -508,7 +536,9 @@ std::string AudioManagerWindows::getDeviceId( IMMDevice* device )
         }
 
         std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-        return converter.to_bytes( ppstrId );
+        std::string id = converter.to_bytes( ppstrId );
+        CoTaskMemFree( ppstrId );
+        return id;
     }
     return "";
 }
@@ -533,6 +563,7 @@ std::vector<AudioDevice>
             {
                 retval.emplace_back( AudioDevice( getDeviceId( device ),
                                                   getDeviceName( device ) ) );
+                device->Release();
             }
         }
         ppDevices->Release();
@@ -618,8 +649,21 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
         {
             auto device
                 = getDevice( audioDeviceEnumerator, pwstrDefaultDeviceId );
-            if ( device != micAudioDevice )
+            if ( device == micAudioDevice )
             {
+                // Same object handed back with an extra reference
+                if ( device )
+                {
+                    device->Release();
+                }
+            }
+            else
+            {
+                if ( micAudioEndpointVolume )
+                {
+                    micAudioEndpointVolume->Release();
+                    micAudioEndpointVolume = nullptr;
+                }
                 if ( micAudioDevice )
                 {
                     micAudioDevice->Release();
@@ -658,7 +702,15 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
         {
             auto device
                 = getDevice( audioDeviceEnumerator, pwstrDefaultDeviceId );
-            if ( device != playbackAudioDevice )
+            if ( device == playbackAudioDevice )
+            {
+                // Same object handed back with an extra reference
+                if ( device )
+                {
+                    device->Release();
+                }
+            }
+            else
             {
                 if ( playbackAudioDevice )
                 {

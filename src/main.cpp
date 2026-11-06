@@ -99,7 +99,10 @@ int main( int argc, char* argv[] )
             qCritical() << "QML Error: "
                         << e.toString().toStdString(); //<< std::endl;
         }
-        auto quickObj = component.create();
+        // Declared after the controller so they are destroyed before it
+        std::unique_ptr<QQuickWindow> desktopWindow;
+        std::unique_ptr<QObject> quickObjOwner( component.create() );
+        auto quickObj = quickObjOwner.get();
         controller->SetWidget( qobject_cast<QQuickItem*>( quickObj ),
                                application_strings::applicationDisplayName,
                                application_strings::applicationKey );
@@ -134,17 +137,17 @@ int main( int argc, char* argv[] )
             //Qrhi seems to work automatically, it will default to system default,
             //or if using the launch option it will move to correct rendering system
             qDebug() << "Desktop MODE!"; 
-            auto m_pWindow = new QQuickWindow();
+            desktopWindow = std::make_unique<QQuickWindow>();
             qobject_cast<QQuickItem*>( quickObj )
-                ->setParentItem( m_pWindow->contentItem() );
-            m_pWindow->setGeometry(
+                ->setParentItem( desktopWindow->contentItem() );
+            desktopWindow->setGeometry(
                 0,
                 0,
                 static_cast<int>(
                     qobject_cast<QQuickItem*>( quickObj )->width() ),
                 static_cast<int>(
                     qobject_cast<QQuickItem*>( quickObj )->height() ) );
-            m_pWindow->show();
+            desktopWindow->show();
         }
         if ( commandLineArgs.resetSettings )
         {

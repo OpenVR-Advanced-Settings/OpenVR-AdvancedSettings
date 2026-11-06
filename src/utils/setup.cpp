@@ -6,6 +6,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QLoggingCategory>
+#include <cstdlib>
 #ifdef ENABLE_DEBUG_LOGGING
 constexpr auto debugLoggingEnabled = true;
 #else
@@ -366,6 +367,17 @@ void setUpLogging()
     trimLogFile( logPath );
     f = fopen( logPath.toStdString().c_str(), "a" );
     qInstallMessageHandler( mainQtMessageHandler );
+    // The app usually leaves through exit(), so close the log from atexit
+    std::atexit(
+        []()
+        {
+            qInstallMessageHandler( nullptr );
+            if ( f )
+            {
+                fclose( f );
+                f = nullptr;
+            }
+        } );
 
     //We dont' want internal errors about QT audio since we wrap it a bit on our own.
     QLoggingCategory::setFilterRules(

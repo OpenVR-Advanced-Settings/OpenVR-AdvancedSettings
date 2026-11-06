@@ -12,6 +12,7 @@ namespace advsettings
 AudioManagerPulse::~AudioManagerPulse()
 {
     restorePulseAudioState();
+    deinitializePulseAudio();
 }
 
 void AudioManagerPulse::init( AudioTabController* controller )

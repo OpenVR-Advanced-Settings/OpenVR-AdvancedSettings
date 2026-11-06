@@ -51,6 +51,15 @@ struct
 
 static PulseAudioLoopControl loopControl = PulseAudioLoopControl::Run;
 
+// Every pa_context_* request returns an operation we hold a reference to
+void unrefOperation( pa_operation* operation )
+{
+    if ( operation )
+    {
+        pa_operation_unref( operation );
+    }
+}
+
 void customPulseLoop()
 {
     while ( loopControl == PulseAudioLoopControl::Run )
@@ -293,20 +302,20 @@ void updateAllPulseData()
 {
     constexpr auto noCustomUserdata = nullptr;
 
-    pa_context_get_server_info( pulseAudioPointers.context,
+    unrefOperation( pa_context_get_server_info( pulseAudioPointers.context,
                                 getDefaultDevicesCallback,
-                                noCustomUserdata );
+                                noCustomUserdata ) );
     customPulseLoop();
 
     pulseAudioData.sinkOutputDevices.clear();
-    pa_context_get_sink_info_list( pulseAudioPointers.context,
+    unrefOperation( pa_context_get_sink_info_list( pulseAudioPointers.context,
                                    setOutputDevicesCallback,
-                                   noCustomUserdata );
+                                   noCustomUserdata ) );
     customPulseLoop();
 
     pulseAudioData.sourceInputDevices.clear();
-    pa_context_get_source_info_list(
-        pulseAudioPointers.context, setInputDevicesCallback, noCustomUserdata );
+    unrefOperation( pa_context_get_source_info_list(
+        pulseAudioPointers.context, setInputDevicesCallback, noCustomUserdata ) );
     customPulseLoop();
 
     qDebug() << "updateAllPulseData done.";
@@ -335,8 +344,8 @@ void setPlaybackDeviceInternal( const std::string& id )
     updateAllPulseData();
 
     auto success = false;
-    pa_context_set_default_sink(
-        pulseAudioPointers.context, id.c_str(), successCallback, &success );
+    unrefOperation( pa_context_set_default_sink(
+        pulseAudioPointers.context, id.c_str(), successCallback, &success ) );
 
     customPulseLoop();
 
@@ -471,8 +480,8 @@ void sourceOutputCallback( pa_context* c,
              << "' to sourceIndex '" << sourceIndex
              << "' with source output name " << i->name << ".";
 
-    pa_context_move_source_output_by_index(
-        c, sourceOutputIndex, sourceIndex, successCallback, &success );
+    unrefOperation( pa_context_move_source_output_by_index(
+        c, sourceOutputIndex, sourceIndex, successCallback, &success ) );
 }
 
 void setMicrophoneDevice( const std::string& id )
@@ -482,8 +491,8 @@ void setMicrophoneDevice( const std::string& id )
     updateAllPulseData();
 
     auto success = false;
-    pa_context_set_default_source(
-        pulseAudioPointers.context, id.c_str(), successCallback, &success );
+    unrefOperation( pa_context_set_default_source(
+        pulseAudioPointers.context, id.c_str(), successCallback, &success ) );
 
     customPulseLoop();
 
@@ -494,8 +503,8 @@ void setMicrophoneDevice( const std::string& id )
 
     updateAllPulseData();
 
-    pa_context_get_source_output_info_list(
-        pulseAudioPointers.context, sourceOutputCallback, &success );
+    unrefOperation( pa_context_get_source_output_info_list(
+        pulseAudioPointers.context, sourceOutputCallback, &success ) );
 
     customPulseLoop();
 
@@ -521,12 +530,12 @@ bool setPlaybackVolume( const float volume )
     pa_cvolume_set( &pulseVolume, pulseVolume.channels, vol );
 
     auto success = false;
-    pa_context_set_sink_volume_by_name(
+    unrefOperation( pa_context_set_sink_volume_by_name(
         pulseAudioPointers.context,
         pulseAudioData.defaultSinkOutputDeviceId.c_str(),
         &pulseVolume,
         successCallback,
-        &success );
+        &success ) );
 
     customPulseLoop();
 
@@ -554,12 +563,12 @@ bool setMicrophoneVolume( const float volume )
     pa_cvolume_set( &pulseVolume, pulseVolume.channels, vol );
 
     auto success = false;
-    pa_context_set_source_volume_by_name(
+    unrefOperation( pa_context_set_source_volume_by_name(
         pulseAudioPointers.context,
         pulseAudioData.defaultSourceInputDeviceId.c_str(),
         &pulseVolume,
         successCallback,
-        &success );
+        &success ) );
 
     customPulseLoop();
 
@@ -580,12 +589,12 @@ bool setMicMuteState( const bool muted )
     qDebug() << "setMicMuteState called with 'muted': " << muted;
     bool success = false;
 
-    pa_context_set_source_mute_by_name(
+    unrefOperation( pa_context_set_source_mute_by_name(
         pulseAudioPointers.context,
         pulseAudioData.defaultSourceInputDeviceId.c_str(),
         muted,
         successCallback,
-        &success );
+        &success ) );
 
     customPulseLoop();
 
@@ -652,5 +661,20 @@ void initializePulseAudio()
             pa_cvolume_avg( &pulseAudioData.currentDefaultSinkInfo.volume ) ) );
 
     qDebug() << "initializePulseAudio finished.";
+}
+void deinitializePulseAudio()
+{
+    if ( pulseAudioPointers.context )
+    {
+        pa_context_disconnect( pulseAudioPointers.context );
+        pa_context_unref( pulseAudioPointers.context );
+        pulseAudioPointers.context = nullptr;
+    }
+    if ( pulseAudioPointers.mainLoop )
+    {
+        pa_mainloop_free( pulseAudioPointers.mainLoop );
+        pulseAudioPointers.mainLoop = nullptr;
+        pulseAudioPointers.api = nullptr;
+    }
 }
 } // namespace advsettings

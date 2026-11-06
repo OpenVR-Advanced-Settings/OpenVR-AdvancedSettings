@@ -1031,6 +1031,8 @@ void SteamVRTabController::postBindingConfig( std::string appID,
 
 void SteamVRTabController::onApplyBindingResponse( QNetworkReply* reply )
 {
+    // Deferred, so the reply stays valid for the rest of this function
+    reply->deleteLater();
     const QByteArray data = reply->readAll();
     if ( data.size() < 2 )
     {
