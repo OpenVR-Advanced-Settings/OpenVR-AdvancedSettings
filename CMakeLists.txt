@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.1)
 #app version will be auto-deployed to app
 if(NOT DEFINED OVRAS_VERSION)
-    set(OVRAS_VERSION 6.1.0)
+    set(OVRAS_VERSION 6.2.0)
 endif()
 
 project(AdvancedSettings VERSION ${OVRAS_VERSION} LANGUAGES CXX)
@@ -9,14 +9,9 @@ project(AdvancedSettings VERSION ${OVRAS_VERSION} LANGUAGES CXX)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
 set(CMAKE_CXX_STANDARD 20)
-#set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_VS_INCLUDE_INSTALL_TO_DEFAULT_BUILD 1)
 
 
-
-#find_package(QT NAMES Qt6 REQUIRED COMPONENTS Core)
-#find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Gui Multimedia Qml Quick WebSockets Widgets QuickControls2 QuickDialogs2 Svg)
-#find_package(Qt${QT_VERSION_MAJOR} OPTIONAL_COMPONENTS DBus)
 find_package(Qt6 REQUIRED COMPONENTS Gui Multimedia Qml Quick WebSockets Widgets QuickControls2 Svg GuiPrivate LinguistTools)
 find_package(Vulkan REQUIRED)
 
@@ -25,11 +20,6 @@ qt_standard_project_setup(REQUIRES 6.8
     I18N_SOURCE_LANGUAGE en
     I18N_TRANSLATED_LANGUAGES ja zh_TW zh_CN fr ru es
 )
-
-#qt_standard_project_setup should cover these
-#include(GNUInstallDirs)
-#set(CMAKE_AUTOMOC ON)
-#set(CMAKE_AUTOUIC ON)
 
 qt6_policy(SET QTP0001 NEW)
 qt6_policy(SET QTP0004 NEW)
@@ -268,7 +258,6 @@ foreach(res_file IN LISTS QML_FILERC ResourcesRC)
     set_source_files_properties(${res_file} PROPERTIES QT_RESOURCE_ALIAS "${res_alias}")
 endforeach()
 
-#qt_add_executable(AdvancedSettings WIN32 MACOSX_BUNDLE ${SRCS} ${HEADERS})
 qt_add_executable(AdvancedSettings
     ${SRCS}
     ${HEADERS}
@@ -306,18 +295,6 @@ target_compile_definitions(AdvancedSettings PRIVATE
     APPLICATION_VERSION=\"${PROJECT_VERSION}\"
 )
 
-#find_library(OPENVR_LIBRARIES
-#    NAMES
-#      openvr_api
-#    PATHS
-#      ${CMAKE_CURRENT_SOURCE_DIR}/third-party/openvr/bin
-#      ${CMAKE_CURRENT_SOURCE_DIR}/third-party/openvr/lib
-#    PATH_SUFFIXES
-#      linux64
-#      win64
-#    NO_DEFAULT_PATH
-#    NO_CMAKE_FIND_ROOT_PATH)
-
 add_library(openvr_api SHARED IMPORTED)
 if (WIN32)
     set_target_properties(openvr_api PROPERTIES
@@ -352,14 +329,6 @@ target_link_libraries(AdvancedSettings PRIVATE
     openvr_api
     
 )
-#${OPENVR_LIBRARIES}
-
-
-#qt_add_qml_module(AdvancedSettings
-#    URI AdvancedSettings
-#    VERSION ${PROJECT_VERSION}
-#    QML_FILES ${QML_FILES}
-#)
 
 set(COPY_DEST_DIR "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>")
 set_target_properties(AdvancedSettings PROPERTIES
