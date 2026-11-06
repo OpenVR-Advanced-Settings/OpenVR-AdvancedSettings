@@ -12,4 +12,11 @@ constexpr const char* versionCheckUrl
 
 constexpr const char* applicationVersionString = APPLICATION_VERSION;
 
+// Detect if SteamFrame at compile time
+#if defined( __linux__ ) && defined( __aarch64__ )
+constexpr bool k_nativeHeadsetBuild = true;
+#else
+constexpr bool k_nativeHeadsetBuild = false;
+#endif
+
 } // namespace application_strings

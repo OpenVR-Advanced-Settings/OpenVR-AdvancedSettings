@@ -151,6 +151,8 @@ class MoveCenterTabController : public QObject
                     dragBoundsChanged )
     Q_PROPERTY( bool turnBounds READ turnBounds WRITE setTurnBounds NOTIFY
                     turnBoundsChanged )
+    Q_PROPERTY( bool frameDashboardFix READ frameDashboardFix WRITE
+                    setFrameDashboardFix NOTIFY frameDashboardFixChanged )
     Q_PROPERTY( unsigned dragComfortFactor READ dragComfortFactor WRITE
                     setDragComfortFactor NOTIFY dragComfortFactorChanged )
     Q_PROPERTY( unsigned turnComfortFactor READ turnComfortFactor WRITE
@@ -293,6 +295,8 @@ private:
     bool m_gravityReversed = false;
     bool m_pendingZeroOffsets = true;
     bool m_dashWasOpenPreviousFrame = false;
+    // Space is parked at the universe center while the dashboard is open
+    bool m_atDashboardOrigin = false;
     bool m_roomSetupModeDetected = false;
     bool m_seatedModeDetected = false;
     unsigned settingsUpdateCounter = 0;
@@ -352,6 +356,7 @@ private:
 
     void applyZeroResetRecenter();
     bool isFrameHmd() const;
+    bool frameDashboardFixApplies() const;
 
     void updateHmdRotationCounter( vr::TrackedDevicePose_t hmdPose,
                                    double angle );
@@ -391,6 +396,9 @@ public:
 
     void eventLoopTick( vr::ETrackingUniverseOrigin universe,
                         vr::TrackedDevicePose_t* devicePoses );
+    //Frame specific fn's
+    void moveToOrigin();
+    void returnFromOrigin();
 
     float offsetX() const;
     float offsetY() const;
@@ -419,6 +427,7 @@ public:
     bool turnBindLeft() const;
     bool dragBounds() const;
     bool turnBounds() const;
+    bool frameDashboardFix() const;
     int dragComfortFactor() const;
     int turnComfortFactor() const;
     bool heightToggle() const;
@@ -521,6 +530,7 @@ public slots:
     void setTurnComfortFactor( int value, bool notify = true );
     void setDragBounds( bool value, bool notify = true );
     void setTurnBounds( bool value, bool notify = true );
+    void setFrameDashboardFix( bool value, bool notify = true );
     void setHeightToggle( bool value, bool notify = true );
     void setHeightToggleOffset( float value, bool notify = true );
     void setGravityStrength( float value, bool notify = true );
@@ -587,6 +597,7 @@ signals:
     void turnBindLeftChanged( bool value );
     void dragBoundsChanged( bool value );
     void turnBoundsChanged( bool value );
+    void frameDashboardFixChanged( bool value );
     void dragComfortFactorChanged( int value );
     void turnComfortFactorChanged( int value );
     void heightToggleChanged( bool value );

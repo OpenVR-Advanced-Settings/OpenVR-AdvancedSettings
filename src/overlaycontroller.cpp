@@ -1447,6 +1447,7 @@ void OverlayController::mainEventLoop()
         {
             qDebug() << "Dashboard activated";
             m_dashboardVisible = true;
+            m_moveCenterTabController.moveToOrigin();
         }
         break;
 
@@ -1454,6 +1455,7 @@ void OverlayController::mainEventLoop()
         {
             qDebug() << "Dashboard deactivated";
             m_dashboardVisible = false;
+            m_moveCenterTabController.returnFromOrigin();
             settings::saveChangedSettings();
             if(0UL != m_lastTextUID){
                 submitLastTextField(m_lastTextUID);

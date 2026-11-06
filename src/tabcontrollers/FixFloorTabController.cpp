@@ -5,20 +5,14 @@
 #include "../openvr/ivr_chaperone_internal.h"
 #include "../openvr/ivr_mailbox.h"
 #include "../overlaycontroller.h"
+#include "../application_strings.h"
+#include "../settings/settings.h"
 
 // application namespace
 namespace advsettings
 {
 namespace
 {
-
-//Detect if SteamFrame at compile time
-#if defined( __linux__ ) && defined( __aarch64__ )
-    constexpr bool k_nativeHeadsetBuild = true;
-#else
-    constexpr bool k_nativeHeadsetBuild = false;
-#endif
-
     // mode 2 is FloorAdjustExisting
     constexpr const char* k_openFloorAdjustMessage
         = "{\"type\":\"vrlink_room_setup\",\"mode\":2}";
@@ -327,10 +321,10 @@ void FixFloorTabController::recenterClicked()
 
 void FixFloorTabController::adjustFloorHeight()
 {
-    qInfo() << "adjust floor FN called to prevent resets";
+    qInfo() << "adjust floor FN called to prevent resets on Frame";
 
     //Desktop Option, forces open panel
-    if constexpr ( !k_nativeHeadsetBuild )
+    if constexpr ( !application_strings::k_nativeHeadsetBuild )
     {
         openFloorAdjustPanel();
         return;
@@ -357,11 +351,33 @@ void FixFloorTabController::adjustFloorHeight()
                             "{\"type\":\"commit_playspace_floorheight\"}" );
 }
 
+bool FixFloorTabController::frameFloorPanelForced() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_frameFloorPanelForced );
+}
+
+void FixFloorTabController::setFrameFloorPanelForced( bool value, bool notify )
+{
+    settings::setSetting(
+        settings::BoolSetting::PLAYSPACE_frameFloorPanelForced, value );
+
+    if ( notify )
+    {
+        emit frameFloorPanelForcedChanged( value );
+    }
+}
+
 void FixFloorTabController::openFloorAdjustPanel()
 {
-    // Same step as SteamVR's "Adjust Floor Height" menu entry. SteamVR's panel
-    // does the rest: touch the floor or use the thumbstick, then Accept/Cancel.
-    // The dashboard ignores the request unless one of these two is set.
+    if ( !frameFloorPanelForced() )
+    {
+        qInfo() << "Forced floor adjust panel disabled";
+        return;
+    }
+
+    //this forces the Floor Adjust feature native to frame to apply
+    //This fixes alot of the relocalization issues.
     vr::ETrackedPropertyError propError = vr::TrackedProp_Success;
     const bool hmdSupported = vr::VRSystem()->GetBoolTrackedDeviceProperty(
         vr::k_unTrackedDeviceIndex_Hmd,
@@ -372,6 +388,7 @@ void FixFloorTabController::openFloorAdjustPanel()
         vr::k_pch_SteamVR_Section, "inHMDRoomSetupDebug", &settingsError );
     if ( !hmdSupported && !debugEnabled )
     {
+        //This should never trigger, but is another sanitycheck
         qWarning() << "Adjust floor panel not supported by this headset";
         return;
     }

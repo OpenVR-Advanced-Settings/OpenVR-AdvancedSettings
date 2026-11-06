@@ -16,6 +16,9 @@ class FixFloorTabController : public QObject
     Q_OBJECT
     Q_PROPERTY(
         bool canUndo READ canUndo WRITE setCanUndo NOTIFY canUndoChanged )
+    Q_PROPERTY( bool frameFloorPanelForced READ frameFloorPanelForced WRITE
+                    setFrameFloorPanelForced NOTIFY
+                        frameFloorPanelForcedChanged )
 
 private:
     OverlayController* parent;
@@ -66,6 +69,7 @@ public:
     Q_INVOKABLE float currentStatusMessageTimeout();
 
     bool canUndo() const;
+    bool frameFloorPanelForced() const;
 
 public slots:
     void fixFloorClicked();
@@ -73,12 +77,14 @@ public slots:
     void undoFixFloorClicked();
 
     void setCanUndo( bool value, bool notify = true );
+    void setFrameFloorPanelForced( bool value, bool notify = true );
 
 signals:
     void statusMessageSignal();
     void measureStartSignal();
     void measureEndSignal();
     void canUndoChanged( bool value );
+    void frameFloorPanelForcedChanged( bool value );
 };
 
 } // namespace advsettings

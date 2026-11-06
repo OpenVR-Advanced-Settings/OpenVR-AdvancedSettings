@@ -3,6 +3,7 @@
 #include <QtLogging>
 #include <QtDebug>
 #include "../overlaycontroller.h"
+#include "../application_strings.h"
 #include "../quaternion/quaternion.h"
 #include "../settings/settings.h"
 #include "../openvr/ovr_paths_wrapper.h"
@@ -964,6 +965,23 @@ void MoveCenterTabController::setDragBounds( bool value, bool notify )
     }
 }
 
+bool MoveCenterTabController::frameDashboardFix() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_frameDashboardFix );
+}
+
+void MoveCenterTabController::setFrameDashboardFix( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_frameDashboardFix,
+                          value );
+
+    if ( notify )
+    {
+        emit frameDashboardFixChanged( value );
+    }
+}
+
 bool MoveCenterTabController::turnBounds() const
 {
     return settings::getSetting( settings::BoolSetting::PLAYSPACE_turnBounds );
@@ -1418,7 +1436,6 @@ void MoveCenterTabController::incomingZeroReset()
         }
         //TODO check if we need this for ARM, I think arm is covered, as we shouldn't relocalize because of
         //special initialization
-        //TODO if we need more handling around not = universes.
     }
 
     applyZeroResetRecenter();
@@ -1447,6 +1464,51 @@ bool MoveCenterTabController::isFrameHmd() const
                vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_ControllerType_String )
                .second
            == "frame_hmd";
+}
+
+bool MoveCenterTabController::frameDashboardFixApplies() const
+{
+    return !application_strings::k_nativeHeadsetBuild && frameDashboardFix()
+           && isFrameHmd();
+}
+
+//Moves current location to origin, this is useful for dashboard menu's on frame.
+void MoveCenterTabController::moveToOrigin()
+{
+    if ( m_atDashboardOrigin || !frameDashboardFixApplies() )
+    {
+        return;
+    }
+    if ( !m_chaperoneBasisAcquired )
+    {
+        qInfo() << "Frame dashboard fix: chaperone basis not acquired, not "
+                   "moving to origin";
+        return;
+    }
+
+    vr::HmdMatrix34_t standingZero = m_universeCenterForReset;
+    vr::VRChaperoneSetup()->SetWorkingStandingZeroPoseToRawTrackingPose(
+        &standingZero );
+    if ( m_trackingUniverse == vr::TrackingUniverseSeated
+         || m_trackingUniverse == vr::TrackingUniverseRawAndUncalibrated )
+    {
+        vr::HmdMatrix34_t seatedZero = m_seatedCenterForReset;
+        vr::VRChaperoneSetup()->SetWorkingSeatedZeroPoseToRawTrackingPose(
+            &seatedZero );
+    }
+    vr::VRChaperoneSetup()->ShowWorkingSetPreview();
+    m_atDashboardOrigin = true;
+}
+
+//returns from origin to current drag position.
+void MoveCenterTabController::returnFromOrigin()
+{
+    if ( !m_atDashboardOrigin )
+    {
+        return;
+    }
+    m_atDashboardOrigin = false;
+    updateSpace( true );
 }
 
 //TODO 9/4/26 This needs to be looked at This moves the chaperone, and seems to do same thing as
@@ -3216,6 +3278,12 @@ void MoveCenterTabController::applyOrientationTransforms()
 
 void MoveCenterTabController::updateSpace( bool forceUpdate )
 {
+    // Parked at the initial pose for the dashboard, offsets are applied on
+    // returnFromOrigin
+    if ( m_atDashboardOrigin )
+    {
+        return;
+    }
     // Do nothing if all offsets and rotation are still the same...
     if ( ( abs( m_offsetX - m_oldOffsetX ) + abs( m_offsetY - m_oldOffsetY )
            + abs( m_offsetZ - m_oldOffsetZ ) + abs( m_roll - m_oldRoll )
