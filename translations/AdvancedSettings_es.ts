@@ -2113,7 +2113,7 @@
     <message>
         <location filename="../src/res/qml/common/mainwidget.qml" line="125"/>
         <source>OVR Advanced Settings</source>
-        <translation>Ajustes avanzados de OVR</translation>
+        <translation type="unfinished">OVR Advanced Settings</translation>
     </message>
 </context>
 </TS>
