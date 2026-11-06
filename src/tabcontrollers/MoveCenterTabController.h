@@ -355,7 +355,6 @@ private:
     void captureInitialPose();
 
     void applyZeroResetRecenter();
-    bool isFrameHmd() const;
     bool frameDashboardFixApplies() const;
 
     void updateHmdRotationCounter( vr::TrackedDevicePose_t hmdPose,
@@ -388,6 +387,8 @@ private:
 public:
     void initStage1();
     void initStage2( OverlayController* parent );
+
+    bool isFrameHmd() const;
 
     const InitialPose& initialPose() const
     {

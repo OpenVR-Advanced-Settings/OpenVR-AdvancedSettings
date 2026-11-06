@@ -305,6 +305,16 @@ void FixFloorTabController::setCanUndo( bool value, bool notify )
 
 void FixFloorTabController::fixFloorClicked()
 {
+    //aftter using frame's "fix floor" our fix floor no longer works.....
+    //but since It's forced on users to fix localization issues....
+    // we will use native instead of ours.....
+    if ( !application_strings::k_nativeHeadsetBuild
+         && parent->m_moveCenterTabController.isFrameHmd() )
+    {
+        adjustFloorHeight();
+        return;
+    }
+
     parent->m_moveCenterTabController.reset();
     statusMessage = "Fixing ...";
     statusMessageTimeout = 1.0;
