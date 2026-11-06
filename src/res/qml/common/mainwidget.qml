@@ -38,7 +38,8 @@ Rectangle {
         { code: "ZH-TW", locale: "zh_TW", name: "繁體中文" },
         { code: "ZH-CN", locale: "zh_CN", name: "简体中文" },
         { code: "FR", locale: "fr", name: "Français" },
-        { code: "RU", locale: "ru", name: "Русский" }
+        { code: "RU", locale: "ru", name: "Русский" },
+        { code: "ES", locale: "es", name: "Español" }
     ]
     property int currentLanguageIndex: Math.max(0, languageModel.findIndex(function(l) {
         return l.locale === OverlayController.language
