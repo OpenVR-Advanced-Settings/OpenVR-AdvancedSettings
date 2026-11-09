@@ -914,7 +914,8 @@ void OverlayController::processMotionBindings()
     m_moveCenterTabController.zAxisLockToggle( m_actions.zAxisLockToggle() );
 
 
-    //Old Space Drag and turn are now Deprecated.
+    //Old Space Drag and turn are now Deprecated
+    //They use same code path as the override action (now default)
     m_moveCenterTabController.leftHandSpaceDrag(
         m_actions.optionalOverrideLeftHandSpaceDrag()
         || m_actions.leftHandSpaceDrag() );
