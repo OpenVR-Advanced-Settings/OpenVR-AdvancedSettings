@@ -26,6 +26,7 @@ enum class BoolSetting
     PLAYSPACE_moveShortcutCustom,
     PLAYSPACE_frameDashboardFix,
     PLAYSPACE_frameFloorPanelForced,
+    PLAYSPACE_invertSpaceOrient,
 
     APPLICATION_disableVersionCheck,
     APPLICATION_previousShutdownSafe,

@@ -982,6 +982,18 @@ void MoveCenterTabController::setFrameDashboardFix( bool value, bool notify )
     }
 }
 
+bool MoveCenterTabController::invertSpaceOrient() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_invertSpaceOrient );
+}
+
+void MoveCenterTabController::setInvertSpaceOrient( bool value )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_invertSpaceOrient,
+                          value );
+}
+
 bool MoveCenterTabController::turnBounds() const
 {
     return settings::getSetting( settings::BoolSetting::PLAYSPACE_turnBounds );
@@ -1858,10 +1870,9 @@ bool MoveCenterTabController::dragSourceHeld( DragSource source ) const
     switch ( source )
     {
     case DragSource::LeftHand:
-        return m_leftHandDragPressed || m_overrideLeftHandDragPressed
-               || m_swapDragToLeftHandActivated;
+        return m_leftHandDragPressed || m_swapDragToLeftHandActivated;
     case DragSource::RightHand:
-        return m_rightHandDragPressed || m_overrideRightHandDragPressed
+        return m_rightHandDragPressed
                || m_swapDragToRightHandActivated;
     case DragSource::Custom:
         return m_customDragPressed;
@@ -1938,33 +1949,21 @@ void MoveCenterTabController::updateDragBind( bool& pressed,
     }
 }
 
-void MoveCenterTabController::leftHandSpaceDrag( bool leftHandDragActive )
+// the deprecated legacy space drag actions are OR'd into these by
+// OverlayController, so both binds share this path
+void MoveCenterTabController::leftHandSpaceDrag(
+    bool leftHandDragActive )
 {
     updateDragBind( m_leftHandDragPressed,
                     leftHandDragActive && moveShortcutLeft(),
                     DragSource::LeftHand );
 }
 
-void MoveCenterTabController::rightHandSpaceDrag( bool rightHandDragActive )
+void MoveCenterTabController::rightHandSpaceDrag(
+    bool rightHandDragActive )
 {
     updateDragBind( m_rightHandDragPressed,
                     rightHandDragActive && moveShortcutRight(),
-                    DragSource::RightHand );
-}
-
-void MoveCenterTabController::optionalOverrideLeftHandSpaceDrag(
-    bool overrideLeftHandDragActive )
-{
-    updateDragBind( m_overrideLeftHandDragPressed,
-                    overrideLeftHandDragActive && moveShortcutLeft(),
-                    DragSource::LeftHand );
-}
-
-void MoveCenterTabController::optionalOverrideRightHandSpaceDrag(
-    bool overrideRightHandDragActive )
-{
-    updateDragBind( m_overrideRightHandDragPressed,
-                    overrideRightHandDragActive && moveShortcutRight(),
                     DragSource::RightHand );
 }
 
@@ -2152,124 +2151,29 @@ void MoveCenterTabController::customSpaceOrient( bool customOrientActive )
 
 // START of turn bindings
 
-void MoveCenterTabController::leftHandSpaceTurn( bool leftHandTurnActive )
-{
-    if ( !turnBindLeft() )
-    {
-        return;
-    }
-    // cancel if other hand is active in override
-    if ( !m_overrideRightHandTurnPressed )
-    {
-        // detect new press
-        if ( leftHandTurnActive && !m_leftHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // detect new release
-        else if ( !leftHandTurnActive && m_leftHandTurnPressed )
-        {
-            // check overrides
-            // pass back to right hand?
-            if ( m_overrideRightHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-            }
-            // override of left hand still active?
-            else if ( m_overrideLeftHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // check non-override right hand action
-            if ( m_rightHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-            }
-            // nothing else is pressed, deactivate rotate
-            else
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-            }
-        }
-    }
-    m_leftHandTurnPressed = leftHandTurnActive;
-}
-
-void MoveCenterTabController::rightHandSpaceTurn( bool rightHandTurnActive )
-{
-    if ( !turnBindRight() )
-    {
-        return;
-    }
-    // cancel if other hand is active in override
-    if ( !m_overrideLeftHandTurnPressed )
-    {
-        // detect new press
-        if ( rightHandTurnActive && !m_rightHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-        }
-        // detect new release
-        else if ( !rightHandTurnActive && m_rightHandTurnPressed )
-        {
-            // check overrides
-            // pass back to left hand?
-            if ( m_overrideLeftHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // override of right hand still active?
-            else if ( m_overrideRightHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-            }
-            // check non-override left hand action
-            if ( m_leftHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // nothing else is pressed, deactivate rotate
-            else
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-            }
-        }
-    }
-    m_rightHandTurnPressed = rightHandTurnActive;
-}
-
-void MoveCenterTabController::optionalOverrideLeftHandSpaceTurn(
-    bool overrideLeftHandTurnActive )
+// the deprecated legacy space turn actions are OR'd into these by
+// OverlayController, so both binds share this path
+void MoveCenterTabController::leftHandSpaceTurn(
+    bool leftHandTurnActive )
 {
     if ( !turnBindLeft() )
     {
         return;
     }
     // detect new press
-    if ( overrideLeftHandTurnActive && !m_overrideLeftHandTurnPressed )
+    if ( leftHandTurnActive && !m_leftHandTurnPressed )
     {
         m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
         // stop any active move because we're in override mode
         m_activeDragSource = DragSource::None;
     }
     // detect new release
-    else if ( !overrideLeftHandTurnActive && m_overrideLeftHandTurnPressed )
+    else if ( !leftHandTurnActive && m_leftHandTurnPressed )
     {
         // check if we should pass back to other hand
-        // give priority to override action
-        if ( m_overrideRightHandTurnPressed )
+        if ( m_rightHandTurnPressed )
         {
             m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-        }
-        // otherwise check normal action
-        else if ( m_rightHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-        }
-        // check if we should fall back to non-override left hand
-        else if ( m_leftHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
         }
         // nothing else is pressed, deactivate rotate
         else
@@ -2277,41 +2181,30 @@ void MoveCenterTabController::optionalOverrideLeftHandSpaceTurn(
             m_activeTurnHand = vr::TrackedControllerRole_Invalid;
         }
     }
-    m_overrideLeftHandTurnPressed = overrideLeftHandTurnActive;
+    m_leftHandTurnPressed = leftHandTurnActive;
 }
 
-void MoveCenterTabController::optionalOverrideRightHandSpaceTurn(
-    bool overrideRightHandTurnActive )
+void MoveCenterTabController::rightHandSpaceTurn(
+    bool rightHandTurnActive )
 {
     if ( !turnBindRight() )
     {
         return;
     }
     // detect new press
-    if ( overrideRightHandTurnActive && !m_overrideRightHandTurnPressed )
+    if ( rightHandTurnActive && !m_rightHandTurnPressed )
     {
         m_activeTurnHand = vr::TrackedControllerRole_RightHand;
         // stop any active move because we're in override mode
         m_activeDragSource = DragSource::None;
     }
     // detect new release
-    else if ( !overrideRightHandTurnActive && m_overrideRightHandTurnPressed )
+    else if ( !rightHandTurnActive && m_rightHandTurnPressed )
     {
         // check if we should pass back to other hand
-        // give priority to override action
-        if ( m_overrideLeftHandTurnPressed )
+        if ( m_leftHandTurnPressed )
         {
             m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // otherwise check normal action
-        else if ( m_leftHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // check if we should fall back to non-override right hand
-        else if ( m_rightHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_RightHand;
         }
         // nothing else is pressed, deactivate rotate
         else
@@ -2319,7 +2212,7 @@ void MoveCenterTabController::optionalOverrideRightHandSpaceTurn(
             m_activeTurnHand = vr::TrackedControllerRole_Invalid;
         }
     }
-    m_overrideRightHandTurnPressed = overrideRightHandTurnActive;
+    m_rightHandTurnPressed = rightHandTurnActive;
 }
 
 // END of turn bindings.
@@ -2994,6 +2887,16 @@ void MoveCenterTabController::updateHandOrient()
         vr::HmdMatrix34_t temp;
         utils::matMul33( temp, handDiff, basis );
         utils::matMul33( handDiffInBasis, basisInverse, temp );
+
+        // invert roll, pitch and yaw of the hand's rotation: the inverse
+        // (transpose) rotates by the same angle about the opposite direction
+        if ( invertSpaceOrient() )
+        {
+            std::swap( handDiffInBasis.m[0][1], handDiffInBasis.m[1][0] );
+            std::swap( handDiffInBasis.m[0][2], handDiffInBasis.m[2][0] );
+            std::swap( handDiffInBasis.m[1][2], handDiffInBasis.m[2][1] );
+        }
+
         vr::HmdMatrix34_t newOrientation;
         utils::matMul33( newOrientation, handDiffInBasis, oldOrientation );
 

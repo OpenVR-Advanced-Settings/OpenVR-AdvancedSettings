@@ -299,6 +299,10 @@ private:
                           SettingCategory::Playspace,
                           QtInfo{ "frameFloorPanelForced" },
                           true },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_invertSpaceOrient,
+                          SettingCategory::Playspace,
+                          QtInfo{ "invertSpaceOrient" },
+                          false },
 
         BoolSettingValue{ BoolSetting::APPLICATION_disableVersionCheck,
                           SettingCategory::Application,

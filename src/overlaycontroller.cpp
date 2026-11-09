@@ -899,14 +899,6 @@ void OverlayController::processMotionBindings()
     // Don't reorder these. Override actions must always come after normal
     // because active priority is set based on which action is "newest"
     // normal actions:
-    m_moveCenterTabController.leftHandSpaceDrag(
-        m_actions.leftHandSpaceDrag() );
-    m_moveCenterTabController.rightHandSpaceDrag(
-        m_actions.rightHandSpaceDrag() );
-    m_moveCenterTabController.leftHandSpaceTurn(
-        m_actions.leftHandSpaceTurn() );
-    m_moveCenterTabController.rightHandSpaceTurn(
-        m_actions.rightHandSpaceTurn() );
     m_moveCenterTabController.gravityToggleAction( m_actions.gravityToggle() );
     m_moveCenterTabController.gravityReverseAction(
         m_actions.gravityReverse() );
@@ -921,15 +913,20 @@ void OverlayController::processMotionBindings()
     m_moveCenterTabController.yAxisLockToggle( m_actions.yAxisLockToggle() );
     m_moveCenterTabController.zAxisLockToggle( m_actions.zAxisLockToggle() );
 
-    // override actions:
-    m_moveCenterTabController.optionalOverrideLeftHandSpaceDrag(
-        m_actions.optionalOverrideLeftHandSpaceDrag() );
-    m_moveCenterTabController.optionalOverrideRightHandSpaceDrag(
-        m_actions.optionalOverrideRightHandSpaceDrag() );
-    m_moveCenterTabController.optionalOverrideLeftHandSpaceTurn(
-        m_actions.optionalOverrideLeftHandSpaceTurn() );
-    m_moveCenterTabController.optionalOverrideRightHandSpaceTurn(
-        m_actions.optionalOverrideRightHandSpaceTurn() );
+
+    //Old Space Drag and turn are now Deprecated.
+    m_moveCenterTabController.leftHandSpaceDrag(
+        m_actions.optionalOverrideLeftHandSpaceDrag()
+        || m_actions.leftHandSpaceDrag() );
+    m_moveCenterTabController.rightHandSpaceDrag(
+        m_actions.optionalOverrideRightHandSpaceDrag()
+        || m_actions.rightHandSpaceDrag() );
+    m_moveCenterTabController.leftHandSpaceTurn(
+        m_actions.optionalOverrideLeftHandSpaceTurn()
+        || m_actions.leftHandSpaceTurn() );
+    m_moveCenterTabController.rightHandSpaceTurn(
+        m_actions.optionalOverrideRightHandSpaceTurn()
+        || m_actions.rightHandSpaceTurn() );
     m_moveCenterTabController.swapSpaceDragToLeftHandOverride(
         m_actions.swapSpaceDragToLeftHandOverride() );
     m_moveCenterTabController.swapSpaceDragToRightHandOverride(

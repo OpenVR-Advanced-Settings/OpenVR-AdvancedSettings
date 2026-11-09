@@ -277,13 +277,9 @@ private:
     bool m_lastOrientHandValid = false;
     bool m_leftHandDragPressed = false;
     bool m_rightHandDragPressed = false;
-    bool m_overrideLeftHandDragPressed = false;
-    bool m_overrideRightHandDragPressed = false;
     bool m_customDragPressed = false;
     bool m_leftHandTurnPressed = false;
     bool m_rightHandTurnPressed = false;
-    bool m_overrideLeftHandTurnPressed = false;
-    bool m_overrideRightHandTurnPressed = false;
     bool m_swapDragToLeftHandPressed = false;
     bool m_swapDragToRightHandPressed = false;
     bool m_swapDragToLeftHandActivated = false;
@@ -429,6 +425,8 @@ public:
     bool dragBounds() const;
     bool turnBounds() const;
     bool frameDashboardFix() const;
+    bool invertSpaceOrient() const;
+    void setInvertSpaceOrient( bool value );
     int dragComfortFactor() const;
     int turnComfortFactor() const;
     bool heightToggle() const;
@@ -470,12 +468,8 @@ public:
     // actions:
     void leftHandSpaceDrag( bool leftHandDragActive );
     void rightHandSpaceDrag( bool rightHandDragActive );
-    void optionalOverrideLeftHandSpaceDrag( bool overrideLeftHandDragActive );
-    void optionalOverrideRightHandSpaceDrag( bool overrideRightHandDragActive );
     void leftHandSpaceTurn( bool leftHandTurnActive );
     void rightHandSpaceTurn( bool rightHandTurnActive );
-    void optionalOverrideLeftHandSpaceTurn( bool overrideLeftHandTurnActive );
-    void optionalOverrideRightHandSpaceTurn( bool overrideRightHandTurnActive );
     void swapSpaceDragToLeftHandOverride( bool swapDragToLeftHandActive );
     void swapSpaceDragToRightHandOverride( bool swapDragToRightHandActive );
     void customSpaceDrag( bool customDragActive );
