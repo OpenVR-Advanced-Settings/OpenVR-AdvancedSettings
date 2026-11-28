@@ -113,7 +113,7 @@ Get it on Steam at [OVR Advanced Settings](https://store.steampowered.com/app/10
 
 Download the newest standalone archive from the [release section](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/releases) and unpack the archive.
 
-In the standalone version of linux some Libraries may be required and not included in files.
+In the standalone version of linux some Libraries may be required and not included in the build, these should in most cases be included with most linux distributions.
 
  - Pipewire (or potentially pulse if compiled with that option)
  - X11
@@ -327,6 +327,10 @@ Under `[playspaceSettings]` adding `showLogMatricesButton=true` will enable a bu
 
 Also under `[playspaceSettings]` adding `simpleRecenter=true` will disable a workaround that allows seated recenter to function on non-lighthouse devices. The workaround instantly applies a second seated recenter whenever a seated recenter is executed. Because simpleRecenter=true will break non-lighthouse seated mode, and true/false behavior is indistinguishable on lighthouse devices, usage of simpleRecenter=true is not recommended.
 
+Under `[playspaceSettings]` `frameDashboardFix` controls, on frame Streaming client, the offsets are reset when you pull up the dashboard, defaults to true.
+
+Under `[playspaceSettings]` `frameFloorPanelForced` controls, on frame Streaming client, Forces you to set floor height on launch, defaults to true. Disabling or skipping this will cause motion to have issues.
+
 Under `[utilitiesSettings]` adding `vrcDebug=true` will enable some buttons in the Utilities Tab to toggle debug panels in VRChat.
 
 Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State" text box in the Settings Tab. Changing the debug state number may be used for in-dev branch builds. At this time, it doesn't do anything on the master build.
@@ -354,6 +358,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 - **Video Profile**: Allows to apply Video profiles. Profiles can be created on the Video page
 - **Chaperone Profile**: Allows to apply chaperone profiles. Profiles can be created on the Chaperone page
+- **Stats**: Displays some basic statistics for your current session.
 - **Microphone**: Allows to set the microphone volume and to mute/unmute it.
 - **Push-to-Talk**: Enable/disable push-to-talk.
 
@@ -363,18 +368,18 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 - **Misc**
   - **Enable Timing Overlay**: Enables a simple Timing overlay, locked to HMD currently.
-  - **Allow Multiple Drivers**: Allows multiple Drivers to be loaded allowing multi-device setups (i.e. rift with vive trackers).
-  - **Disable Notifications**: Disables Notifications (pop-ups) while in VR.
   - **Require HMD**: When un-checked disables SteamVR's requirement for an HMD
-  - **Enable System Button Binding**: Allows System Button to be bound and used in any app. (you will probably want to change the bindings in "VR Compositor")
-  - **Controller Power Turns on SteamVR** Un-checking this will make it so if you turn on a controller or tracker SteamVR will not start
   - **No Fade to Grid**: When app goes non-responsive, you will not fade to grid.
+  - **Allow Multiple Drivers**: Allows multiple Drivers to be loaded allowing multi-device setups (i.e. rift with vive trackers).
+  - **System Button Binding**: Allows System Button to be bound and used in any app. (you will probably want to change the bindings in "VR Compositor")
+  - **Disable Notifications**: Disables Notifications (pop-ups) while in VR.
+  - **Controller Power Turns on SteamVR** Lighthouse Devices will start SteamVR when turned-on
 - **Camera** (all checkboxes require restart)
   - **Enable Camera**: Enables Camera Features
-  - **Show Camera on bounds collision**: Your camera view will replace your vr view as you near/exit chaperone
+  - **Show Camera on bounds collision**: Your camera view will replace your vr view as you near/exit chaperone/bounds
   - **Show Camera on controller**: Your camera view will pop up as an overlay on your controller
-- **Binds**
-  - **Enable Per-App**: Enables Per App Binding Feature
+- **Per-Game Bindings**
+  - **On/Off**: Enables Per App Binding Feature
   - **Application**: Application to set Per app Bindings
     - **Common Overlay App Keys** 
       - (default) [OVR Advanced Settings](https://store.steampowered.com/app/1009850/OVR_Advanced_Settings/) = steam.overlay.1009850
@@ -382,19 +387,19 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
       -  [XSOverlay](https://store.steampowered.com/app/1173510/XSOverlay/) = steam.overlay.1173510 
       -  [Desktop +](https://store.steampowered.com/app/1494460/Desktop/) = steam.overlay.1494460
       -  [fpsVR](https://store.steampowered.com/app/908520/fpsVR/) =  steam.overlay.908520
-      -  [LIV](https://store.steampowered.com/app/755540/LIV/) = steam.overlay.755540
   - **Open Bindings**: another shortcut to the SteamVR Binding Menu
-  - **Save Current Binding of Selected App**:
-    - **For Current Game**: Saves your Current Binding of the selected game to be used on a per-app basis for this game.
-    - **As Default**: Saves your Current Binding of the selected game to be used if no other bindings are found when a new game loads.
-- **Restart SteamVR**: Restart SteamVR (May crash the Steam overlay when SteamVR Home is running when you restart. Therefore I advice that you close SteamVR Home before restarting).
+  - **Save Current Binding**:
+    - **For Current Game**: Saves your current binding of the selected application for the currently running game.
+    - **As Default**: Saves your current binding of the selected application to be used if no other bindings are found when a new game loads.
+- **Lighthouse Device Pairing**: Opens up a prompt to bind specific Lighthouse devices (knuckles/tundra/vive trackers etc.) to specific dongles.
+- **Restart SteamVR**: Restart SteamVR
 
 ## - SteamVR Pair Page
 
 <img src="docs/screenshots/SteamVRPairPage.png" width="600" alt="SteamVR Pair Page">
 
  - **Status**: Will display "ready to pair", "pairing...", "success", or "Timeout" based on current status of pairing
- - **dongles used**: Displays the Number of Lighthouse/Watchman/SteamVR Dongles attached to the system, and amount currently in use.
+ - **Dongles Used**: Displays the Number of Lighthouse/Watchman/SteamVR Dongles attached to the system, and amount currently in use.
  - **Refresh Device List**: Refreshes the list of attached devices
  - **Device Information**
    - **Device**: Displays type of device, and roles if any assigned
