@@ -369,14 +369,14 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 <img src="docs/screenshots/MotionPage.png" width="600" alt="Motion Page">
 
 - **Space Drag**: Allows shifting your playspace by dragging your controller, Binds must be set via SteamVR Input system.
-  - **Left/Right Hand/Custom**: Toggles functionality (must be active in addition to binding via input system to work.)
+  - **Left/Right Hand/Custom**: Toggles functionality for selected bind/device(must be active in addition to binding via input system to work.)
   - **Override**: Overrides the tracked device, to an arbitrarily selected tracked device.
   - **Comfort Mode**: Limits the rate at which your movement updates, reducing smoothness so that perceived motion starts to feel more like mini-teleports. Higher values reduce smoothness more.
   - **Force Bounds**: Forces the display of the chaperone bounds during Space Drag.
   - **Drag Multiplier**: Adds a Multiplier to the distance of your drag.
-- **Move Space**: Allows users to temporarily move. (same as space drag bug manual)
+- **Move Space**: Allows users to move. (same as space drag but manual)
   - **X/Y/Z-Axis**: movement along the specific Axis
-  - **0**: shortcut to reset the current axis to 0 when clicked
+  - **0**: Shortcut to reset the current axis to 0 when clicked
   - **Lock X/Y/Z**: Locks the motion along the selected axis
 - **Gravity**: Provides a gravity and momentum simulation to dynamically move your space offset.
   - **On/Off**: Current toggle state, Binds directly modify this.
@@ -390,22 +390,21 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
   - **Set From Y-Offset**: grabs the Y-Offset value from Offset Page.
 - **Profiles**:
   - **Tracking Universe**: Current Tracking Universe
-  - **Profile**:
-  - **Delete Profile**:
-  - **New Profile**:
+  - **Profile**: Offset profiles
+  - **Delete Profile**: Delete selected profile
+  - **New Profile**: Create New profile
 
 ## - Orient Page
 
 <img src="docs/screenshots/OrientPage.png" width="600" alt="Orient Page">
 
-- **Space Orient**:
-  - **Left/Right Hand**:
-  - **Custom**:
-  - **Override**:
-- **Adjust Orientation**:
-  - **Roll/Pitch/Yaw**:
-  - **0**:
-  - **Lock Roll/Pitch/Yaw**:
+- **Space Orient**: Allows Orienting your playspace by rotating your controller, Binds must be set via SteamVR Input system.
+  - **Left/Right Hand/Custom**: Toggles functionality for selected bind/device (must be active in addition to binding via input system to work.)
+  - **Override**: Overrides the tracked device, to an arbitrarily selected tracked device.
+- **Adjust Orientation**:  Allows users to change their orientation. (same as space orient but manual)
+  - **Roll/Pitch/Yaw**: Adjusts orientation Along selected Axis
+  - **0**: Shortcut to reset the current axis to 0 when clicked
+  - **Lock Roll/Pitch/Yaw**: Locks the orientation along the selected axis
 
 ## - Rotation Page
 
@@ -418,22 +417,22 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 - **Bind Turn**:
   - **Snap Turn Angle**: Allows snap (instant) turning by the specified angle. Can type in values or use the preset buttons for angles that neatly divide 360 degrees. Must bind actions via SteamVR Input interface.
   - **Smooth Turn Rate**: Allows smooth turning by a percentage of a degree per frame. (i.e. 100% at 90fps is 90 degress/sec or 15 RPM)
-  - **Open Bindings**:
-- **Rotate Space**:
-- **Auto Turn**: Automatically rotates your playspace when you get near a wall, by rotating the direction you're looking to be inside your playspace, parallel to a wall.
-  - **Toggle On/Off**: current state, bind directly modifies this.
-  - **HMD Icon**:
+  - **Open Bindings**: Opens binding interface
+- **Rotate Space**: Rotates your Orientation manually by set amount.
+- **Discrete Redirected Walking**: Automatically rotates your playspace when you get near a wall, by rotating the direction you're looking to be inside your playspace, parallel to a wall.
+  - **On/Off**: current state, bind directly modifies this.
+  - **HMD Icon**: displays when the feature is toggled on/off
   - **Use Corner Angle**: When already against a wall and reaching a corner, turn the angle of that corner rather than the angle of your headset to the wall (reccomended)
   - **Use Smooth Turn**: Toggles between a smooth turn and a snap turn.
   - **Activation Distance**: How far from the wall before Autoturn activates.
-  - **DeActivation Distance**:  The minimum distance (activation + deactivation) you must be from the wall before autoturn will activate again.
+  - **Deactivation Distance**:  The minimum distance (activation + deactivation) you must be from the wall before autoturn will activate again.
   - **Turn Speed**: How fast you rotate in Degrees per second. Use more for a more comfortable experience, less for natural movement in social/physical VR games.
   - **Detangle Angle**: Settings attempting to keep your cord untangled while using the Auto-Turn feature.
     - **Min Rotations(deg)**: The amount of rotation before Auto-Turn starts to try and un-tangle your cord.
     - **Max Wall Angle(deg)**: When the angle of your headset to the wall is less than Max Wall Angle, it will turn you whichever way will start to untangle your cord. Otherwise it will turn you whichever way is closest. Set to '0' if you have a cordless setup 
-- **Redirected Walking**: Adds rotation as you walk to turn you away from the nearest wall you're moving towards. At 'Imperceptable' and 'Slight' angles should be subtle enough to feel as if you're walking in a straight line, effectively making your playspace feel bigger. 
-  - **On**: Toggles Feature on/off
-  - **Imperceptable/Light/Strong/Extreme**:
+- **Continuous Redirected Walking**: Adds rotation as you walk to turn you away from the nearest wall you're moving towards. At 'Imperceptable' and 'Slight' angles should be subtle enough to feel as if you're walking in a straight line, effectively making your playspace feel bigger. 
+  - **On/Off**: Toggles Feature
+  - **Imperceptable/Light/Strong/Extreme**: Preset radius's based on how the user may notice the redirection
   - **Radius**: Radius in meters of how big a circle would be drawn to keep you walking in a straight line inside a game.
 - **View Ratchetting**: Steers you away from your nearest wall by rotating your world more than you turn in Real Life, based on head movements.
   - **Slider**: Amplification percent 0 = no amplification, .10 means 10% (direct input up to 1.0).
@@ -443,7 +442,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 <img src="docs/screenshots/SteamVRPage.png" width="600" alt="SteamVR Page">
 
 - **Misc**
-  - **Enable Timing Overlay**: Enables a simple Timing overlay, locked to HMD currently.
+  - **Timing Overlay**: Enables a simple Timing overlay, locked to HMD currently.
   - **Require HMD**: When un-checked disables SteamVR's requirement for an HMD
   - **No Fade to Grid**: When app goes non-responsive, you will not fade to grid.
   - **Allow Multiple Drivers**: Allows multiple Drivers to be loaded allowing multi-device setups (i.e. rift with vive trackers).
@@ -467,14 +466,14 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
   - **Save Current Binding**:
     - **For Current Game**: Saves your current binding of the selected application for the currently running game.
     - **As Default**: Saves your current binding of the selected application to be used if no other bindings are found when a new game loads.
-- **Game Bindings**:
-  - **Import**:
-  - **Export**:
-  - **Open Bindings**:
+- **Game Bindings**: Options to export/import current game bindings to share easier will drop to same file as logs
+  - **Import**: Imports the game binding for all controllers from log folder
+  - **Export**: Exports the current in used binding (1 controller type)
+  - **Open Bindings**: Shortcut to Bindings 
 - **Lighthouse Device Pairing**: Opens up a prompt to bind specific Lighthouse devices (knuckles/tundra/vive trackers etc.) to specific dongles.
 - **Restart SteamVR**: Restart SteamVR
 
-## - SteamVR Pair Page
+## - Lighthouse Device Pairing Page
 
 <img src="docs/screenshots/SteamVRPairPage.png" width="600" alt="SteamVR Pair Page">
 
