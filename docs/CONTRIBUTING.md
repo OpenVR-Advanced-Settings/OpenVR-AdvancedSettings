@@ -6,6 +6,7 @@
  >   * [Building](#building)
  >   * [Formatting](#formatting)
  >   * [Style guide](#style)
+ >   * [AI Contributions](#AI)
  > * [Additional License Requirements](#License)
 
 <a name="bug_improvement"></a>
@@ -50,6 +51,14 @@ To verify that your patch has been formatted correctly, run `.\build_scripts\win
 ### Style guide
 
 Currently, there are no directives for style other than `clang-format`.
+
+<a name="AI"></a>
+### AI Contributions
+
+- No User Facing Generative content. I.E. you cannot use AI in producing translations, images, sounds etc, if the end user sees/interacts with it it should not be made with AI. The Use of tools to help code etc. is permissible.
+- No AI generated PR's, This is mainly to ensure at least some human review and reduce support burden on maintainers.
+- Please try to keep AI generated PR's to single issues, PR's may be flatly declined, as AI often will touch things without good reasons, limiting it to single issues should help reduce this.
+- These are obviously subject to change as the field is rapidly evolving, but the rules are there to reduce true slop, and reduce the support burden.
 
 <a name="License"></a>
 ## Licensing
