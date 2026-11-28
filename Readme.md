@@ -355,7 +355,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 ## Top Page
 
-<img src="docs/screenshots/RootPage.png" width="600" alt="Root Page">
+<img src="docs/screenshots/RootPage.png" width="800" alt="Root Page">
 
 - **Profiles**
   - **Video Profile**: Allows to apply Video profiles. Profiles can be created on the Video page
@@ -366,7 +366,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 ## - Motion Page
 
-<img src="docs/screenshots/MotionPage.png" width="600" alt="Motion Page">
+<img src="docs/screenshots/MotionPage.png" width="800" alt="Motion Page">
 
 - **Space Drag**: Allows shifting your playspace by dragging your controller, Binds must be set via SteamVR Input system.
   - **Left/Right Hand/Custom**: Toggles functionality for selected bind/device(must be active in addition to binding via input system to work.)
@@ -396,7 +396,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 ## - Orient Page
 
-<img src="docs/screenshots/OrientPage.png" width="600" alt="Orient Page">
+<img src="docs/screenshots/OrientPage.png" width="800" alt="Orient Page">
 
 - **Space Orient**: Allows Orienting your playspace by rotating your controller, Binds must be set via SteamVR Input system.
   - **Left/Right Hand/Custom**: Toggles functionality for selected bind/device (must be active in addition to binding via input system to work.)
@@ -408,7 +408,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 ## - Rotation Page
 
-<img src="docs/screenshots/RotationPage.png" width="600" alt="Rotation Page">
+<img src="docs/screenshots/RotationPage.png" width="800" alt="Rotation Page">
 
 - **Space Turn**: Allows rotating your playspace by rotating your controller. Binds must be set via SteamVR Input system.
   - **Left/Right Hand**: Toggles functionality (must be active in addition to binding via input system to work.)
@@ -439,7 +439,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 ## - SteamVR Page
 
-<img src="docs/screenshots/SteamVRPage.png" width="600" alt="SteamVR Page">
+<img src="docs/screenshots/SteamVRPage.png" width="800" alt="SteamVR Page">
 
 - **Misc**
   - **Timing Overlay**: Enables a simple Timing overlay, locked to HMD currently.
@@ -475,7 +475,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 ## - Lighthouse Device Pairing Page
 
-<img src="docs/screenshots/SteamVRPairPage.png" width="600" alt="SteamVR Pair Page">
+<img src="docs/screenshots/SteamVRPairPage.png" width="800" alt="SteamVR Pair Page">
 
  - **Status**: Will display "ready to pair", "pairing...", "success", or "Timeout" based on current status of pairing
  - **Dongles Used**: Displays the Number of Lighthouse/Watchman/SteamVR Dongles attached to the system, and amount currently in use.
@@ -490,7 +490,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 ## - Audio Page
 
-<img src="docs/screenshots/AudioPage.png" width="600" alt="Audio Page">
+<img src="docs/screenshots/AudioPage.png" width="800" alt="Audio Page">
 
 - **Playback Device**: Allows to select the playback device.
   - **Toggle Override**: Allows you to select a playback device instead of HMD's audio.
@@ -498,15 +498,15 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 - **Microphone**: Allows to select the microphone device, set its volume and to mute/unmute it.
   - **Toggle Override**: Allows you to select a recording device instead of HMD's microphone.
 - **Proximity Sensor Mutes/Unmutes Microphone**: Uses the HMD's proximity Sensor to mute the mic when it is removed from your head, PTT works with this feature, But you will be un-able to manually mute/un-mute your mic via icon.
-- **Push-to-Talk**: Enable/disable push-to-talk. When push-to-talk is activated the microphone gets muted unless the Push To Talk action is activated.
-- **Push-to-Mute**: Inverse push-to-talk. The Microphone is unmuted by default and muted when the keybind is pressed.
-  - **NOTE**: The Push-to-talk box must be enabled for this feature to work.
-- **Show Notification**: Shows a notification icon in the headset when the Push To Talk action is activated.
-- **Audio Profile**: **Disabled for 4.0.0 / OpenVR 1.8.19 due to bugs in API** ~~Allows you to apply/define/delete audio profiles that save playback devices, mute state, and volume.~~
+- **Push-to-Talk**: When push-to-talk is activated the microphone gets muted unless the Push To Talk action is activated.
+  - **On/Off**: Enable/disable push-to-talk.
+  - **Push-to-Mute**: Inverse push-to-talk. The Microphone is unmuted by default and muted when the keybind is pressed.
+    - **NOTE**: Push-to-Talk must be turned on for this feature to work.
+  - **Show Notification**: Shows a notification icon in the headset when the Push To Talk action is activated.
 
 ## - Video Page
 
-<img src="docs/screenshots/VideoPage.png" width="600" alt="Video Page">
+<img src="docs/screenshots/VideoPage.png" width="800" alt="Video Page">
 
 - **Brightness**: Allows Dimming of your view.
   - **On/Off**: Toggles The Dimming on/off.

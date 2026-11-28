@@ -1171,8 +1171,8 @@
     <name>PttButtons</name>
     <message>
         <location filename="../src/res/qml/audio_page/push_to_talk/PttButtons.qml" line="16"/>
-        <source>Enable</source>
-        <translation>使用</translation>
+        <source>On/Off</source>
+        <translation>啟動/關閉</translation>
     </message>
     <message>
         <location filename="../src/res/qml/audio_page/push_to_talk/PttButtons.qml" line="29"/>

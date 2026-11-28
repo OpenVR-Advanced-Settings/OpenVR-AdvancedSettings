@@ -13,7 +13,7 @@ ColumnLayout {
     MyToggleButton {
         id: audioPttEnabledToggle
         Layout.preferredHeight: rowHeight
-        text: qsTr("Enable")
+        text: qsTr("On/Off")
         Layout.fillWidth: true
         Layout.rightMargin: 0
         onClicked: {
