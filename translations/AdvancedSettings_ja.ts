@@ -627,13 +627,13 @@
     <name>GravityGroupBox</name>
     <message>
         <location filename="../src/res/qml/motion_page/gravity/GravityGroupBox.qml" line="11"/>
-        <source>Gravity Settings</source>
-        <translation>重力の設定</translation>
+        <source>Gravity</source>
+        <translation>重力</translation>
     </message>
     <message>
         <location filename="../src/res/qml/motion_page/gravity/GravityGroupBox.qml" line="20"/>
-        <source>Gravity</source>
-        <translation>重力</translation>
+        <source>On/Off</source>
+        <translation>有効</translation>
     </message>
     <message>
         <location filename="../src/res/qml/motion_page/gravity/GravityGroupBox.qml" line="35"/>

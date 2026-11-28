@@ -8,7 +8,7 @@ SettingsGroupBox {
     id: gravityGroupBox
     Layout.fillWidth: true
 
-    title: qsTr("Gravity Settings")
+    title: qsTr("Gravity")
 
     ColumnLayout {
         anchors.fill: parent
@@ -17,7 +17,7 @@ SettingsGroupBox {
         MyToggleButton {
             id: gravityToggleButton
             Layout.preferredHeight: rowHeight
-            text: qsTr("Gravity")
+            text: qsTr("On/Off")
             Layout.fillWidth: true
             Layout.rightMargin: 0
             onCheckedChanged: {

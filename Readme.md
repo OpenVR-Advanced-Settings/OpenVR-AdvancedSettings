@@ -378,8 +378,8 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
   - **X/Y/Z-Axis**: movement along the specific Axis
   - **0**: shortcut to reset the current axis to 0 when clicked
   - **Lock X/Y/Z**: Locks the motion along the selected axis
-- **Gravity Settings**: Provides a gravity and momentum simulation to dynamically move your space offset.
-  - **On**: Current toggle state, Binds directly modify this.
+- **Gravity**: Provides a gravity and momentum simulation to dynamically move your space offset.
+  - **On/Off**: Current toggle state, Binds directly modify this.
   - **Gravity Strength**: Gravity simulation's downward acceleration in meters per second squared. Planet buttons provide quick settings for well known gravity strengths. Values can also be typed in directly.
   - **Save Momentum**: whether your momentum is saved between on/off toggles of gravity.
   - **Friction**: Slows down motion over time.

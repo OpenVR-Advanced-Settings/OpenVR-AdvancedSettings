@@ -603,13 +603,13 @@
     <name>GravityGroupBox</name>
     <message>
         <location filename="../src/res/qml/motion_page/gravity/GravityGroupBox.qml" line="11"/>
-        <source>Gravity Settings</source>
-        <translation>Paramètres de Gravité</translation>
+        <source>Gravity</source>
+        <translation>Gravité</translation>
     </message>
     <message>
         <location filename="../src/res/qml/motion_page/gravity/GravityGroupBox.qml" line="20"/>
-        <source>Gravity</source>
-        <translation>Gravité</translation>
+        <source>On/Off</source>
+        <translation>On/Off</translation>
     </message>
     <message>
         <location filename="../src/res/qml/motion_page/gravity/GravityGroupBox.qml" line="35"/>
