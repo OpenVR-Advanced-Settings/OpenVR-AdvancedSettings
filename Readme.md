@@ -28,8 +28,11 @@ Adds an overlay to the OpenVR dashboard that allows access to advanced settings 
   * [Default Bindings](#default-bindings)
      * [Vive Wands](#vive-wands)
      * [Valve Index Controllers (Knuckles)](#valve-index-controllers-knuckles)
+     * [Steam Frame Controllers](#steam-frame-controllers)
      * [WMR](#wmr)
-	 * [Touch](#touch)
+     * [HP Reverb G2 Controllers](#hp-reverb-g2-controllers)
+     * [Touch](#touch)
+     * [Headset](#headset)
      * [Other Controllers](#other-controllers)
   * [Command Line Arguments](#command-line-arguments)
   * [INI File Options](#ini-file-options)
@@ -37,16 +40,14 @@ Adds an overlay to the OpenVR dashboard that allows access to advanced settings 
   * [Un-Installing](#un-installing)
 * [Documentation](#documentation)
   * [Top Page](#top-page)
+  * [- Motion Page](#--motion-page)
+  * [- Orient Page](#--orient-page)
+  * [- Rotation Page](#--rotation-page)
   * [- SteamVR Page](#--steamvr-page)
   * [- SteamVR Pair Page](#--steamvr-pair-page)
-  * [- Chaperone Page](#--chaperone-page)
-  * [- Chaperone Proximity Warning Settings Page](#--chaperone-proximity-warning-settings-page)
-  * [- Space Offset Page](#--space-offset-page)
-  * [- Motion Page](#--motion-page)
-  * [- Rotation Page](#--rotation-page)
-  * [- Space Fix Page](#--space-fix-page)
   * [- Audio Page](#--audio-page)
   * [- Video Page](#--video-page)
+  * [- Chaperone Page](#--chaperone-page)
   * [- Utilities Page](#--utilities-page)
   * [- Statistics Page](#--statistics-page)
   * [- Settings Page](#--settings-page)
@@ -356,11 +357,86 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 <img src="docs/screenshots/RootPage.png" width="600" alt="Root Page">
 
-- **Video Profile**: Allows to apply Video profiles. Profiles can be created on the Video page
-- **Chaperone Profile**: Allows to apply chaperone profiles. Profiles can be created on the Chaperone page
-- **Stats**: Displays some basic statistics for your current session.
+- **Profiles**
+  - **Video Profile**: Allows to apply Video profiles. Profiles can be created on the Video page
+  - **Chaperone Profile**: Allows to apply chaperone profiles. Profiles can be created on the Chaperone page
+- **Stats** Displays some basic statistics for your current session.
 - **Microphone**: Allows to set the microphone volume and to mute/unmute it.
 - **Push-to-Talk**: Enable/disable push-to-talk.
+
+## - Motion Page
+
+<img src="docs/screenshots/MotionPage.png" width="600" alt="Motion Page">
+
+- **Space Drag**: Allows shifting your playspace by dragging your controller, Binds must be set via SteamVR Input system.
+  - **Left/Right Hand/Custom**: Toggles functionality (must be active in addition to binding via input system to work.)
+  - **Override**: Overrides the tracked device, to an arbitrarily selected tracked device.
+  - **Comfort Mode**: Limits the rate at which your movement updates, reducing smoothness so that perceived motion starts to feel more like mini-teleports. Higher values reduce smoothness more.
+  - **Force Bounds**: Forces the display of the chaperone bounds during Space Drag.
+  - **Drag Multiplier**: Adds a Multiplier to the distance of your drag.
+- **Move Space**: Allows users to temporarily move. (same as space drag bug manual)
+  - **X/Y/Z-Axis**: movement along the specific Axis
+  - **0**: shortcut to reset the current axis to 0 when clicked
+  - **Lock X/Y/Z**: Locks the motion along the selected axis
+- **Gravity Settings**: Provides a gravity and momentum simulation to dynamically move your space offset.
+  - **On**: Current toggle state, Binds directly modify this.
+  - **Gravity Strength**: Gravity simulation's downward acceleration in meters per second squared. Planet buttons provide quick settings for well known gravity strengths. Values can also be typed in directly.
+  - **Save Momentum**: whether your momentum is saved between on/off toggles of gravity.
+  - **Friction**: Slows down motion over time.
+  - **Fling Strength**: adjusts the strength at which you "throw" yourself with space drag feature.
+- **Height Toggle**: Toggle between zero and an offset for gravity floor height. If gravity is inactive the user is also moved to this offset. (Example: allows for quick switching between a seated and standing height.) Can be bound via SteamVr Input System.
+  - **On/Off**: Current toggle state, Binds directly modify this.
+  - **Height Offset**: The amount of the offset (+ is down.)
+  - **Set From Y-Offset**: grabs the Y-Offset value from Offset Page.
+- **Profiles**:
+  - **Tracking Universe**: Current Tracking Universe
+  - **Profile**:
+  - **Delete Profile**:
+  - **New Profile**:
+
+## - Orient Page
+
+<img src="docs/screenshots/OrientPage.png" width="600" alt="Orient Page">
+
+- **Space Orient**:
+  - **Left/Right Hand**:
+  - **Custom**:
+  - **Override**:
+- **Adjust Orientation**:
+  - **Roll/Pitch/Yaw**:
+  - **0**:
+  - **Lock Roll/Pitch/Yaw**:
+
+## - Rotation Page
+
+<img src="docs/screenshots/RotationPage.png" width="600" alt="Rotation Page">
+
+- **Space Turn**: Allows rotating your playspace by rotating your controller. Binds must be set via SteamVR Input system.
+  - **Left/Right Hand**: Toggles functionality (must be active in addition to binding via input system to work.)
+  - **Comfort Mode**: Limits the rate at which your rotation updates, reducing smoothness so that perceived rotation starts to feel more like mini-snap-turns. Higher values reduce smoothness more.
+  - **Force Bounds**: Forces the display of the chaperone bounds during Space Turn.
+- **Bind Turn**:
+  - **Snap Turn Angle**: Allows snap (instant) turning by the specified angle. Can type in values or use the preset buttons for angles that neatly divide 360 degrees. Must bind actions via SteamVR Input interface.
+  - **Smooth Turn Rate**: Allows smooth turning by a percentage of a degree per frame. (i.e. 100% at 90fps is 90 degress/sec or 15 RPM)
+  - **Open Bindings**:
+- **Rotate Space**:
+- **Auto Turn**: Automatically rotates your playspace when you get near a wall, by rotating the direction you're looking to be inside your playspace, parallel to a wall.
+  - **Toggle On/Off**: current state, bind directly modifies this.
+  - **HMD Icon**:
+  - **Use Corner Angle**: When already against a wall and reaching a corner, turn the angle of that corner rather than the angle of your headset to the wall (reccomended)
+  - **Use Smooth Turn**: Toggles between a smooth turn and a snap turn.
+  - **Activation Distance**: How far from the wall before Autoturn activates.
+  - **DeActivation Distance**:  The minimum distance (activation + deactivation) you must be from the wall before autoturn will activate again.
+  - **Turn Speed**: How fast you rotate in Degrees per second. Use more for a more comfortable experience, less for natural movement in social/physical VR games.
+  - **Detangle Angle**: Settings attempting to keep your cord untangled while using the Auto-Turn feature.
+    - **Min Rotations(deg)**: The amount of rotation before Auto-Turn starts to try and un-tangle your cord.
+    - **Max Wall Angle(deg)**: When the angle of your headset to the wall is less than Max Wall Angle, it will turn you whichever way will start to untangle your cord. Otherwise it will turn you whichever way is closest. Set to '0' if you have a cordless setup 
+- **Redirected Walking**: Adds rotation as you walk to turn you away from the nearest wall you're moving towards. At 'Imperceptable' and 'Slight' angles should be subtle enough to feel as if you're walking in a straight line, effectively making your playspace feel bigger. 
+  - **On**: Toggles Feature on/off
+  - **Imperceptable/Light/Strong/Extreme**:
+  - **Radius**: Radius in meters of how big a circle would be drawn to keep you walking in a straight line inside a game.
+- **View Ratchetting**: Steers you away from your nearest wall by rotating your world more than you turn in Real Life, based on head movements.
+  - **Slider**: Amplification percent 0 = no amplification, .10 means 10% (direct input up to 1.0).
 
 ## - SteamVR Page
 
@@ -391,6 +467,10 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
   - **Save Current Binding**:
     - **For Current Game**: Saves your current binding of the selected application for the currently running game.
     - **As Default**: Saves your current binding of the selected application to be used if no other bindings are found when a new game loads.
+- **Game Bindings**:
+  - **Import**:
+  - **Export**:
+  - **Open Bindings**:
 - **Lighthouse Device Pairing**: Opens up a prompt to bind specific Lighthouse devices (knuckles/tundra/vive trackers etc.) to specific dongles.
 - **Restart SteamVR**: Restart SteamVR
 
@@ -404,116 +484,11 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
  - **Device Information**
    - **Device**: Displays type of device, and roles if any assigned
    - **Device ID**: Displays a unique ID for the Device this **IS NOT** the serial number, but an identifier of the Transmitter in the device.
-   - **Connected Dongle Type**: Displays whether the dongle is a headset dongle, Tundra Dongle, or a Standard Dongle (htc/flashed steam controller/Unknown)
    - **Dongle ID**: Unique ID for the radio of the dongle.
+   - **Connected Dongle Type**: Displays whether the dongle is a headset dongle, Tundra Dongle, or a Standard Dongle (htc/flashed steam controller/Unknown)
    - **Pair**: Attempts to pair the device to the selected dongle.
    **Note:** Pairing mode varies per controller see [Pairing Cheat Sheet (text)](docs/pairing_guide.md).
 
-## - Chaperone Page
-
-<img src="docs/screenshots/ChaperonePage.png" width="600" alt="Chaperone Page">
-
-- **Profile**: Allows to apply/define/delete chaperone profiles that save geometry info, style info or other chaperone settings.
-- **Visibility**: Allows to configure the visibility of the chaperone bounds. 30% to 100% opacity.
-- **Fade Distance**: Allows to configure the distance at which the chaperone bounds are shown. (When set to 0 chaperone bounds are completely invisible.)
-- **Height**: Allows to configure the height of the chaperone bounds.
-- **Center Marker**: Displays a marker that represents the center of the playspace.
-- **Play Space Maker**: Displays the outlines of the rectangle representing the playspace.
-- **Force Bounds**: Force chaperone bounds always on.
-- **Disable Chaperone**: Disables Chaperone by setting fade distance to 0.0.
-- **Proximity Warning Settings**: Opens a page that allows to configure several warning methods for when the user comes too close to the chaperone bounds.
-- **Rotate Orientation**: Rotates the orientation by a set amount.
-- **Reload from Disk**: Reloads the chaperone bounds geometry from disk.
-
-## - Additional Chaperone Settings Page
-
-<img src="docs/screenshots/ChaperoneAdditionalPage.png" width="600" alt="Chaperone Additional Page">
-
-- **Chaperone Color**: Adjust the R, G, and B color channels of the chaperone.
-- **Chaperone Styles**: Adjust the appearance of the Chaperone.
-- **Misc:**
-  - **Floor Bounds Always On**: Forces floor bounds to always show.
-  - **Legacy Center Marker**: Old Center Marker, does not move with motion or indicate rotation.
-  - **Reset Turn Counter**: Re-zero's turn counter for center marker turn indicators, based on current HMD orientation.
-  
-## - Chaperone Proximity Warning Settings Page
-
-<img src="docs/screenshots/ChaperoneWarningPage.png" width="600" alt="Chaperone Proximity Warning Settings Page">
-
-- **Switch to Beginner Mode**: Switches the chaperone bound's style to beginner mode when the user's distance to the chaperone falls below the configured activation distance.
-- **Trigger Haptic Feedback**: The left and right controller start vibrating when the user's distance to the chaperone falls below the configured activation distance. (HMD or controllers can trigger)
-- **Audio Warning**: Plays an alarm sound when the user's distance to the chaperone falls below the configured activation distance.
-  - **Loop Audio**: Whether the audio alarm should only be played once or in a loop.
-  - **Loop Audio**: Modify audio volume as a function of the user's distance to the chaperone.
-- **Open dashboard**: Opens the dashboard when the user's distance to the chaperone falls below the configured activation distance. The idea is to pause the game (most single-player games auto-pause when the dashboard is shown) to give the user time for reorientation.
-
-## - Space Offset Page
-
-<img src="docs/screenshots/OffsetPage.png" width="600" alt="Space Offsets Page">
-
-Allows users to temporarily move and rotate the center of the playspace. This allows reaching interaction elements that are just outside our real-world walls or otherwise inaccessible (e.g. when your playspace is smaller than the recommended one). Can also be used to discover the terrors that lie outside of the intended playspace (ever wondered what's behind the door in The Lab?).
-
-- **Adjust Chaperone**: When enabled, the chaperone bounds stay accurate even when the playspace is moved or rotated (so noone gets hurt). Depending on chaperone mode this may or may not adjust with height.
-- **Seated Recenter**: When clicked, applies the current location and angle of the headset to the offsets such that the user is brought to a centered position. Also applies the current headset height to the default seated height (not visible in offsets). This action will also be activated automatically when a seated application sends a reset center command. *Note: This button is only visible when running seated applications.*
-
-## - Motion Page
-
-<img src="docs/screenshots/MotionPage.png" width="600" alt="Motion Page">
-
-- **Space Drag**: Allows shifting your playspace by dragging your controller, Binds must be set via SteamVR Input system.
-  - **Left/Right Hand**: Toggles functionality (must be active in addition to binding via input system to work.)
-  - **Comfort Mode**: Limits the rate at which your movement updates, reducing smoothness so that perceived motion starts to feel more like mini-teleports. Higher values reduce smoothness more.
-  - **Force Bounds**: Forces the display of the chaperone bounds during Space Drag.
-  - **Ignore Boundary State**: Will for this session, ignroe the current state of the chaperone(boundary), this should improve compatibility with third party hmd's
-  - **Drag Multiplier**: Adds a Multiplier to the distance of your drag.
-- **Height Toggle**: Toggle between zero and an offset for gravity floor height. If gravity is inactive the user is also moved to this offset. (Example: allows for quick switching between a seated and standing height.) Can be bound via SteamVr Input System.
-  - **On**: Current toggle state, Binds directly modify this.
-  - **Height Offset**: The amount of the offset (+ is down.)
-  - **Set From Y-Offset**: grabs the Y-Offset value from Offset Page.
-- **Gravity Settings**: Provides a gravity and momentum simulation to dynamically move your space offset.
-  - **On**: Current toggle state, Binds directly modify this.
-  - **Gravity Strength**: Gravity simulation's downward acceleration in meters per second squared. Planet buttons provide quick settings for well known gravity strengths. Values can also be typed in directly.
-  - **Friction**: Slows down motion over time.
-  - **Save Momentum**: whether your momentum is saved between on/off toggles of gravity.
-  - **Fling Strength**: adjusts the strength at which you "throw" yourself with space drag feature.
-
-
-## - Rotation Page
-
-<img src="docs/screenshots/RotationPage.png" width="600" alt="Rotation Page">
-
-- **Auto Turn**: Automatically rotates your playspace when you get near a wall, by rotating the direction you're looking to be inside your playspace, parallel to a wall.
-  - **Toggle On/Off**: current state, bind directly modifies this.
-  - **Activation Distance**: How far from the wall before Autoturn activates.
-  - **DeActivation Distance**:  The minimum distance (activation + deactivation) you must be from the wall before autoturn will activate again.
-  - **Use Corner Angle**: When already against a wall and reaching a corner, turn the angle of that corner rather than the angle of your headset to the wall (reccomended)
-  - **Use Smooth Turn**: Toggles between a smooth turn and a snap turn.
-  - **Turn Speed**: How fast you rotate in Degrees per second. Use more for a more comfortable experience, less for natural movement in social/physical VR games.
-  - **Detangle Angle**: Settings attempting to keep your cord untangled while using the Auto-Turn feature.
-    - **Min Rotations(deg)**: The amount of rotation before Auto-Turn starts to try and un-tangle your cord.
-    - **Max Wall Angle(deg)**: When the angle of your headset to the wall is less than Max Wall Angle, it will turn you whichever way will start to untangle your cord. Otherwise it will turn you whichever way is closest. Set to '0' if you have a cordless setup 
-- **Redirected Walking**: Adds rotation as you walk to turn you away from the nearest wall you're moving towards. At 'Imperceptable' and 'Slight' angles should be subtle enough to feel as if you're walking in a straight line, effectively making your playspace feel bigger. 
-  - **On**: Toggles Feature on/off
-  - **Radius**: Radius in meters of how big a circle would be drawn to keep you walking in a straight line inside a game.
-- **View Ratchetting**: Steers you away from your nearest wall by rotating your world more than you turn in Real Life, based on head movements.
-  - **Slider**: Amplification percent 0 = no amplification, .10 means 10% (direct input up to 1.0).
-- **Space Turn**: Allows rotating your playspace by rotating your controller. Binds must be set via SteamVR Input system.
-  - **Left/Right Hand**: Toggles functionality (must be active in addition to binding via input system to work.)
-  - **Comfort Mode**: Limits the rate at which your rotation updates, reducing smoothness so that perceived rotation starts to feel more like mini-snap-turns. Higher values reduce smoothness more.
-  - **Force Bounds**: Forces the display of the chaperone bounds during Space Turn.
-- **Snap Turn Angle**: Allows snap (instant) turning by the specified angle. Can type in values or use the preset buttons for angles that neatly divide 360 degrees. Must bind actions via SteamVR Input interface.
-- **Smooth Turn Rate**: Allows smooth turning by a percentage of a degree per frame. (i.e. 100% at 90fps is 90 degress/sec or 15 RPM)
-
-
-## - Space Fix Page
-
-<img src="docs/screenshots/FloorFixPage.png" width="600" alt="Space Fix Page">
-
-- **Fix Floor** Allows you to fix the height of your floor. Just place one controller on your floor and press the button.
-- **Recenter Playspace** Besides fixing the floor height, also recenters the place space around the controller on the floor.
-- **Apply Space Settings Offsets as Center** Takes current values from Offsets page and re-caliberates center/rotation. **Caution** The reset function will then refer to this location as the new zero location, overriding the old zero location.
-- **Revert All Changes from This Session** Reverts the chaperone config back to the state it was in when launching vr. (This applies the Autosaved Profile from the Chaperone Tab).
-  
 ## - Audio Page
 
 <img src="docs/screenshots/AudioPage.png" width="600" alt="Audio Page">
@@ -525,9 +500,9 @@ Allows users to temporarily move and rotate the center of the playspace. This al
   - **Toggle Override**: Allows you to select a recording device instead of HMD's microphone.
 - **Proximity Sensor Mutes/Unmutes Microphone**: Uses the HMD's proximity Sensor to mute the mic when it is removed from your head, PTT works with this feature, But you will be un-able to manually mute/un-mute your mic via icon.
 - **Push-to-Talk**: Enable/disable push-to-talk. When push-to-talk is activated the microphone gets muted unless the Push To Talk action is activated.
-- **Show Notification**: Shows a notification icon in the headset when the Push To Talk action is activated.
 - **Push-to-Mute**: Inverse push-to-talk. The Microphone is unmuted by default and muted when the keybind is pressed.
   - **NOTE**: The Push-to-talk box must be enabled for this feature to work.
+- **Show Notification**: Shows a notification icon in the headset when the Push To Talk action is activated.
 - **Audio Profile**: **Disabled for 4.0.0 / OpenVR 1.8.19 due to bugs in API** ~~Allows you to apply/define/delete audio profiles that save playback devices, mute state, and volume.~~
 
 ## - Video Page
@@ -555,13 +530,73 @@ Allows users to temporarily move and rotate the center of the playspace. This al
   - **Toggle On/Off**: Turns on/off Color Adjustment Overlay.
 - **Color (Red/Green/Blue)**: Adjusts the overlay to adjust the color.
 
+## - Chaperone Page
+
+<img src="docs/screenshots/ChaperonePage.png" width="600" alt="Chaperone Page">
+
+- **Profile**: Allows to apply/define/delete chaperone profiles that save geometry info, style info or other chaperone settings.
+- **Boundaries**:
+  - **Height**: Allows to configure the height of the chaperone bounds.
+  - **Visibility**: Allows to configure the visibility of the chaperone bounds. 30% to 100% opacity.
+  - **Fade Distance**: Allows to configure the distance at which the chaperone bounds are shown. (When set to 0 chaperone bounds are completely invisible.)
+  - **Disable Chaperone**: Disables Chaperone by setting fade distance to 0.0.
+  - **Force Bounds**: Force chaperone bounds always on.
+  - **Play Space Maker**: Displays the outlines of the rectangle representing the playspace.
+  - **Center Marker**: Displays a marker that represents the center of the playspace.
+- **Rotate Orientation**: Rotates the orientation by a set amount.
+
+<img src="docs/screenshots/ChaperoneAdditionalPage.png" width="600" alt="Chaperone Additional Page">
+
+- **Chaperone Color**: Adjust the R, G, and B color channels of the chaperone.
+  - **Hex**:
+- **Misc:**
+  - **Floor Bounds Always On**: Forces floor bounds to always show.
+  - **Legacy Center Marker**: Old Center Marker, does not move with motion or indicate rotation.
+  - **Reset Turn Counter**: Re-zero's turn counter for center marker turn indicators, based on current HMD orientation.
+  - **Disable chaperone below height**:
+  - **Chaperone Styles**: Adjust the appearance of the Chaperone.
+
+<img src="docs/screenshots/ChaperoneWarningPage.png" width="600" alt="Chaperone Proximity Warning Settings Page">
+
+- **Boundary Warnings**:
+  - **Switch to Beginner Mode**: Switches the chaperone bound's style to beginner mode when the user's distance to the chaperone falls below the configured activation distance.
+  - **Trigger Haptic Feedback**: The left and right controller start vibrating when the user's distance to the chaperone falls below the configured activation distance. (HMD or controllers can trigger)
+  - **Audio Warning**: Plays an alarm sound when the user's distance to the chaperone falls below the configured activation distance.
+    - **Loop Audio**: Whether the audio alarm should only be played once or in a loop.
+    - **Loop Audio**: Modify audio volume as a function of the user's distance to the chaperone.
+  - **Open dashboard**: Opens the dashboard when the user's distance to the chaperone falls below the configured activation distance. The idea is to pause the game (most single-player games auto-pause when the dashboard is shown) to give the user time for reorientation.
+  - **Activation Distance**:
+- **Reset**:
+- **Reload from Disk**: Reloads the chaperone bounds geometry from disk.
+- **Proximity Warning Settings**: Opens a page that allows to configure several warning methods for when the user comes too close to the chaperone bounds.
+
 ## - Utilities Page
 
 <img src="docs/screenshots/UtilitiesPage.png" width="600" alt="Utilities Page">
 
+<img src="docs/screenshots/FloorFixPage.png" width="600" alt="Space Fix Page">
+
+- **Space Fix:**
+  - **Fix Floor** Allows you to fix the height of your floor. Just place one controller on your floor and press the button.
+  - **Recenter Playspace** Besides fixing the floor height, also recenters the place space around the controller on the floor.
+  - **Apply Space Settings Offsets as Center** Takes current values from Offsets page and re-caliberates center/rotation. **Caution** The reset function will then refer to this location as the new zero location, overriding the old zero location.
+  - **Revert All Changes from This Session** Reverts the chaperone config back to the state it was in when launching vr. (This applies the Autosaved Profile from the Chaperone Tab).
+
 - **Keyboard Utilities:** Some applications (mostly 2D-monitor applications with tackled-on/modded-in VR support) do not support the VR keyboard but require an actual physical keyboard for text input. This utilities allow to send emulated key strokes from VR keyboard input to such application to overcome this limitation. Does not work in desktop mode. Adding vrcDebug=true to [utilitiesSettings] in the OpenVRAdvancedSettings.ini will display some buttons for VRChat debug overlay keybinds. The "Keyboard Input" button works as described [here](docs/specs/Keyboard_Manager-Parser_Spec.md).
+  - **Enter**:
+  - **Alt-Tab**:
+  - **Backspace**:
+  - **10x Backspace**:
+  - **Alt-Enter**:
+  - **Copy**:
+  - **Paste**:
+  - **Cut**:
+  - **Custom Key 1/2/3**:
+  - **Bindings**:
 
 - **Alarm Clock:** Just a simple alarm clock so you don't miss important appointments. VR can sure mess up perception of time. Does not work in desktop mode.
+  - **Current Time**:
+  - **+1 Hour/-1 Hour/+5 Min/-5 Min**:
 
 - **Media Control Keys:** Allows controlling a media player through the media keys. This is the same as having a keyboard with media keys and then pressing them. Should support most common media players.
 
@@ -580,19 +615,24 @@ Allows users to temporarily move and rotate the center of the playspace. This al
 - **Reprojected Frames**: Number of frames reprojected in the currently running application.
 - **Timed Out**: Number of times the currently running application timed out.
 - **Reprojection Ratio**: Ratio of presented frames to reprojected frames.
+- **Reset**:
 
 ## - Settings Page
 
 <img src="docs/screenshots/SettingsPage.png" width="600" alt="Settings Page">
 
+- **Application Volume**:
 - **Autostart:** Allows you to enable/disable auto start.
+- **Desktop Mode**:
 - **Universe-Centered Rotation:** Causes Rotation to be applied to Universe Center Rather than HMD (Disables offsets automatically compensating to pivot at the HMD).
 - **Enable Automatic Crash Recovery of Chaperone Config:** This applies the last good autosaved chaperone profile when starting up after not shutting down properly.
 - **Disable Notification of Newer Version Availability**: This turns off the on start-up check for a new version. (You can refresh this to do a manual check.)
+- **Exclusive Input Toggle**: This feature Enables Exclusive Input Mode, while in this mode you will only send OVRAS keybinds or App keybinds (OVRAS system keybinds will always work)
+- **Hide Socials**:
 - **Force Use SteamVR Chaperone**: This feature is currently beta, when using third party headsets this will allow you to use SteamVR's chaperone, as if it was a native headset.
 - **Auto Apply Chaperone Profile**: This feature automatically applies a chaperone profile on launch, this pairs well with the "Force Use SteamVR Chaperone" option.
+  - **Select**:
 - **Force Use SteamVR (Disable Oculus API)**: This feature is currently experimental, it should disable Oculus API preventing games with both SteamVR and Oculus API to only run as SteamVR
-- **Exclusive Input Toggle**: This feature Enables Exclusive Input Mode, while in this mode you will only send OVRAS keybinds or App keybinds (OVRAS system keybinds will always work)
 - **Disable App Vsync:** Allows setting a custom base update rate for Advanced Settings. (Might be useful on HMDs with very high or very low refresh rates).
 - **Shutdown OVRAS** Shuts-Down Advanced Settings without closing out of VR.
 
