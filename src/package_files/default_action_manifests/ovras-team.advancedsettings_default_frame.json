@@ -72,7 +72,7 @@
             {
                "inputs" : {
                   "click" : {
-                     "output" : "/actions/motion/in/lefthandspaceturn"
+                     "output" : "/actions/motion/in/optionaloverridelefthandspaceturn"
                   }
                },
                "mode" : "button",
@@ -81,7 +81,7 @@
             },
             {
                "inputs" : {
-                  "click" : {
+                  "double" : {
                      "output" : "/actions/motion/in/optionaloverridelefthandspacedrag"
                   }
                },
@@ -92,17 +92,7 @@
             {
                "inputs" : {
                   "click" : {
-                     "output" : "/actions/motion/in/swapspacedragtolefthandoverride"
-                  }
-               },
-               "mode" : "button",
-               "parameters" : {},
-               "path" : "/user/hand/left/input/dpad_up"
-            },
-            {
-               "inputs" : {
-                  "click" : {
-                     "output" : "/actions/motion/in/righthandspaceturn"
+                     "output" : "/actions/motion/in/optionaloverriderighthandspaceturn"
                   }
                },
                "mode" : "button",
@@ -111,18 +101,8 @@
             },
             {
                "inputs" : {
-                  "click" : {
+                  "double" : {
                      "output" : "/actions/motion/in/optionaloverriderighthandspacedrag"
-                  }
-               },
-               "mode" : "button",
-               "parameters" : {},
-               "path" : "/user/hand/right/input/y"
-            },
-            {
-               "inputs" : {
-                  "click" : {
-                     "output" : "/actions/motion/in/swapspacedragtorighthandoverride"
                   }
                },
                "mode" : "button",

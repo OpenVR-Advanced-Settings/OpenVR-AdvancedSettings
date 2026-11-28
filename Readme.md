@@ -13,12 +13,10 @@ Adds an overlay to the OpenVR dashboard that allows access to advanced settings 
 * [Usage](#usage)
   * [Windows](#windows)
      * [Steam](#steam)
-     * [Installer](#installer)
      * [Standalone](#standalone)
   * [Linux](#linux)
      * [Steam for Linux](#SteamLinux)
-     * [AppImage](#appimage)
-     * [Arch/Manjaro](#archmanjaro)
+     * [Standalone](#standalone-linux)
      * [Building from Source](#building-from-source)
   * [Guides](#guides)
   * [Bindings](#bindings)
@@ -95,12 +93,6 @@ Get it on Steam at [OVR Advanced Settings](https://store.steampowered.com/app/10
 
 **Note:** Please Un-install Other Versions Before Installing Via Steam.
 
-### Installer
-
-Download the newest installer from the [release section](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/releases) and run it.
-
-If you have an older standalone version installed, the installer will automatically uninstall the old version and install the new version.
-
 ### Standalone
 
 Download the newest standalone archive from the [release section](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/releases) and unpack the archive.
@@ -117,18 +109,19 @@ Get it on Steam at [OVR Advanced Settings](https://store.steampowered.com/app/10
 
 **Note:** Please Un-install Other Versions Before Installing Via Steam.
 
-### AppImage
+### Standalone Linux
 
-The AppImage can be found in the [release section](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/releases) and should run on most common Linux distributions.
+Download the newest standalone archive from the [release section](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/releases) and unpack the archive.
 
-Simply double click the AppImage once downloaded to run it. Depending on your distribution you may need to make it executable with `chmod +x OpenVR_Advanced_Settings*`.
+In the standalone version of linux some Libraries may be required and not included in files.
 
-If the AppImage doesn't work for whatever reason, please create an issue [here](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/issues/new/choose) describing the problem and try compiling from source.
+ - Pipewire (or potentially pulse if compiled with that option)
+ - X11
+ - C/C++ runtime libraries
+ - Vulkan and OpenGL libraries (graphics drivers should provide)
+ - SteamVR
 
-### Arch/Manjaro
-
-OpenVR Advanced Settings is on the [Arch User Repository](https://wiki.archlinux.org/index.php/Arch_User_Repository) as `ovras`.
-Manjaro users can [enable](https://wiki.manjaro.org/index.php/Arch_User_Repository) the AUR and install this package using `pamac build ovras`.
+Simply Run `AdvancedSettings`, and it should handle the initial install
 
 ### Building from Source
 
@@ -180,12 +173,14 @@ Override actions will take priority over non-override actions during simultaneou
 | Right Hand Space Turn | Binary/Button | Rotates PlaySpace based on right controller rotation while held. |
 | Left Hand Space Drag | Binary/Button | Moves PlaySpace based on left controller position while held. |
 | Right Hand Space Drag | Binary/Button | Moves PlaySpace based on right controller position while held. |
-| (Optional Override) Left Hand Space Turn | Binary/Button | Override version: will activate instead of non-override during simultaneous activation. |
-| (Optional Override) Right Hand Space Turn | Binary/Button | Override version: will activate instead of non-override during simultaneous activation. |
-| (Optional Override) Left Hand Space Drag | Binary/Button | Override version: will activate instead of non-override during simultaneous activation. |
-| (Optional Override) Right Hand Space Drag | Binary/Button | Override version: will activate instead of non-override during simultaneous activation. |
-| Swap Active Space Drag to Left Hand (Override) | Binary/Button |  Activates space drag on left controller only if right controller is currently active in space drag. (Useful for climbing motions) |
-| Swap Active Space Drag to Right Hand (Override) | Binary/Button | Activates space drag on right controller only if left controller is currently active in space drag. (Useful for climbing motions) |
+| Right Hand Space Orient | Binary/Button | Orients PlaySpace based on right controller orientation while held. |
+| Left Hand Space Orient | Binary/Button | Orients PlaySpace based on left controller orientation while held. |
+| Left Hand Space Turn (Legacy) | Binary/Button |Deprecated, functions identically as non legacy versions. |
+| Right Hand Space Turn (Legacy) | Binary/Button |Deprecated, functions identically as non legacy versions. |
+| Left Hand Space Drag (Legacy) | Binary/Button |Deprecated, functions identically as non legacy versions. |
+| Right Hand Space Drag (Legacy) | Binary/Button |Deprecated, functions identically as non legacy versions. |
+| Swap Active Space Drag to Left Hand (Override) | Binary/Button | Deprecated |
+| Swap Active Space Drag to Right Hand (Override) | Binary/Button | Deprecated |
 | Gravity Toggle | Binary/Button |  Toggles Gravity state when pressed. |
 | Gravity Reverse | Binary/Button |  Temporarily Reverses Gravity while held. |
 | Reset Offsets | Binary/Button |  Resets your offset and rotation to 0. |
@@ -243,8 +238,7 @@ These Actions are Hidden, They are bound by default. They allow the application 
 
 - Menu Button (both hands)
   - **Single Click**: Space Turn (respective hand)
-  - **Double Click**: Space Drag (override) (respective hand)
-  - **Single Click**: Swap Active Space Drag (override) (respective hand)
+  - **Double Click**: Space Drag (respective hand)
 - TrackPad (right hand)
   - **D-pad Down click**: Push-to-Talk
 - Haptics bound
@@ -253,9 +247,19 @@ These Actions are Hidden, They are bound by default. They allow the application 
 
 - B Button (both hands)
   - **Single Click**: Space Turn (respective hand)
-  - **Double Click**: Space Drag (override) (respective hand)
-  - **Single Click**: Swap Active Space Drag (override) (respective hand)
+  - **Double Click**: Space Drag (respective hand)
 - Trigger (left hand)
+  - **Click**: Push-to-Talk
+- Haptics bound
+
+### Steam Frame Controllers
+
+- D-pad Up (left hand) and Y Button (right hand)
+  - **Single Click**: Space Turn (respective hand)
+  - **Double Click**: Space Drag (respective hand)
+- D-pad Down (left hand) while touching X and A (right hand)
+  - **Chord**: Reset Offsets
+- Bumper (left hand)
   - **Click**: Push-to-Talk
 - Haptics bound
 
@@ -263,24 +267,36 @@ These Actions are Hidden, They are bound by default. They allow the application 
 
 - Menu Button (both hands)
   - **Single Click**: Space Turn (respective hand)
-  - **Double Click**: Space Drag (override) (respective hand)
-  - **Single Click**: Swap Active Space Drag (override) (respective hand)
+  - **Double Click**: Space Drag (respective hand)
 - TrackPad (right hand)
   - **D-pad Down click**: Push-to-Talk
 - Haptics bound
 
-### Touch
-- B/Y Button (respective hands)
+### HP Reverb G2 Controllers
+
+- Y Button (left hand) and B Button (right hand)
   - **Single Click**: Space Turn (respective hand)
-  - **Double Click**: Space Drag (override) (respective hand)
-  - **Single Click**: Swap Active Space Drag (override) (respective hand)
+  - **Double Click**: Space Drag (respective hand)
 - Trigger (left hand)
   - **Click**: Push-to-Talk
 - Haptics bound
 
+### Quest Controllers (Touch)
+
+- Y Button (left hand) and B Button (right hand)
+  - **Single Click**: Space Turn (respective hand)
+  - **Double Click**: Space Drag (respective hand)
+- Trigger (left hand)
+  - **Click**: Push-to-Talk
+- Haptics bound
+
+### Headset
+
+- Proximity sensor bound to the Proximity Sensor action, used by the Audio page's proximity mute option. This applies to any headset.
+
 ### Other Controllers
 
-No current default bindings you will have to make your own.
+There are no default bindings for other controllers, so you will need to make your own.
 
 
 ## Command Line Arguments

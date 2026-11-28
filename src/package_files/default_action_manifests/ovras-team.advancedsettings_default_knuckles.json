@@ -44,7 +44,7 @@
             {
                "inputs" : {
                   "click" : {
-                     "output" : "/actions/motion/in/lefthandspaceturn"
+                     "output" : "/actions/motion/in/optionaloverridelefthandspaceturn"
                   }
                },
                "mode" : "button",
@@ -62,16 +62,7 @@
             {
                "inputs" : {
                   "click" : {
-                     "output" : "/actions/motion/in/swapspacedragtolefthandoverride"
-                  }
-               },
-               "mode" : "button",
-               "path" : "/user/hand/left/input/b"
-            },
-            {
-               "inputs" : {
-                  "click" : {
-                     "output" : "/actions/motion/in/righthandspaceturn"
+                     "output" : "/actions/motion/in/optionaloverriderighthandspaceturn"
                   }
                },
                "mode" : "button",
@@ -81,15 +72,6 @@
                "inputs" : {
                   "double" : {
                      "output" : "/actions/motion/in/optionaloverriderighthandspacedrag"
-                  }
-               },
-               "mode" : "button",
-               "path" : "/user/hand/right/input/b"
-            },
-            {
-               "inputs" : {
-                  "click" : {
-                     "output" : "/actions/motion/in/swapspacedragtorighthandoverride"
                   }
                },
                "mode" : "button",
