@@ -44,7 +44,8 @@ namespace advsettings
 void MoveCenterTabController::initStage1()
 {
     // Must run before anything commits or edits the working copy
-    captureInitialPose();
+    // Mainly for logging don't need this anymore?
+    //captureInitialPose();
     reloadOffsetProfiles();
     m_lastDragUpdateTimePoint = std::chrono::steady_clock::now();
     m_lastGravityUpdateTimePoint = std::chrono::steady_clock::now();
