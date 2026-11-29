@@ -112,7 +112,7 @@ SettingsGroupBox {
 
     Connections {
         target: SteamVRTabController
-        function onPerformanceGraphChanged() {
+        function onPerAppBindEnabledChanged() {
             steamvrBindingToggle.checked = SteamVRTabController.perAppBindEnabled
         }
 
