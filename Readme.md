@@ -492,13 +492,13 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 <img src="docs/screenshots/AudioPage.png" width="800" alt="Audio Page">
 
-- **Playback Device**: Allows to select the playback device.
-  - **Toggle Override**: Allows you to select a playback device instead of HMD's audio.
-- **Mirror Device**: Allows to select the mirror device, set its volume and to mute/unmute it.
-- **Microphone**: Allows to select the microphone device, set its volume and to mute/unmute it.
-  - **Toggle Override**: Allows you to select a recording device instead of HMD's microphone.
-- **Proximity Sensor Mutes/Unmutes Microphone**: Uses the HMD's proximity Sensor to mute the mic when it is removed from your head, PTT works with this feature, But you will be un-able to manually mute/un-mute your mic via icon.
-- **Push-to-Talk**: When push-to-talk is activated the microphone gets muted unless the Push To Talk action is activated.
+ - **Output** Controls Audio Output
+   - **Playback Device**: Allows to select the default playback device.
+   - **Mirror Device**: Allows to select the mirror device, set its volume and to mute/unmute it.
+ - **Voice** Controls Audio Input
+   - **Microphone**: Allows to select the microphone device, set its volume and to mute/unmute it.
+   - **Proximity Sensor Mutes/Unmutes Microphone**: Uses the HMD's proximity Sensor to mute the mic when it is removed from your head, PTT works with this feature, But you will be un-able to manually mute/un-mute your mic via icon.
+ - **Push-to-Talk**: When push-to-talk is activated the microphone gets muted unless the Push To Talk action is activated.
   - **On/Off**: Enable/disable push-to-talk.
   - **Push-to-Mute**: Inverse push-to-talk. The Microphone is unmuted by default and muted when the keybind is pressed.
     - **NOTE**: Push-to-Talk must be turned on for this feature to work.
@@ -515,7 +515,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 - **Color Adjustment**: Allows Adjusting of the Color of your display.
   - **<Color>**: Adjusts the Gain to adjust color. (This works for Valve Index, Vive, and Vive Pro) If your headset does not support gain adjustment please see **Use Overlay For Color**.
 - **SuperSampling**: Adjusts application super sampling values (requires refresh of dashboard, and/or restart of SteamVR/OpenVR).
-  - **Toggle Override**: allows user configureable amount different than recommended value.
+  - **Override**: allows user configureable amount different than recommended value.
 - **Video Profiles**: allows Users to save their settings and apply quickly via a drop down menu.
 - **Misc**:
   - **Motion Smoothing**: Enables/Disables Motion Smoothing.
@@ -526,7 +526,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 - **Brightness**: Same as regular.
 - **Opacity**: Adjusts opacity of color overlay.
-  - **Toggle On/Off**: Turns on/off Color Adjustment Overlay.
+  - **On/Off**: Turns on/off Color Adjustment Overlay.
 - **Color (Red/Green/Blue)**: Adjusts the overlay to adjust the color.
 
 ## - Chaperone Page
