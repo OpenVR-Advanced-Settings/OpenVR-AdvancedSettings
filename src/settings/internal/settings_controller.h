@@ -127,6 +127,8 @@ public:
         }
 
         m_changedSettings.clear();
+
+        getQSettings().sync();
     }
 
     void saveAllSettings()
@@ -147,6 +149,8 @@ public:
         {
             setting.saveValue();
         }
+
+        getQSettings().sync();
     }
 
     template <typename ReturnType, typename Setting>

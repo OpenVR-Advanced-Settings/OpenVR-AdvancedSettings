@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 4.1)
 #app version will be auto-deployed to app
 if(NOT DEFINED OVRAS_VERSION)
-    set(OVRAS_VERSION 6.2.1)
+    set(OVRAS_VERSION 6.2.2)
 endif()
 
 project(AdvancedSettings VERSION ${OVRAS_VERSION} LANGUAGES CXX)
