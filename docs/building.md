@@ -14,6 +14,7 @@ OpenVR Advanced Settings (OVRAS) is a C++20 / Qt 6 application built with CMake.
 * [Build options](#build-options)
 * [Build output](#build-output)
 * [Translations](#translations)
+* [Code formatting](#code-formatting)
 * [Troubleshooting](#troubleshooting)
 
 ## Requirements
@@ -27,6 +28,7 @@ OpenVR Advanced Settings (OVRAS) is a C++20 / Qt 6 application built with CMake.
 | C++ compiler | **C++20** | MSVC on Windows; Clang or GCC on Linux. |
 | Qt | **6.8** | Enforced by `qt_standard_project_setup(REQUIRES 6.8)`. |
 | Vulkan | headers + loader | Found with `find_package(Vulkan REQUIRED)`. |
+| clang-format | **20** (23 recommended) | Contributors only, not needed to build. See [Code formatting](#code-formatting). |
 
 Qt modules you need:
 
@@ -98,6 +100,7 @@ These are what the project is currently built with. Specific attention should be
 | Vulkan | Vulkan SDK 1.4.321.1 | distro `libvulkan-dev` | distro `libvulkan-dev:arm64` |
 | Audio backend | Windows Core Audio | PipeWire 1.0.5 | PipeWire 1.0.5 |
 | Preset | `x64-Release` | `linux-clang-Release` | `linux-arm64-clang-Release` |
+| clang-format | 23.1.4 (LLVM installer) | — | — |
 
 ## Building on Windows
 
@@ -236,6 +239,65 @@ cmake --build --preset <preset> --target update_translations
 The compiled `.qm` files are generated during the normal build and embedded
 under `:/i18n`.
 
+## Code formatting
+
+All `*.cpp` and `*.h` files under `src/` are formatted with `clang-format`,
+using the `.clang-format` file in the repository root. The config needs
+clang-format **23**
+
+Installing it:
+
+- **Windows:** the [LLVM installer](https://github.com/llvm/llvm-project/releases)
+  puts `clang-format.exe` in `C:\Program Files\LLVM\bin`.
+- **Linux:** distribution packages are often too old.
+  Use `pipx install clang-format`, or the packages from
+  [apt.llvm.org](https://apt.llvm.org/).
+
+Check your version with `clang-format --version`.
+
+Format all sources in place:
+
+```bash
+git ls-files 'src/*.cpp' 'src/*.h' | xargs clang-format -i
+```
+
+Check formatting without changing files (exits non-zero if anything is off):
+
+```bash
+git ls-files 'src/*.cpp' 'src/*.h' | xargs clang-format --dry-run --Werror
+```
+
+Format only the lines you changed:
+
+```bash
+git clang-format --extensions cpp,h           # staged changes
+git clang-format --extensions cpp,h master    # everything changed since master
+```
+
+`--extensions cpp,h` matters. Without it, `git clang-format` also tries to
+format changed `.json` files such as the action manifests, and fails because
+`.clang-format` only defines C++ rules.
+
+`git clang-format` is a Python script that ships with LLVM, so it needs
+Python 3 available as **`python3`**. The other two commands only need
+`clang-format`.
+
+**Windows:** the python.org installer only provides `python.exe`, not
+`python3.exe`. The script starts with `#!/usr/bin/env python3`, and Git runs it
+through its bundled shell even from cmd or PowerShell, so it fails with
+`/usr/bin/env: 'python3': No such file or directory`. To fix it, add a small
+wrapper to `~/bin`, which Git Bash puts on its `PATH`:
+
+```bash
+mkdir -p ~/bin
+printf '#!/bin/sh\nexec python "$@"\n' > ~/bin/python3
+chmod +x ~/bin/python3
+```
+
+You can also skip the wrapper and run the script with your Python directly:
+`python "/c/Program Files/LLVM/bin/git-clang-format" --extensions cpp,h master`.
+
+
 ## Troubleshooting
 
 - **`Could not find a package configuration file provided by "Qt6"`**: set
@@ -243,6 +305,10 @@ under `:/i18n`.
 - **Windows: missing standard headers, or `cl.exe` not found**: the MSVC
   environment isn't loaded. Run `vcvars64.bat` or use a Developer shell. If
   `vcvars` prints *"'vswhere.exe' is not recognized"*, you can ignore it.
+- **`/usr/bin/env: 'python3': No such file or directory` from `git clang-format`**:
+  add the `python3` wrapper described in [Code formatting](#code-formatting).
+- **`Configuration file(s) do(es) not support Json` from `git clang-format`**:
+  pass `--extensions cpp,h`.
 - **`CMake 4.1 or higher is required`**: your CMake is too old. On Linux,
   `pipx install cmake`. On Windows, update Visual Studio or install CMake
   separately.
@@ -252,5 +318,8 @@ under `:/i18n`.
 - **arm64: pkg-config finds x64 libraries, or linking fails on `/usr/lib/x86_64-linux-gnu`**:
   make sure the `:arm64` development packages are installed and that you're
   using one of the `linux-arm64-*` presets, which set `PKG_CONFIG_LIBDIR`.
+- **clang-format: `unknown key` or `invalid argument` for `.clang-format`**:
+  your clang-format is older than 20. Upgrade it as described in
+  [Code formatting](#code-formatting).
 - **arm64: `QT_HOST_PATH` errors**: both `QT_HOST_PATH` (x64 Qt) and
   `QT_ARM64_DIR` (arm64 Qt) have to be exported before you configure.

@@ -35,17 +35,31 @@ If you haven't already, read the [build instructions](building.md). Your patch m
 <a name="formatting"></a>
 ### Formatting
 
-This project uses `clang-format` (part of the [LLVM collection](https://releases.llvm.org/download.html)) on all `*.cpp`and `*.h` files in the `src` directory, using the supplied `.clang-format` file in the root of the repository. Correct formatting is checked by the CI servers.
+This project uses `clang-format` (part of [LLVM](https://github.com/llvm/llvm-project/releases)) on all `*.cpp` and `*.h` files in the `src` directory, using the `.clang-format` file in the root of the repository.
 
-The `.\build_scripts\win\format.cmd` (for Windows) and `./build_scripts/linux/format` (for Linux) scripts will automatically run `clang-format` on all required files.
+You need clang-format **20 or later**, and **23** is recommended. Different major versions can format the same code slightly differently, so using 23 keeps your diffs free of unrelated formatting changes. See [Code formatting](building.md#code-formatting) in the build instructions for how to install it.
 
-The Windows script requires that either your `clang-format.exe` is in `C:\Program Files\LLVM\bin\clang-format.exe` or the `LLVM_LOC` environment variable is set to the LLVM bin directory.
+Before opening a pull request, format the lines you changed:
 
-The Linux script requires that `clang-format` is in your `path`.
+```bash
+git clang-format --extensions cpp,h master
+```
 
-There are `clang-format` plugins for many IDEs, including  [Qt Creator](https://doc.qt.io/qtcreator/creator-beautifier.html) and [Visual Studio](https://marketplace.visualstudio.com/items?itemName=LLVMExtensions.ClangFormat).
+`git clang-format` needs Python 3 available as `python3`. On Windows, the python.org installer only provides `python`, so see [Code formatting](building.md#code-formatting) for a quick fix.
 
-To verify that your patch has been formatted correctly, run `.\build_scripts\win\verify_formatting.cmd` on Windows or `./build_scripts/linux/verify_formatting` on Linux. If there are formatting changes needed the script will output a diff showing which changes are needed, otherwise it will output `FORMATTED CORRECTLY.`. The verification script requires `python` in the `path` for Linux and Windows. On Windows the verification script will either use the `LLVM_LOC` environment variable or the default location.
+To check the whole tree without changing anything:
+
+```bash
+git ls-files 'src/*.cpp' 'src/*.h' | xargs clang-format --dry-run --Werror
+```
+
+Please keep formatting-only changes to code you didn't otherwise touch out of your pull request.
+
+Most IDEs can run `clang-format` for you:
+
+- **Visual Studio:** *Tools > Options > Text Editor > C/C++ > Code Style > Formatting*. Enable ClangFormat and point the custom path at your LLVM `clang-format.exe`. The copy bundled with Visual Studio may be a different version.
+- **VS Code:** set `C_Cpp.clang_format_path` (or use clangd, which reads `.clang-format` automatically).
+- **Qt Creator:** *Preferences > C++ > Code Style*, or the [Beautifier](https://doc.qt.io/qtcreator/creator-beautifier.html) plugin.
 
 <a name="style"></a>
 ### Style guide
