@@ -20,7 +20,6 @@ enum class OverlayError
 {
     NoError,
     UndefinedError,
-
 };
 
 OverlayError createOverlay( const std::string overlayKey,

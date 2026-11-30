@@ -355,9 +355,8 @@ void UtilitiesTabController::handleTrackerBatOvl()
                     vr::ETrackedDeviceProperty::
                         Prop_DeviceBatteryPercentage_Float );
                 int batteryState = std::clamp(
-                    static_cast<int>( battery
-                                      * static_cast<float>(
-                                          m_batteryImgs.size() ) ),
+                    static_cast<int>(
+                        battery * static_cast<float>( m_batteryImgs.size() ) ),
                     0,
                     static_cast<int>( m_batteryImgs.size() ) - 1 );
 

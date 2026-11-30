@@ -19,7 +19,6 @@ enum class ApplicationError
 {
     NoError,
     UndefinedError,
-
 };
 
 std::string getSceneAppID();

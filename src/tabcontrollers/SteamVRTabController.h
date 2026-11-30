@@ -173,8 +173,8 @@ public:
 
     Q_INVOKABLE void searchRXTX();
 
-    Q_INVOKABLE void launchBindingUI(
-        QString appID = application_strings::applicationKey );
+    Q_INVOKABLE void launchBindingUI( QString appID
+                                      = application_strings::applicationKey );
     Q_INVOKABLE QString getSceneAppID();
 
     Q_INVOKABLE unsigned getRXTXCount();

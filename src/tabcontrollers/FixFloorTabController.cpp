@@ -16,7 +16,8 @@ namespace
     // mode 2 is FloorAdjustExisting
     constexpr const char* k_openFloorAdjustMessage
         = "{\"type\":\"vrlink_room_setup\",\"mode\":2}";
-    // Undocumented HMD property, true when the HMD supports in-headset room setup
+    // Undocumented HMD property, true when the HMD supports in-headset room
+    // setup
     constexpr auto k_propRoomSetupRequestsBool
         = static_cast<vr::ETrackedDeviceProperty>( 11004 );
 } // namespace
@@ -353,7 +354,8 @@ void FixFloorTabController::adjustFloorHeight()
     }
     chaperoneInternal->SetUpRoomSetupTransform();
 
-    //This should Be the same as the "adjust floor" option on frame, without UI overhead and 0 offset.
+    //This should Be the same as the "adjust floor" option on frame, without UI
+    //overhead and 0 offset.
     sendFloorHeightMessage(
         "vrcompositor_systemlayer",
         "{\"type\":\"reset_playspace_floorheight\",\"value_source\":0}" );

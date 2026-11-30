@@ -30,7 +30,8 @@ constexpr double k_frictionHalt_mps = 0.0000001;
 constexpr double k_maxOpenvrWorkingSetOffest = 39900.0;
 constexpr double k_maxOpenvrCommitOffset = 990.0;
 constexpr double k_maxOvrasUniverseCenteredTurningOffset = 25000.0;
-//Based on Some RE this is the fallback universe for IMU only tracking universe, it should be constant
+//Based on Some RE this is the fallback universe for IMU only tracking universe,
+//it should be constant
 constexpr uint64_t k_vrlinkFallbackUniverse = 424242;
 
 class OverlayController;

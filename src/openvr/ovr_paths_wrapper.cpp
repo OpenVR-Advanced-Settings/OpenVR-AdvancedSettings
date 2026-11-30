@@ -48,22 +48,19 @@ namespace
         virtual vr::ETrackedPropertyError
             ReadPathBatch( vr::PropertyContainerHandle_t ulRootHandle,
                            PathRead_t* pBatch,
-                           uint32_t unBatchEntryCount )
-            = 0;
+                           uint32_t unBatchEntryCount ) = 0;
         virtual vr::ETrackedPropertyError
             WritePathBatch( vr::PropertyContainerHandle_t ulRootHandle,
                             PathWrite_t* pBatch,
-                            uint32_t unBatchEntryCount )
-            = 0;
-        virtual vr::ETrackedPropertyError
-            StringToHandle( PathHandle_t* pHandle, const char* pchPath )
+                            uint32_t unBatchEntryCount ) = 0;
+        virtual vr::ETrackedPropertyError StringToHandle( PathHandle_t* pHandle,
+                                                          const char* pchPath )
             = 0;
         virtual vr::ETrackedPropertyError
             HandleToString( PathHandle_t pHandle,
                             char* pchBuffer,
                             uint32_t unBufferSize,
-                            uint32_t* punBufferSizeUsed )
-            = 0;
+                            uint32_t* punBufferSizeUsed ) = 0;
     };
 
     constexpr auto k_pathsInterfaceVersion = "IVRPaths_002";
@@ -80,8 +77,9 @@ namespace
 
     const char* errorName( vr::ETrackedPropertyError error )
     {
-        return vr::VRSystem() ? vr::VRSystem()->GetPropErrorNameFromEnum( error )
-                              : "unknown";
+        return vr::VRSystem()
+                   ? vr::VRSystem()->GetPropErrorNameFromEnum( error )
+                   : "unknown";
     }
 
     // Loads the interface and resolves the path handles once
@@ -137,8 +135,8 @@ namespace
         {
             qInfo() << "Reading" << path << "failed: batch"
                     << errorName( batchError ) << "entry"
-                    << errorName( read.eError ) << "tag" << read.unTag
-                    << "size" << read.unRequiredBufferSize;
+                    << errorName( read.eError ) << "tag" << read.unTag << "size"
+                    << read.unRequiredBufferSize;
             return PathsError::ReadFailed;
         }
         return PathsError::NoError;
@@ -177,7 +175,8 @@ PathsError readStandingTransform( vr::HmdMatrix34_t& transform )
     {
         return PathsError::Unavailable;
     }
-    return readTransform( g_standingHandle, k_standingTransformPath, transform );
+    return readTransform(
+        g_standingHandle, k_standingTransformPath, transform );
 }
 
 PathsError readSeatedTransform( vr::HmdMatrix34_t& transform )

@@ -37,13 +37,13 @@ int main( int argc, char* argv[] )
         application_strings::applicationVersionString );
 
     translations::initialize();
-    // The QML components are custom styled for Basic. Without this a QApplication
-    // on Windows falls back to the native style, which ignores that styling.
+    // The QML components are custom styled for Basic. Without this a
+    // QApplication on Windows falls back to the native style, which ignores
+    // that styling.
     QQuickStyle::setStyle( "Basic" );
 
     const auto commandLineArgs
         = argument::returnCommandLineParser( mainEventLoop );
-
 
     //Picks Graphics API, defaulting to vulkan/d3d11 for linux/win
     if ( commandLineArgs.graphicsApi )
@@ -92,7 +92,8 @@ int main( int argc, char* argv[] )
                                                 qmlEngine ) );
         //const auto url
         //    = QUrl( ":/qt/qml/AdvancedSettings/qml/common/mainwidget.qml" );
-        QQmlComponent component( &qmlEngine, ":/qt/qml/AdvancedSettings/qml/common/mainwidget.qml" );
+        QQmlComponent component(
+            &qmlEngine, ":/qt/qml/AdvancedSettings/qml/common/mainwidget.qml" );
         auto errors = component.errors();
         for ( auto& e : errors )
         {
@@ -134,9 +135,10 @@ int main( int argc, char* argv[] )
              || settings::getSetting(
                  settings::BoolSetting::APPLICATION_desktopModeToggle ) )
         {
-            //Qrhi seems to work automatically, it will default to system default,
-            //or if using the launch option it will move to correct rendering system
-            qDebug() << "Desktop MODE!"; 
+            //Qrhi seems to work automatically, it will default to system
+            //default, or if using the launch option it will move to correct
+            //rendering system
+            qDebug() << "Desktop MODE!";
             desktopWindow = std::make_unique<QQuickWindow>();
             qobject_cast<QQuickItem*>( quickObj )
                 ->setParentItem( desktopWindow->contentItem() );

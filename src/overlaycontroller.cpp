@@ -36,11 +36,11 @@
 #include <rhi/qrhi.h>
 #include <stdexcept>
 #if QT_CONFIG( vulkan )
-#include <QVulkanInstance>
-#include <QVulkanFunctions>
+#    include <QVulkanInstance>
+#    include <QVulkanFunctions>
 #endif
 #ifdef _WIN32
-#include <d3d11.h>
+#    include <d3d11.h>
 #endif
 
 // application namespace
@@ -52,8 +52,10 @@ namespace
     // OpenVR returns Vulkan extensions as a single space separated string.
     QByteArrayList splitVulkanExtensions( const QByteArray& buffer )
     {
-        QByteArrayList extensions = QByteArray( buffer.constData() ).split( ' ' );
-        extensions.removeIf( []( const QByteArray& ext ) { return ext.isEmpty(); } );
+        QByteArrayList extensions
+            = QByteArray( buffer.constData() ).split( ' ' );
+        extensions.removeIf( []( const QByteArray& ext )
+                             { return ext.isEmpty(); } );
         return extensions;
     }
 
@@ -462,7 +464,8 @@ void OverlayController::SetWidget( QQuickItem* quickItem,
             true );
 
         {
-            QImage thumbiconImg( ":/qt/qml/AdvancedSettings/img/icons/thumbicon.png");
+            QImage thumbiconImg(
+                ":/qt/qml/AdvancedSettings/img/icons/thumbicon.png" );
             ovr_overlay_wrapper::setOverlayFromQImage(
                 m_ulOverlayThumbnailHandle, thumbiconImg );
         }
@@ -505,7 +508,8 @@ void OverlayController::SetWidget( QQuickItem* quickItem,
             if ( physicalDevice != VK_NULL_HANDLE )
             {
                 m_window.setGraphicsDevice(
-                    QQuickGraphicsDevice::fromPhysicalDevice( physicalDevice ) );
+                    QQuickGraphicsDevice::fromPhysicalDevice(
+                        physicalDevice ) );
                 graphicsConfig.setDeviceExtensions(
                     getOpenVRVulkanDeviceExtensions( physicalDevice ) );
             }
@@ -552,10 +556,8 @@ void OverlayController::SetWidget( QQuickItem* quickItem,
         if ( !m_pFBTexture->create() )
             throw std::runtime_error( "RhiTexture not created" );
 
-        m_pDepthStencil.reset(
-            rhi->newRenderBuffer( QRhiRenderBuffer::DepthStencil,
-                                  quickItem->size().toSize(),
-                                  1 ) );
+        m_pDepthStencil.reset( rhi->newRenderBuffer(
+            QRhiRenderBuffer::DepthStencil, quickItem->size().toSize(), 1 ) );
         if ( !m_pDepthStencil->create() )
             throw std::runtime_error( "failed to create depth-stencil buffer" );
 
@@ -638,7 +640,7 @@ void OverlayController::SetWidget( QQuickItem* quickItem,
     auto indexList = ovr_system_wrapper::getAllConnectedDevices();
 
     //Logging for troubleshooting
-    for (auto device : indexList)
+    for ( auto device : indexList )
     {
         if ( vr::TrackedDeviceClass_HMD
              == ovr_system_wrapper::getDeviceClass( device ) )
@@ -647,22 +649,26 @@ void OverlayController::SetWidget( QQuickItem* quickItem,
                     << ovr_system_wrapper::getDeviceName( device );
             continue;
         }
-        auto info = ovr_system_wrapper::getInt32TrackedProperty(device, vr::Prop_ControllerRoleHint_Int32);
+        auto info = ovr_system_wrapper::getInt32TrackedProperty(
+            device, vr::Prop_ControllerRoleHint_Int32 );
         //auto error = info.first;
         auto ctrlRole = info.second;
         if ( vr::TrackedControllerRole_LeftHand == ctrlRole )
         {
-           qInfo() << "Controller (L) is: " << ovr_system_wrapper::getDeviceName(device);
+            qInfo() << "Controller (L) is: "
+                    << ovr_system_wrapper::getDeviceName( device );
             continue;
         }
         if ( vr::TrackedControllerRole_RightHand == ctrlRole )
         {
-            qInfo() << "Controller (R) is: " << ovr_system_wrapper::getDeviceName(device);
+            qInfo() << "Controller (R) is: "
+                    << ovr_system_wrapper::getDeviceName( device );
             continue;
         }
     }
     m_steamVRTabController.logCurrentBinding();
-    qInfo() << "Initilizaion is complete--------------------------------------------------";
+    qInfo() << "Initilizaion is "
+               "complete--------------------------------------------------";
 }
 
 void OverlayController::OnRenderRequest()
@@ -763,8 +769,8 @@ void OverlayController::TransitionVulkanTextureForOpenVR( QRhiTexture& tex )
     if ( currentLayout == VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL )
         return;
 
-    const auto* rhiHandles = static_cast<const QRhiVulkanNativeHandles*>(
-        rhi()->nativeHandles() );
+    const auto* rhiHandles
+        = static_cast<const QRhiVulkanNativeHandles*>( rhi()->nativeHandles() );
     QRhiCommandBuffer* cb = m_renderControl.commandBuffer();
 
     cb->beginExternal();
@@ -844,11 +850,11 @@ bool OverlayController::pollNextEvent( vr::VROverlayHandle_t ulOverlayHandle,
 QPointF OverlayController::getMousePositionForEvent( vr::VREvent_Mouse_t mouse )
 {
     float y = m_window.height() - mouse.y;
-//10/15/26 I think that this isn't required my testing shows inverting of mouse when not necessary
-//#ifdef __linux__
-//    float h = static_cast<float>( m_window.height() );
-//    y = h - y;
-//#endif
+    //10/15/26 I think that this isn't required my testing shows inverting of
+    //mouse when not necessary #ifdef __linux__
+    //    float h = static_cast<float>( m_window.height() );
+    //    y = h - y;
+    //#endif
     return { mouse.x, y };
 }
 
@@ -912,7 +918,6 @@ void OverlayController::processMotionBindings()
     m_moveCenterTabController.xAxisLockToggle( m_actions.xAxisLockToggle() );
     m_moveCenterTabController.yAxisLockToggle( m_actions.yAxisLockToggle() );
     m_moveCenterTabController.zAxisLockToggle( m_actions.zAxisLockToggle() );
-
 
     //Old Space Drag and turn are now Deprecated
     //They use same code path as the override action (now default)
@@ -1455,8 +1460,9 @@ void OverlayController::mainEventLoop()
             m_dashboardVisible = false;
             m_moveCenterTabController.returnFromOrigin();
             settings::saveChangedSettings();
-            if(0UL != m_lastTextUID){
-                submitLastTextField(m_lastTextUID);
+            if ( 0UL != m_lastTextUID )
+            {
+                submitLastTextField( m_lastTextUID );
                 m_lastTextUID = 0;
             }
         }
@@ -1465,8 +1471,9 @@ void OverlayController::mainEventLoop()
         case vr::VREvent_HideKeyboard:
         {
             m_keyboardUID = 0;
-            if(0UL != m_lastTextUID){
-                submitLastTextField(m_lastTextUID);
+            if ( 0UL != m_lastTextUID )
+            {
+                submitLastTextField( m_lastTextUID );
                 m_lastTextUID = 0;
             }
         }
@@ -1479,7 +1486,8 @@ void OverlayController::mainEventLoop()
             emit keyBoardInputSignal( QString( keyboardBuffer ),
                                       static_cast<unsigned long>(
                                           vrEvent.data.keyboard.uUserValue ) );
-            m_lastTextUID = static_cast<unsigned long>(vrEvent.data.keyboard.uUserValue);
+            m_lastTextUID = static_cast<unsigned long>(
+                vrEvent.data.keyboard.uUserValue );
         }
         // case vr::VREvent_KeyboardDone:
         // {
@@ -1487,7 +1495,8 @@ void OverlayController::mainEventLoop()
         //     vr::VROverlay()->GetKeyboardText( keyboardBuffer, 1024 );
         //     emit keyBoardInputSignal( QString( keyboardBuffer ),
         //                               static_cast<unsigned long>(
-        //                                   vrEvent.data.keyboard.uUserValue ) );
+        //                                   vrEvent.data.keyboard.uUserValue )
+        //                                   );
         // }
         break;
         //TODO I don't think this is strictly necessary
@@ -1619,7 +1628,7 @@ void OverlayController::RotateUniverseCenter(
             vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
                 &curPos );
         }
-        else if(universe == vr::TrackingUniverseSeated)
+        else if ( universe == vr::TrackingUniverseSeated )
         {
             vr::VRChaperoneSetup()->GetWorkingSeatedZeroPoseToRawTrackingPose(
                 &curPos );
@@ -1628,8 +1637,10 @@ void OverlayController::RotateUniverseCenter(
         {
             //TODO 8/3/26, will see if this causes issues
             //should exclusively happen with openxr
-            qInfo() << "rotating on undefined tracking universe probably openxr";
-            vr::VRChaperoneSetup()->GetLiveSeatedZeroPoseToRawTrackingPose(&curPos);
+            qInfo()
+                << "rotating on undefined tracking universe probably openxr";
+            vr::VRChaperoneSetup()->GetLiveSeatedZeroPoseToRawTrackingPose(
+                &curPos );
         }
 
         vr::HmdMatrix34_t rotMat;
@@ -1960,9 +1971,8 @@ void OverlayController::OnNetworkReply( QNetworkReply* reply )
                 = m_remoteVersionJsonObject.value( "minor" ).toInt();
             m_remoteVersionPatch
                 = m_remoteVersionJsonObject.value( "patch" ).toInt();
-            qInfo().noquote()
-                << QString( "Version Check: Local version %1" )
-                       .arg( getVersionString() );
+            qInfo().noquote() << QString( "Version Check: Local version %1" )
+                                     .arg( getVersionString() );
             m_updateMessage
                 = m_remoteVersionJsonObject.value( "updateMessage" ).toString();
             m_optionalMessage

@@ -3,8 +3,8 @@
 #include <openvr.h>
 
 /* Wrapper for OpenVR's undocumented IVRPaths_002 interface
-* RE'd and subject to change without notice.
-*/
+ * RE'd and subject to change without notice.
+ */
 namespace ovr_paths_wrapper
 {
 enum class PathsError

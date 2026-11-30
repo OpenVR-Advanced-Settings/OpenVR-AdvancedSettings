@@ -303,19 +303,20 @@ void updateAllPulseData()
     constexpr auto noCustomUserdata = nullptr;
 
     unrefOperation( pa_context_get_server_info( pulseAudioPointers.context,
-                                getDefaultDevicesCallback,
-                                noCustomUserdata ) );
+                                                getDefaultDevicesCallback,
+                                                noCustomUserdata ) );
     customPulseLoop();
 
     pulseAudioData.sinkOutputDevices.clear();
     unrefOperation( pa_context_get_sink_info_list( pulseAudioPointers.context,
-                                   setOutputDevicesCallback,
-                                   noCustomUserdata ) );
+                                                   setOutputDevicesCallback,
+                                                   noCustomUserdata ) );
     customPulseLoop();
 
     pulseAudioData.sourceInputDevices.clear();
-    unrefOperation( pa_context_get_source_info_list(
-        pulseAudioPointers.context, setInputDevicesCallback, noCustomUserdata ) );
+    unrefOperation( pa_context_get_source_info_list( pulseAudioPointers.context,
+                                                     setInputDevicesCallback,
+                                                     noCustomUserdata ) );
     customPulseLoop();
 
     qDebug() << "updateAllPulseData done.";

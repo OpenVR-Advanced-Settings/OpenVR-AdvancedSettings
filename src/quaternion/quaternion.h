@@ -35,10 +35,8 @@ inline vr::HmdQuaternion_t fromHmdMatrix34( vr::HmdMatrix34_t matrix )
 }
 
 // Axis must be a unit vector, angle is in radians
-inline vr::HmdQuaternion_t fromAxisAngle( double axisX,
-                                          double axisY,
-                                          double axisZ,
-                                          double angle )
+inline vr::HmdQuaternion_t
+    fromAxisAngle( double axisX, double axisY, double axisZ, double angle )
 {
     double s = std::sin( angle / 2.0 );
     return { std::cos( angle / 2.0 ), axisX * s, axisY * s, axisZ * s };
@@ -61,8 +59,8 @@ inline vr::HmdQuaternion_t
 inline vr::HmdMatrix33_t toHmdMatrix33( const vr::HmdQuaternion_t& quat )
 {
     // Normalize so a slightly drifted quaternion still yields a pure rotation
-    double norm = std::sqrt( quat.w * quat.w + quat.x * quat.x
-                             + quat.y * quat.y + quat.z * quat.z );
+    double norm = std::sqrt( quat.w * quat.w + quat.x * quat.x + quat.y * quat.y
+                             + quat.z * quat.z );
     if ( norm == 0.0 )
     {
         return { { { 1, 0, 0 }, { 0, 1, 0 }, { 0, 0, 1 } } };
@@ -119,9 +117,9 @@ inline vr::HmdMatrix34_t invertRigid( const vr::HmdMatrix34_t& matrix )
     }
     for ( unsigned i = 0; i < 3; i++ )
     {
-        inverse.m[i][3] = -( inverse.m[i][0] * m[0][3]
-                             + inverse.m[i][1] * m[1][3]
-                             + inverse.m[i][2] * m[2][3] );
+        inverse.m[i][3]
+            = -( inverse.m[i][0] * m[0][3] + inverse.m[i][1] * m[1][3]
+                 + inverse.m[i][2] * m[2][3] );
     }
     return inverse;
 }
@@ -130,12 +128,12 @@ inline vr::HmdMatrix34_t invertRigid( const vr::HmdMatrix34_t& matrix )
 // axis so pitch and roll can't leak into it.
 inline vr::HmdMatrix34_t yawOnly( const vr::HmdMatrix34_t& pose )
 {
-    vr::HmdMatrix34_t result = toHmdMatrix34( fromAxisAngle(
-        0.0,
-        1.0,
-        0.0,
-        std::atan2( static_cast<double>( pose.m[0][2] ),
-                    static_cast<double>( pose.m[2][2] ) ) ) );
+    vr::HmdMatrix34_t result = toHmdMatrix34(
+        fromAxisAngle( 0.0,
+                       1.0,
+                       0.0,
+                       std::atan2( static_cast<double>( pose.m[0][2] ),
+                                   static_cast<double>( pose.m[2][2] ) ) ) );
     result.m[0][3] = pose.m[0][3];
     result.m[1][3] = pose.m[1][3];
     result.m[2][3] = pose.m[2][3];

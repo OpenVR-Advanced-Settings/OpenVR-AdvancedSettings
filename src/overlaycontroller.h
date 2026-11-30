@@ -90,8 +90,8 @@ class OverlayController : public QObject
                     setDesktopModeToggle NOTIFY desktopModeToggleChanged )
     Q_PROPERTY( bool hideSocials READ hideSocials WRITE setHideSocials NOTIFY
                     hideSocialsChanged )
-    Q_PROPERTY(
-        QString language READ language WRITE setLanguage NOTIFY languageChanged )
+    Q_PROPERTY( QString language READ language WRITE setLanguage NOTIFY
+                    languageChanged )
 
 private:
     vr::VROverlayHandle_t m_ulOverlayHandle = vr::k_ulOverlayHandleInvalid;
@@ -318,7 +318,7 @@ signals:
     void desktopModeToggleChanged( bool value );
     void hideSocialsChanged( bool value );
     void languageChanged( QString value );
-    void submitLastTextField(unsigned long value = 0);
+    void submitLastTextField( unsigned long value = 0 );
 };
 
 } // namespace advsettings

@@ -35,7 +35,8 @@ struct QtInfo
     return s;
 }
 
-[[nodiscard]] inline std::string getQtCategoryName( const SettingCategory category )
+[[nodiscard]] inline std::string
+    getQtCategoryName( const SettingCategory category )
 {
     switch ( category )
     {
@@ -64,7 +65,7 @@ struct QtInfo
 }
 
 [[nodiscard]] inline QVariant getQtSetting( const SettingCategory category,
-                                       const std::string qtSettingName )
+                                            const std::string qtSettingName )
 {
     getQSettings().beginGroup( getQtCategoryName( category ).c_str() );
 
@@ -76,8 +77,8 @@ struct QtInfo
 }
 
 inline void saveQtSetting( const SettingCategory category,
-                    const std::string qtSettingName,
-                    const QVariant value )
+                           const std::string qtSettingName,
+                           const QVariant value )
 {
     getQSettings().beginGroup( getQtCategoryName( category ).c_str() );
     getQSettings().setValue( qtSettingName.c_str(), value );

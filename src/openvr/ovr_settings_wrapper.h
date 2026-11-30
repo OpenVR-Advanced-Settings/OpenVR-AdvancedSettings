@@ -17,7 +17,6 @@ enum class SettingsError
 {
     NoError,
     UndefinedError,
-
 };
 
 std::pair<SettingsError, bool> getBool( std::string section,

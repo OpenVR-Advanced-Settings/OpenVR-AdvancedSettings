@@ -911,8 +911,7 @@ bool createMirrorLoopback( const std::string& playbackName,
         return false;
     }
 
-    qDebug() << "Mirroring '" << playbackName << "' to '" << mirrorName
-             << "'.";
+    qDebug() << "Mirroring '" << playbackName << "' to '" << mirrorName << "'.";
 
     return pipewireRoundtrip();
 }

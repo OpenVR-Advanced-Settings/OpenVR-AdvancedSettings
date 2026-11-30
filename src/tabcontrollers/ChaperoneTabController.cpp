@@ -1499,7 +1499,7 @@ void ChaperoneTabController::createNewAutosaveProfile()
                          true,
                          true,
                          true );
-    qInfo() <<"Chaperone Automatic Chaperone Profile Saved";
+    qInfo() << "Chaperone Automatic Chaperone Profile Saved";
 }
 
 void ChaperoneTabController::applyAutosavedProfile()
@@ -1619,20 +1619,20 @@ void ChaperoneTabController::initCenterMarkerOverlay()
                                               "" );
     if ( overlayError == ovr_overlay_wrapper::OverlayError::NoError )
     {
-        m_floorMarkers[-3] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/chaperone/centermarkl3.png" ) );
-        m_floorMarkers[-2] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/chaperone/centermarkl2.png" ) );
-        m_floorMarkers[-1] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/chaperone/centermarkl1.png" ) );
-        m_floorMarkers[0] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/chaperone/centermark.png" ) );
-        m_floorMarkers[1] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/chaperone/centermarkr1.png" ) );
-        m_floorMarkers[2] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/chaperone/centermarkr2.png" ) );
-        m_floorMarkers[3] = std::unique_ptr<QImage>(
-            new QImage( ":/qt/qml/AdvancedSettings/img/chaperone/centermarkr3.png" ) );
+        m_floorMarkers[-3] = std::unique_ptr<QImage>( new QImage(
+            ":/qt/qml/AdvancedSettings/img/chaperone/centermarkl3.png" ) );
+        m_floorMarkers[-2] = std::unique_ptr<QImage>( new QImage(
+            ":/qt/qml/AdvancedSettings/img/chaperone/centermarkl2.png" ) );
+        m_floorMarkers[-1] = std::unique_ptr<QImage>( new QImage(
+            ":/qt/qml/AdvancedSettings/img/chaperone/centermarkl1.png" ) );
+        m_floorMarkers[0] = std::unique_ptr<QImage>( new QImage(
+            ":/qt/qml/AdvancedSettings/img/chaperone/centermark.png" ) );
+        m_floorMarkers[1] = std::unique_ptr<QImage>( new QImage(
+            ":/qt/qml/AdvancedSettings/img/chaperone/centermarkr1.png" ) );
+        m_floorMarkers[2] = std::unique_ptr<QImage>( new QImage(
+            ":/qt/qml/AdvancedSettings/img/chaperone/centermarkr2.png" ) );
+        m_floorMarkers[3] = std::unique_ptr<QImage>( new QImage(
+            ":/qt/qml/AdvancedSettings/img/chaperone/centermarkr3.png" ) );
         ovr_overlay_wrapper::setOverlayFromQImage(
             m_chaperoneFloorOverlayHandle, *m_floorMarkers[0], "" );
         ovr_overlay_wrapper::setOverlayWidthInMeters(

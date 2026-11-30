@@ -515,8 +515,10 @@ void SteamVRTabController::GatherDeviceInfo( DeviceInfo& device )
         device.deviceName += " (R)";
     }
 }
-//10/25/26 While this is Setup to open for Other apps, It currently appears to be bugged
-// In SteamVR it does not respec, app ID's, or ActionHandles (presumably input handles as well)
+//10/25/26 While this is Setup to open for Other apps, It currently appears to
+//be bugged
+// In SteamVR it does not respec, app ID's, or ActionHandles (presumably input
+// handles as well)
 void SteamVRTabController::launchBindingUI( QString appID )
 {
     if ( appID.isEmpty() || appID == "error" )
@@ -540,10 +542,8 @@ void SteamVRTabController::launchBindingUI( QString appID )
         desktopShow = true;
     }
     qInfo() << "Opening Binding For: " << appID.toStdString().c_str();
-    auto error = vr::VRInput()->OpenBindingUI( appID.toStdString().c_str(),
-                                               actionHandle,
-                                               inputHandle,
-                                               desktopShow );
+    auto error = vr::VRInput()->OpenBindingUI(
+        appID.toStdString().c_str(), actionHandle, inputHandle, desktopShow );
     if ( error != vr::VRInputError_None )
     {
         qCritical() << "Input Error: " << error;
@@ -710,10 +710,14 @@ void SteamVRTabController::getBindingUrlReq( BindingRequest req )
             "http://localhost:27062/dashboard/controllerbinding.html" ) );
     // TODO start Timeout timer?
     QNetworkReply* reply = m_networkManagerUrl.get( request );
-    connect( reply, &QNetworkReply::finished, this, [this, reply, req]() {
-        onGetBindingUrlResponse( reply, req );
-        reply->deleteLater();
-    } );
+    connect( reply,
+             &QNetworkReply::finished,
+             this,
+             [this, reply, req]()
+             {
+                 onGetBindingUrlResponse( reply, req );
+                 reply->deleteLater();
+             } );
     return;
 }
 void SteamVRTabController::onGetBindingUrlResponse( QNetworkReply* reply,
@@ -722,7 +726,7 @@ void SteamVRTabController::onGetBindingUrlResponse( QNetworkReply* reply,
     if ( reply->error() != QNetworkReply::NoError )
     {
         qWarning() << "Binding URL Request Failed for" << req.appID << ":"
-                    << reply->errorString();
+                   << reply->errorString();
         return;
     }
     const QByteArray data = reply->readAll();
@@ -775,10 +779,14 @@ void SteamVRTabController::getBindingDataReq( std::string steamURL,
             "http://localhost:27062/dashboard/controllerbinding.html" ) );
     // TODO start Timeout timer?
     QNetworkReply* reply = m_networkManagerBind.get( request );
-    connect( reply, &QNetworkReply::finished, this, [this, reply, req]() {
-        onGetBindingDataResponse( reply, req );
-        reply->deleteLater();
-    } );
+    connect( reply,
+             &QNetworkReply::finished,
+             this,
+             [this, reply, req]()
+             {
+                 onGetBindingDataResponse( reply, req );
+                 reply->deleteLater();
+             } );
     return;
 }
 void SteamVRTabController::onGetBindingDataResponse( QNetworkReply* reply,
@@ -1069,7 +1077,7 @@ void SteamVRTabController::setBindingQMLWrapper( QString appID, bool def )
 }
 
 QString SteamVRTabController::gameBindingFilePath( std::string appID,
-                                                  std::string ctrlType )
+                                                   std::string ctrlType )
 {
     //saved with log file
     QFileInfo fi(
@@ -1124,9 +1132,8 @@ void SteamVRTabController::importGameBinding()
     foreach ( QString filename, bindings )
     {
         std::string ctrlType = filename.chopped( suffix.size() ).toStdString();
-        postBindingConfig( sceneAppID,
-                           ctrlType,
-                           gameBindingFilePath( sceneAppID, ctrlType ) );
+        postBindingConfig(
+            sceneAppID, ctrlType, gameBindingFilePath( sceneAppID, ctrlType ) );
     }
 }
 

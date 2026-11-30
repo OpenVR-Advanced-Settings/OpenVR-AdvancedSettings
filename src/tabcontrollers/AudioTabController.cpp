@@ -472,7 +472,6 @@ void AudioTabController::setMicReversePtt( bool value, bool notify )
 
 void AudioTabController::updatePttNotificationImage( bool reversePtt )
 {
-
     if ( m_pushToTalkValues.overlayHandle == vr::k_ulOverlayHandleInvalid )
     {
         return;

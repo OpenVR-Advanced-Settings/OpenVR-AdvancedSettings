@@ -20,7 +20,6 @@ enum class SystemError
 {
     NoError,
     UndefinedError,
-
 };
 
 std::pair<SystemError, bool>

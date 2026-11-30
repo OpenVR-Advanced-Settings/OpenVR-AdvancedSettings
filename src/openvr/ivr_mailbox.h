@@ -25,20 +25,17 @@ public:
     virtual EVRMailboxError RegisterMailbox( const char* pchName,
                                              VRMailboxHandle_t* pHandle,
                                              char* pchActualName,
-                                             uint32_t unActualNameSize )
-        = 0;
+                                             uint32_t unActualNameSize ) = 0;
     virtual EVRMailboxError UndoRegisterMailbox( VRMailboxHandle_t hMailbox )
         = 0;
     // hFrom may be 0
     virtual EVRMailboxError DeliverMessage( VRMailboxHandle_t hFrom,
                                             const char* pchRecipient,
-                                            const char* pchMessage )
-        = 0;
+                                            const char* pchMessage ) = 0;
     virtual EVRMailboxError CheckForMessage( VRMailboxHandle_t hMailbox,
                                              char* pchBuffer,
                                              uint32_t unBufferSize,
-                                             uint32_t* punRequiredSize )
-        = 0;
+                                             uint32_t* punRequiredSize ) = 0;
 };
 
 static const char* const IVRMailbox_Version = "IVRMailbox_002";

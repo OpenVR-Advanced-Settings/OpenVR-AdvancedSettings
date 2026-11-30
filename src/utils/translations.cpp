@@ -47,8 +47,8 @@ void loadCjkFonts()
         {
             continue;
         }
-        const auto id
-            = QFontDatabase::addApplicationFont( QString::fromStdString( *path ) );
+        const auto id = QFontDatabase::addApplicationFont(
+            QString::fromStdString( *path ) );
         const auto families = QFontDatabase::applicationFontFamilies( id );
         if ( families.isEmpty() )
         {

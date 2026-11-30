@@ -42,25 +42,31 @@ static QString severityTag( QtMsgType type )
 {
     switch ( type )
     {
-    case QtDebugMsg:     return "D";
-    case QtInfoMsg:      return "I";
-    case QtWarningMsg:   return "W";
-    case QtCriticalMsg:  return "C";
-    case QtFatalMsg:     return "F";
-    default:             return "?";
+    case QtDebugMsg:
+        return "D";
+    case QtInfoMsg:
+        return "I";
+    case QtWarningMsg:
+        return "W";
+    case QtCriticalMsg:
+        return "C";
+    case QtFatalMsg:
+        return "F";
+    default:
+        return "?";
     }
 }
 
 void mainQtMessageHandler( QtMsgType type,
-                            const QMessageLogContext& context,
-                            const QString& msg )
+                           const QMessageLogContext& context,
+                           const QString& msg )
 {
     Q_UNUSED( context );
     // qDebug() output is only logged when built with debugSymbolsAndLogs.
     if ( type == QtDebugMsg && !debugLoggingEnabled )
         return;
-    const QString timestamp =
-        QDateTime::currentDateTime().toString( "yyyy-MM-dd hh:mm:ss.zzz" );
+    const QString timestamp
+        = QDateTime::currentDateTime().toString( "yyyy-MM-dd hh:mm:ss.zzz" );
     // Format: [Level] yyyy-MM-dd hh:mm:ss.zzz message
     const QString line
         = QString( "[%1] %2 %3" ).arg( severityTag( type ), timestamp, msg );
@@ -155,12 +161,13 @@ CommandLineOptions returnCommandLineParser( const MyQApplication& application )
                         << ", using Qt's default.";
     }
 
-    const CommandLineOptions commandLineArgs{
-        desktopModeEnabled,         forceNoSoundEnabled,
-        forceNoManifestEnabled,     forceInstallManifestEnabled,
-        forceRemoveManifestEnabled, resetSettingsEnabled,
-        graphicsApiValue
-    };
+    const CommandLineOptions commandLineArgs{ desktopModeEnabled,
+                                              forceNoSoundEnabled,
+                                              forceNoManifestEnabled,
+                                              forceInstallManifestEnabled,
+                                              forceRemoveManifestEnabled,
+                                              resetSettingsEnabled,
+                                              graphicsApiValue };
 
     qInfo() << "Command line arguments processed.";
 
@@ -379,7 +386,8 @@ void setUpLogging()
             }
         } );
 
-    //We dont' want internal errors about QT audio since we wrap it a bit on our own.
+    //We dont' want internal errors about QT audio since we wrap it a bit on our
+    //own.
     QLoggingCategory::setFilterRules(
         "qt.multimedia.audiodevice.probes.warning=false" );
 }

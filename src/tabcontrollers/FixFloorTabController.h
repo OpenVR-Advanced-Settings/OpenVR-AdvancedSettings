@@ -16,9 +16,9 @@ class FixFloorTabController : public QObject
     Q_OBJECT
     Q_PROPERTY(
         bool canUndo READ canUndo WRITE setCanUndo NOTIFY canUndoChanged )
-    Q_PROPERTY( bool frameFloorPanelForced READ frameFloorPanelForced WRITE
-                    setFrameFloorPanelForced NOTIFY
-                        frameFloorPanelForcedChanged )
+    Q_PROPERTY(
+        bool frameFloorPanelForced READ frameFloorPanelForced WRITE
+            setFrameFloorPanelForced NOTIFY frameFloorPanelForcedChanged )
 
 private:
     OverlayController* parent;

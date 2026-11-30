@@ -100,19 +100,17 @@ void MoveCenterTabController::captureInitialPose()
     pose.valid = true;
     m_initialPose = std::move( pose );
 
-    qInfo() << "Initial pose: universe"
-            << m_initialPose.universeId << "tracking space"
-            << m_initialPose.trackingSpace << "calibration state"
-            << m_initialPose.calibrationState << "bounds quads"
-            << m_initialPose.collisionBounds.size() << "play area"
-            << m_initialPose.playAreaSizeX << "x"
+    qInfo() << "Initial pose: universe" << m_initialPose.universeId
+            << "tracking space" << m_initialPose.trackingSpace
+            << "calibration state" << m_initialPose.calibrationState
+            << "bounds quads" << m_initialPose.collisionBounds.size()
+            << "play area" << m_initialPose.playAreaSizeX << "x"
             << m_initialPose.playAreaSizeZ;
     qInfo() << "Initial standing zero pose";
     outputLogHmdMatrix( m_initialPose.standingZeroPose );
     qInfo() << "Initial seated zero pose";
     outputLogHmdMatrix( m_initialPose.seatedZeroPose );
-    if ( m_initialPose.calibrationState
-         >= vr::ChaperoneCalibrationState_Error )
+    if ( m_initialPose.calibrationState >= vr::ChaperoneCalibrationState_Error )
     {
         qWarning() << "Initial pose captured while calibration "
                       "state is an error, data may not be reliable";
@@ -722,8 +720,7 @@ bool MoveCenterTabController::orientShortcutCustom() const
         settings::BoolSetting::PLAYSPACE_orientShortcutCustom );
 }
 
-void MoveCenterTabController::setOrientShortcutCustom( bool value,
-                                                       bool notify )
+void MoveCenterTabController::setOrientShortcutCustom( bool value, bool notify )
 {
     settings::setSetting( settings::BoolSetting::PLAYSPACE_orientShortcutCustom,
                           value );
@@ -775,8 +772,8 @@ QString MoveCenterTabController::leftOrientDevice() const
 
 void MoveCenterTabController::setLeftOrientDevice( QString value, bool notify )
 {
-    if ( !saveOverrideDevice( settings::StringSetting::PLAYSPACE_leftOrientDevice,
-                            value ) )
+    if ( !saveOverrideDevice(
+             settings::StringSetting::PLAYSPACE_leftOrientDevice, value ) )
     {
         return;
     }
@@ -798,8 +795,7 @@ QString MoveCenterTabController::rightOrientDevice() const
         settings::StringSetting::PLAYSPACE_rightOrientDevice );
 }
 
-void MoveCenterTabController::setRightOrientDevice( QString value,
-                                                    bool notify )
+void MoveCenterTabController::setRightOrientDevice( QString value, bool notify )
 {
     if ( !saveOverrideDevice(
              settings::StringSetting::PLAYSPACE_rightOrientDevice, value ) )
@@ -853,7 +849,7 @@ QString MoveCenterTabController::leftDragDevice() const
 void MoveCenterTabController::setLeftDragDevice( QString value, bool notify )
 {
     if ( !saveOverrideDevice( settings::StringSetting::PLAYSPACE_leftDragDevice,
-                            value ) )
+                              value ) )
     {
         return;
     }
@@ -874,8 +870,8 @@ QString MoveCenterTabController::rightDragDevice() const
 
 void MoveCenterTabController::setRightDragDevice( QString value, bool notify )
 {
-    if ( !saveOverrideDevice( settings::StringSetting::PLAYSPACE_rightDragDevice,
-                            value ) )
+    if ( !saveOverrideDevice(
+             settings::StringSetting::PLAYSPACE_rightDragDevice, value ) )
     {
         return;
     }
@@ -1435,20 +1431,22 @@ void MoveCenterTabController::incomingZeroReset()
         //Hardcoded in valve's code at 424242 universe
         if ( currentUniverse == k_vrlinkFallbackUniverse )
         {
-            qInfo() << "Ignoring zero pose reset in the fallback universe 424242";
+            qInfo()
+                << "Ignoring zero pose reset in the fallback universe 424242";
             updateSpace( true );
             m_previousUniverseId = currentUniverse;
             return;
         }
         if ( m_previousUniverseId == k_vrlinkFallbackUniverse )
         {
-            qInfo() << "Zero pose reset after leaving the fallback universe 424242";
+            qInfo()
+                << "Zero pose reset after leaving the fallback universe 424242";
             m_previousUniverseId = currentUniverse;
             updateSpace( true );
             return;
         }
-        //TODO check if we need this for ARM, I think arm is covered, as we shouldn't relocalize because of
-        //special initialization
+        //TODO check if we need this for ARM, I think arm is covered, as we
+        //shouldn't relocalize because of special initialization
     }
 
     applyZeroResetRecenter();
@@ -1460,15 +1458,15 @@ void MoveCenterTabController::applyZeroResetRecenter()
     //VERIFY is this desired behavior
     if ( !isFrameHmd() )
     {
-        offset[1] = -m_offsetY;    
+        offset[1] = -m_offsetY;
     }
     vr::VRChaperoneSetup()->RevertWorkingCopy();
     vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
         &m_universeCenterForReset );
     vr::VRChaperoneSetup()->GetWorkingSeatedZeroPoseToRawTrackingPose(
         &m_seatedCenterForReset );
-    addOffset(offset);
-    resetOffsets(true);
+    addOffset( offset );
+    resetOffsets( true );
 }
 
 bool MoveCenterTabController::isFrameHmd() const
@@ -1485,7 +1483,8 @@ bool MoveCenterTabController::frameDashboardFixApplies() const
            && isFrameHmd();
 }
 
-//Moves current location to origin, this is useful for dashboard menu's on frame.
+//Moves current location to origin, this is useful for dashboard menu's on
+//frame.
 void MoveCenterTabController::moveToOrigin()
 {
     if ( m_atDashboardOrigin || !frameDashboardFixApplies() )
@@ -1524,11 +1523,10 @@ void MoveCenterTabController::returnFromOrigin()
     updateSpace( true );
 }
 
-//TODO 9/4/26 This needs to be looked at This moves the chaperone, and seems to do same thing as
-//zerooffsets....
+//TODO 9/4/26 This needs to be looked at This moves the chaperone, and seems to
+//do same thing as zerooffsets....
 void MoveCenterTabController::reset()
 {
-
     if ( !m_chaperoneBasisAcquired )
     {
         qWarning() << "WARNING: Attempted reset offsets before chaperone "
@@ -1694,30 +1692,32 @@ void MoveCenterTabController::zeroOffsets()
     m_pendingZeroOffsets = false;
     if ( !m_chaperoneBasisAcquired )
     {
-        //8/3/2026, leaving this as is currently, Due to unreliable chaperone state information in current SteamVR versions
-        //this initilization can cause issues.
-        //m_initComplete = true;
+        //8/3/2026, leaving this as is currently, Due to unreliable chaperone
+        //state information in current SteamVR versions this initilization can
+        //cause issues. m_initComplete = true;
         //parent->m_chaperoneTabController.createNewAutosaveProfile();
         if ( !m_initComplete )
         {
             setTrackingUniverse( vr::VRCompositor()->GetTrackingSpace() );
-                auto calState = vr::VRChaperone()->GetCalibrationState();
-                if ( calState != 200 )
-                {
-                    // all init complete, safe to autosave chaperone profile
-                    parent->m_chaperoneTabController.createNewAutosaveProfile();
+            auto calState = vr::VRChaperone()->GetCalibrationState();
+            if ( calState != 200 )
+            {
+                // all init complete, safe to autosave chaperone profile
+                parent->m_chaperoneTabController.createNewAutosaveProfile();
 
-                    //On Native This will essentially apply the floor adjust automatically
-                    //On Streamed this will force bring up the floor adjust option.
-                    //I hate this, but this allows limited amount of drawbacks.
-                    if ( isFrameHmd() )
-                    {
-                        parent->m_fixFloorTabController.adjustFloorHeight();
-                    }
-                    m_initComplete = true;
-                    m_chaperoneBasisAcquired = true;
-                    qInfo() << "Chaperone Initilization Complete, Space Features Now Enabled";
+                //On Native This will essentially apply the floor adjust
+                //automatically On Streamed this will force bring up the floor
+                //adjust option. I hate this, but this allows limited amount of
+                //drawbacks.
+                if ( isFrameHmd() )
+                {
+                    parent->m_fixFloorTabController.adjustFloorHeight();
                 }
+                m_initComplete = true;
+                m_chaperoneBasisAcquired = true;
+                qInfo() << "Chaperone Initilization Complete, Space Features "
+                           "Now Enabled";
+            }
         }
         m_pendingZeroOffsets = true;
     }
@@ -1760,8 +1760,7 @@ void MoveCenterTabController::clampVelocity( double* velocity )
 
 void MoveCenterTabController::updateChaperoneResetData()
 {
-    vr::VRChaperoneSetup()->CommitWorkingCopy(
-        vr::EChaperoneConfigFile_Live );
+    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live );
     vr::VRChaperoneSetup()->RevertWorkingCopy();
     unsigned currentQuadCount = 0;
     vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,
@@ -1873,8 +1872,7 @@ bool MoveCenterTabController::dragSourceHeld( DragSource source ) const
     case DragSource::LeftHand:
         return m_leftHandDragPressed || m_swapDragToLeftHandActivated;
     case DragSource::RightHand:
-        return m_rightHandDragPressed
-               || m_swapDragToRightHandActivated;
+        return m_rightHandDragPressed || m_swapDragToRightHandActivated;
     case DragSource::Custom:
         return m_customDragPressed;
     case DragSource::None:
@@ -1952,16 +1950,14 @@ void MoveCenterTabController::updateDragBind( bool& pressed,
 
 // the deprecated legacy space drag actions are OR'd into these by
 // OverlayController, so both binds share this path
-void MoveCenterTabController::leftHandSpaceDrag(
-    bool leftHandDragActive )
+void MoveCenterTabController::leftHandSpaceDrag( bool leftHandDragActive )
 {
     updateDragBind( m_leftHandDragPressed,
                     leftHandDragActive && moveShortcutLeft(),
                     DragSource::LeftHand );
 }
 
-void MoveCenterTabController::rightHandSpaceDrag(
-    bool rightHandDragActive )
+void MoveCenterTabController::rightHandSpaceDrag( bool rightHandDragActive )
 {
     updateDragBind( m_rightHandDragPressed,
                     rightHandDragActive && moveShortcutRight(),
@@ -2154,8 +2150,7 @@ void MoveCenterTabController::customSpaceOrient( bool customOrientActive )
 
 // the deprecated legacy space turn actions are OR'd into these by
 // OverlayController, so both binds share this path
-void MoveCenterTabController::leftHandSpaceTurn(
-    bool leftHandTurnActive )
+void MoveCenterTabController::leftHandSpaceTurn( bool leftHandTurnActive )
 {
     if ( !turnBindLeft() )
     {
@@ -2185,8 +2180,7 @@ void MoveCenterTabController::leftHandSpaceTurn(
     m_leftHandTurnPressed = leftHandTurnActive;
 }
 
-void MoveCenterTabController::rightHandSpaceTurn(
-    bool rightHandTurnActive )
+void MoveCenterTabController::rightHandSpaceTurn( bool rightHandTurnActive )
 {
     if ( !turnBindRight() )
     {
@@ -2588,8 +2582,9 @@ void MoveCenterTabController::updateHandDrag()
     if ( !m_dragOverrideActive )
     {
         moveHandId = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
-            source == DragSource::LeftHand ? vr::TrackedControllerRole_LeftHand
-                                           : vr::TrackedControllerRole_RightHand );
+            source == DragSource::LeftHand
+                ? vr::TrackedControllerRole_LeftHand
+                : vr::TrackedControllerRole_RightHand );
     }
 
     if ( source == DragSource::None
@@ -2911,8 +2906,7 @@ void MoveCenterTabController::updateHandOrient()
         if ( chaperoneTransformsValid() )
         {
             setOffsetRoll( static_cast<float>( roll * 180.0 / M_PI ), false );
-            setOffsetPitch( static_cast<float>( pitch * 180.0 / M_PI ),
-                            false );
+            setOffsetPitch( static_cast<float>( pitch * 180.0 / M_PI ), false );
         }
         setOffsetYaw( static_cast<float>( yaw * 180.0 / M_PI ), false );
 
@@ -3325,7 +3319,8 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
 
     // keep the seated origin synced with offsets if in seated mode
     m_orientedSeatedActive = false;
-    if ( m_trackingUniverse == vr::TrackingUniverseSeated || m_trackingUniverse == vr::TrackingUniverseRawAndUncalibrated )
+    if ( m_trackingUniverse == vr::TrackingUniverseSeated
+         || m_trackingUniverse == vr::TrackingUniverseRawAndUncalibrated )
     {
         vr::HmdMatrix34_t offsetSeatedCenter;
 

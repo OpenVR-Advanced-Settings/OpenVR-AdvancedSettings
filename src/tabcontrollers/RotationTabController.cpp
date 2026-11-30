@@ -247,12 +247,11 @@ void RotationTabController::doVestibularMotion(
         do
         {
             // Find the nearest wall
-            const auto& nearestWall
-                = std::min_element( chaperoneDistances.begin(),
-                                    chaperoneDistances.end(),
-                                    []( const auto& quadA, const auto& quadB ) {
-                                        return quadA.distance < quadB.distance;
-                                    } );
+            const auto& nearestWall = std::min_element(
+                chaperoneDistances.begin(),
+                chaperoneDistances.end(),
+                []( const auto& quadA, const auto& quadB )
+                { return quadA.distance < quadB.distance; } );
 
             // Convert pose matrix to quaternion
             auto hmdQuaternion = quaternion::fromHmdMatrix34(
