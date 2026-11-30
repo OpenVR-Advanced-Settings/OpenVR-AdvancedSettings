@@ -531,7 +531,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 ## - Chaperone Page
 
-<img src="docs/screenshots/ChaperonePage.png" width="600" alt="Chaperone Page">
+<img src="docs/screenshots/ChaperonePage.png" width="800" alt="Chaperone Page">
 
 - **Profile**: Allows to apply/define/delete chaperone profiles that save geometry info, style info or other chaperone settings.
 - **Boundaries**:
@@ -544,36 +544,34 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
   - **Center Marker**: Displays a marker that represents the center of the playspace.
 - **Rotate Orientation**: Rotates the orientation by a set amount.
 
-<img src="docs/screenshots/ChaperoneAdditionalPage.png" width="600" alt="Chaperone Additional Page">
+<img src="docs/screenshots/ChaperoneAdditionalPage.png" width="800" alt="Chaperone Additional Page">
 
 - **Chaperone Color**: Adjust the R, G, and B color channels of the chaperone.
-  - **Hex**:
+  - **Hex**: Alternative input to select color by hex color code.
 - **Misc:**
   - **Floor Bounds Always On**: Forces floor bounds to always show.
   - **Legacy Center Marker**: Old Center Marker, does not move with motion or indicate rotation.
   - **Reset Turn Counter**: Re-zero's turn counter for center marker turn indicators, based on current HMD orientation.
-  - **Disable chaperone below height**:
+  - **Disable chaperone below height**: Disable chaperone if you are below a certain height.
   - **Chaperone Styles**: Adjust the appearance of the Chaperone.
 
-<img src="docs/screenshots/ChaperoneWarningPage.png" width="600" alt="Chaperone Proximity Warning Settings Page">
+<img src="docs/screenshots/ChaperoneWarningPage.png" width="800" alt="Chaperone Proximity Warning Settings Page">
 
-- **Boundary Warnings**:
+- **Boundary Warnings**: Various Warnings to apply when you get close to the bounds
   - **Switch to Beginner Mode**: Switches the chaperone bound's style to beginner mode when the user's distance to the chaperone falls below the configured activation distance.
   - **Trigger Haptic Feedback**: The left and right controller start vibrating when the user's distance to the chaperone falls below the configured activation distance. (HMD or controllers can trigger)
   - **Audio Warning**: Plays an alarm sound when the user's distance to the chaperone falls below the configured activation distance.
     - **Loop Audio**: Whether the audio alarm should only be played once or in a loop.
     - **Loop Audio**: Modify audio volume as a function of the user's distance to the chaperone.
   - **Open dashboard**: Opens the dashboard when the user's distance to the chaperone falls below the configured activation distance. The idea is to pause the game (most single-player games auto-pause when the dashboard is shown) to give the user time for reorientation.
-  - **Activation Distance**:
-- **Reset**:
+  - **Activation Distance**: how far away from teh walls the boundaries activate.
+- **Reset**: Resets chaperone settings
 - **Reload from Disk**: Reloads the chaperone bounds geometry from disk.
 - **Proximity Warning Settings**: Opens a page that allows to configure several warning methods for when the user comes too close to the chaperone bounds.
 
 ## - Utilities Page
 
-<img src="docs/screenshots/UtilitiesPage.png" width="600" alt="Utilities Page">
-
-<img src="docs/screenshots/FloorFixPage.png" width="600" alt="Space Fix Page">
+<img src="docs/screenshots/UtilitiesPage.png" width="800" alt="Utilities Page">
 
 - **Space Fix:**
   - **Fix Floor** Allows you to fix the height of your floor. Just place one controller on your floor and press the button.
@@ -582,20 +580,20 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
   - **Revert All Changes from This Session** Reverts the chaperone config back to the state it was in when launching vr. (This applies the Autosaved Profile from the Chaperone Tab).
 
 - **Keyboard Utilities:** Some applications (mostly 2D-monitor applications with tackled-on/modded-in VR support) do not support the VR keyboard but require an actual physical keyboard for text input. This utilities allow to send emulated key strokes from VR keyboard input to such application to overcome this limitation. Does not work in desktop mode. Adding vrcDebug=true to [utilitiesSettings] in the OpenVRAdvancedSettings.ini will display some buttons for VRChat debug overlay keybinds. The "Keyboard Input" button works as described [here](docs/specs/Keyboard_Manager-Parser_Spec.md).
-  - **Enter**:
-  - **Alt-Tab**:
-  - **Backspace**:
-  - **10x Backspace**:
-  - **Alt-Enter**:
-  - **Copy**:
-  - **Paste**:
-  - **Cut**:
-  - **Custom Key 1/2/3**:
-  - **Bindings**:
+  - **Enter**
+  - **Alt-Tab**
+  - **Backspace**
+  - **10x Backspace**
+  - **Alt-Enter**
+  - **Copy**
+  - **Paste**
+  - **Cut**
+  - **Custom Key 1/2/3**: Configurable via ini file next to logs.
+  - **Bindings**: shortcut to open Bindings
 
-- **Alarm Clock:** Just a simple alarm clock so you don't miss important appointments. VR can sure mess up perception of time. Does not work in desktop mode.
-  - **Current Time**:
-  - **+1 Hour/-1 Hour/+5 Min/-5 Min**:
+- **Alarm Clock:** Just a simple alarm clock so you don't miss important appointments. Does not work in desktop mode.
+  - **Current Time**: Sets the current time.
+  - **+1 Hour/-1 Hour/+5 Min/-5 Min**: Quick options to adjust the timing of the alarm
 
 - **Media Control Keys:** Allows controlling a media player through the media keys. This is the same as having a keyboard with media keys and then pressing them. Should support most common media players.
 
@@ -603,7 +601,7 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 ## - Statistics Page
 
-<img src="docs/screenshots/StatisticsPage.png" width="600" alt="Statistics Page">
+<img src="docs/screenshots/StatisticsPage.png" width="800" alt="Statistics Page">
 
 - **HMD Distance Moved**: Shows the distance the headset has moved on the xz-plane.
 - **HMD Rotations**: Shows the number of rotations around the y-axis (Useful for untangling the cord).
@@ -614,23 +612,22 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 - **Reprojected Frames**: Number of frames reprojected in the currently running application.
 - **Timed Out**: Number of times the currently running application timed out.
 - **Reprojection Ratio**: Ratio of presented frames to reprojected frames.
-- **Reset**:
+- **Reset**: Reset's the stat for the specific row.
 
 ## - Settings Page
 
-<img src="docs/screenshots/SettingsPage.png" width="600" alt="Settings Page">
+<img src="docs/screenshots/SettingsPage.png" width="800" alt="Settings Page">
 
 - **Application Volume**:
 - **Autostart:** Allows you to enable/disable auto start.
-- **Desktop Mode**:
+- **Desktop Mode**: An additional toggle to force OVRAS to start in desktop mode, this will override command line launch options.
 - **Universe-Centered Rotation:** Causes Rotation to be applied to Universe Center Rather than HMD (Disables offsets automatically compensating to pivot at the HMD).
 - **Enable Automatic Crash Recovery of Chaperone Config:** This applies the last good autosaved chaperone profile when starting up after not shutting down properly.
 - **Disable Notification of Newer Version Availability**: This turns off the on start-up check for a new version. (You can refresh this to do a manual check.)
 - **Exclusive Input Toggle**: This feature Enables Exclusive Input Mode, while in this mode you will only send OVRAS keybinds or App keybinds (OVRAS system keybinds will always work)
-- **Hide Socials**:
-- **Force Use SteamVR Chaperone**: This feature is currently beta, when using third party headsets this will allow you to use SteamVR's chaperone, as if it was a native headset.
+- **Hide Socials**: Hides the Youtube and Discord buttons if you don't want them.
+- **Force Use SteamVR Chaperone**: This forces the Use of the chaperone system instead of native systems. (this also forces frame to use chaperone instead of it's on headset)
 - **Auto Apply Chaperone Profile**: This feature automatically applies a chaperone profile on launch, this pairs well with the "Force Use SteamVR Chaperone" option.
-  - **Select**:
 - **Force Use SteamVR (Disable Oculus API)**: This feature is currently experimental, it should disable Oculus API preventing games with both SteamVR and Oculus API to only run as SteamVR
 - **Disable App Vsync:** Allows setting a custom base update rate for Advanced Settings. (Might be useful on HMDs with very high or very low refresh rates).
 - **Shutdown OVRAS** Shuts-Down Advanced Settings without closing out of VR.
@@ -656,16 +653,6 @@ Full build instructions can be found [here](docs/building_for_linux.md).
 - When Using Proximity Sensor Features while the Dashboard is up the action will not evaluate, so your mic will be muted, and some chaperone warnings won't work while dashboard is up.
 
 # Common Issues:
-
-
-- **Issue:** Upon clicking ADV-Settings icon no page shows up.
-  - **Cause:** related to multiple GPU systems Displaying OpenGL on low power GPU first (IGPU's primarily) [some programs such as alvr may also cause this issue] 
-  - **Solution for Nvidia GPU's:** go to Nvidia Control Panel -> manage 3D settings -> Program Settings -> add Advanced Settings, and change `OpenGL Rendering GPU` to the GPU your VR is connected to.
-  - **Solution for Windows (1803+):** go to Settings -> System -> Display -> Select `Classic App` and Browse for `AdvancedSettings.exe` -> Click Options -> Select High Performance
-
-- **Issue:** Snap back when using motion controls with WMR headset
-  - **Cause:** WMR boundary off, or set up for standing only.
-  - **Solution:** Please set-up WMR for all experiences, and then if you don't want WMR boundary you can toggle off the boundary **after** SteamVR/OpenVR has been started.
 
 - **Issue:** While using Trackers (additional devices besides controllers) Keybinds don't work.
   - **Cause:** Trackers can Assume controller roles, and prevent your controllers from working properly.
