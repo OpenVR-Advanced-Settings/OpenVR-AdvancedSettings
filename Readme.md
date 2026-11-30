@@ -54,6 +54,7 @@ Adds an overlay to the OpenVR dashboard that allows access to advanced settings 
 * [How to Compile](#how-to-compile)
   * [Building on Windows](#building-on-windows)
   * [Building on Linux](#building-on-linux)
+* [Translations](#translations)
 * [Notes:](#notes)
 * [Common Issues:](#common-issues)
 * [License](#license)
@@ -641,6 +642,51 @@ Full build instructions can be found [here](docs/building_for_windows.md).
 ## Building on Linux
 
 Full build instructions can be found [here](docs/building_for_linux.md).
+
+# Translations
+
+Currently OVRAS supports the following languages, It will automatically be selected based on system language, or can be overwritten by selecting  in the bottom left.
+
+- English
+- Japanese (日本語)
+- French (Français)
+- Spanish (Español)
+- Russian (русский)
+- Chinese Simplified (简体中文)
+- Chinese Traditional (繁體中文)
+
+## Contributing Translations
+
+OVRAS uses QT's translation system, and the translations need to be added to the action manifest.
+Each Language has a .ts file in translations, as well as Action names in the action manifest to be translated.
+
+### Modify Existing Translation
+
+1. Open the `.ts` file in **Qt Linguist** (ships with QT or can be found [standalone](https://github.com/lelegard/qtlinguist-installers/releases/tag/v6.10.2))
+2. Translate/modify entries in the `.ts` file
+3. Modify the action manifest for the translation of the actions
+4. Open a PR with only .ts and action manifest changed
+
+### Adding a new language
+
+1. Add the locale code to `I18N_TRANSLATED_LANGUAGES` in `CMakeLists.txt`.
+2. Add the language to `languageModel` in `src/res/qml/common/mainwidget.qml`.
+3. Build the `update_translations` target to generate the new `.ts` file:
+   `cmake --build <build-dir> --target update_translations`
+4. Translate, then open a PR.
+
+### Guidelines
+
+- **Keep string placeholders intact.** `%1`, `%2`, `%n` must appear in the translation;
+  reorder them if necessary.
+- **Don't translate** product names (OVR Advanced Settings, SteamVR, OpenVR, Vive, Index),
+  or file paths.
+- **Mind the length.** The UI is designed in part with fixed sizes, ideally focus on shorter translations if possible, if not please reach out, so accomadations can be made in the formatting.
+- **Stay consistent** with SteamVR's own terminology in your language where possible.
+- **Unknown/Uncertain leave it alone** If you don't know, leave it un-finished, or reach out and ask for clarification.
+- **Translation is an Art not a Science** We do prefer already used terms by the community for the translations, and we also understand things cannot be translated perfectly in all cases, utilize best judgement.
+- **AI translations** In line with our AI policy we **WILL NOT** at this time accept Machine Translations of any form.
+- **Not All languages may be accepted** Working on exploring solutions here, but smaller languages probably will not be included in mainline builds, for upkeep and clutter reasons, suggestions on potential solutions is very much welcome.
 
 # Notes:
 
