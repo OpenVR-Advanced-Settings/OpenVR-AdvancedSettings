@@ -1,5 +1,5 @@
-![language](https://img.shields.io/badge/Language-C%2B%2B17%2C%20QML-green.svg) 
-![dependencies](https://img.shields.io/badge/Dependencies-OpenVR%2C%20Qt5%2C%20Python3-green.svg)
+![language](https://img.shields.io/badge/Language-C%2B%2B20%2C%20QML-green.svg) 
+![dependencies](https://img.shields.io/badge/Dependencies-OpenVR%2C%20Qt6%2C%20Vulkan-green.svg)
 ![license_gpl3](https://img.shields.io/badge/License-GPL%203.0-green.svg) 
 
 [![Discord Shield](https://discordapp.com/api/guilds/593808397304987648/widget.png?style=shield)](https://discordapp.com/invite/cW6cRyv)
@@ -17,7 +17,6 @@ Adds an overlay to the OpenVR dashboard that allows access to advanced settings 
   * [Linux](#linux)
      * [Steam for Linux](#SteamLinux)
      * [Standalone](#standalone-linux)
-     * [Building from Source](#building-from-source)
   * [Guides](#guides)
   * [Bindings](#bindings)
      * [Music](#music)
@@ -52,8 +51,7 @@ Adds an overlay to the OpenVR dashboard that allows access to advanced settings 
   * [- Statistics Page](#--statistics-page)
   * [- Settings Page](#--settings-page)
 * [How to Compile](#how-to-compile)
-  * [Building on Windows](#building-on-windows)
-  * [Building on Linux](#building-on-linux)
+  * [Building](#building)
 * [Translations](#translations)
 * [Notes:](#notes)
 * [Common Issues:](#common-issues)
@@ -124,10 +122,6 @@ In the standalone version of linux some Libraries may be required and not includ
  - SteamVR
 
 Simply Run `AdvancedSettings`, and it should handle the initial install
-
-### Building from Source
-
-Detailed instructions are available [here](docs/building_for_linux.md).
 
 ## Guides
 
@@ -635,13 +629,9 @@ Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State
 
 # How to Compile
 
-## Building on Windows
+## Building
 
-Full build instructions can be found [here](docs/building_for_windows.md).
-
-## Building on Linux
-
-Full build instructions can be found [here](docs/building_for_linux.md).
+Full build instructions can be found [here](docs/building.md).
 
 # Translations
 

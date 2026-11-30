@@ -30,7 +30,7 @@ Include logs if possible. Logs can be found in `%APPDATA%\AdvancedSettings-Team\
 <a name="building"></a>
 ### Building
 
-If you haven't already, read the instructions for how to build on [Windows](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/tree/master#building_on_windows) or [Linux](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/tree/master#building_on_linux). Your patch must build on all platforms without errors (warnings are treated as errors). Notice that different compilers have different warning messages, being able to successfully compile on one does not mean that all of them will pass. The pull request will be built on both Windows (msvc and clang-msvc) and Linux (gcc and clang) CI servers.
+If you haven't already, read the [build instructions](building.md). Your patch must build on all platforms without errors. Notice that different compilers have different warning messages, being able to successfully compile on one does not mean that all of them will pass. The pull request will be built on both Windows (msvc) and Linux (Clang).
 
 <a name="formatting"></a>
 ### Formatting
