@@ -8,6 +8,9 @@ enum class BoolSetting
     PLAYSPACE_lockXToggle,
     PLAYSPACE_lockYToggle,
     PLAYSPACE_lockZToggle,
+    PLAYSPACE_lockRollToggle,
+    PLAYSPACE_lockPitchToggle,
+    PLAYSPACE_lockYawToggle,
     PLAYSPACE_momentumSave,
     PLAYSPACE_turnBindLeft,
     PLAYSPACE_turnBindRight,
@@ -15,28 +18,25 @@ enum class BoolSetting
     PLAYSPACE_moveShortcutLeft,
     PLAYSPACE_moveShortcutRight,
     PLAYSPACE_dragBounds,
-    PLAYSPACE_allowExternalEdits,
-    PLAYSPACE_oldStyleMotion,
     PLAYSPACE_universeCenteredRotation,
-    PLAYSPACE_enableSeatedMotion,
-    PLAYSPACE_adjustChaperone,
     PLAYSPACE_showLogMatricesButton,
-    PLAYSPACE_simpleRecenter,
-    PLAYSPACE_adjustChaperone2,
-    PLAYSPACE_enableUncalMotion,
-    PLAYSPACE_adjustChaperone3,
-    PLAYSPACE_adjustChaperone4,
+    PLAYSPACE_orientShortcutLeft,
+    PLAYSPACE_orientShortcutRight,
+    PLAYSPACE_orientShortcutCustom,
+    PLAYSPACE_moveShortcutCustom,
+    PLAYSPACE_frameDashboardFix,
+    PLAYSPACE_frameFloorPanelForced,
+    PLAYSPACE_invertSpaceOrient,
 
     APPLICATION_disableVersionCheck,
     APPLICATION_previousShutdownSafe,
     APPLICATION_vsyncDisabled,
-    APPLICATION_crashRecoveryDisabled,
     APPLICATION_enableDebug,
     APPLICATION_enableExclusiveInput,
     APPLICATION_crashRecoveryDisabled2,
-    APPLICATION_openXRWorkAround,
     APPLICATION_autoApplyChaperone,
     APPLICATION_desktopModeToggle,
+    APPLICATION_hideSocials,
 
     AUDIO_pttEnabled,
     AUDIO_pttShowNotification,
@@ -44,7 +44,6 @@ enum class BoolSetting
     AUDIO_micReversePtt,
 
     UTILITY_alarmEnabled,
-    UTILITY_alarmIsModal,
     UTILITY_vrcDebug,
     UTILITY_trackerOverlayEnabled,
 
@@ -112,9 +111,17 @@ enum class StringSetting
     KEYBOARDSHORTCUT_keyPressSystem,
 
     APPLICATION_autoApplyChaperoneName,
+    APPLICATION_language,
+
+    PLAYSPACE_customOrientDevice,
+    PLAYSPACE_leftOrientDevice,
+    PLAYSPACE_rightOrientDevice,
+    PLAYSPACE_leftDragDevice,
+    PLAYSPACE_rightDragDevice,
+    PLAYSPACE_customDragDevice,
 
     // LAST_ENUMERATOR must always be set to the last value
-    LAST_ENUMERATOR = APPLICATION_autoApplyChaperoneName,
+    LAST_ENUMERATOR = PLAYSPACE_customDragDevice,
 };
 
 enum class IntSetting
@@ -125,7 +132,6 @@ enum class IntSetting
     PLAYSPACE_turnComfortFactor,
     PLAYSPACE_frictionPercent,
 
-    APPLICATION_debugState,
     APPLICATION_customTickRateMs,
 
     UTILITY_alarmHour,

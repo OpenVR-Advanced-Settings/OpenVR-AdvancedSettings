@@ -1,4 +1,3 @@
-#include <easylogging++.h>
 #include "AudioManagerPulse.h"
 #include "AudioManagerPulse_internal.h"
 #include "../AudioTabController.h"
@@ -13,6 +12,7 @@ namespace advsettings
 AudioManagerPulse::~AudioManagerPulse()
 {
     restorePulseAudioState();
+    deinitializePulseAudio();
 }
 
 void AudioManagerPulse::init( AudioTabController* controller )

@@ -1,84 +1,76 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-GroupBox {
+SettingsGroupBox {
     id: redirectedGroupBox
     Layout.fillWidth: true
 
-    label: MyText {
-        leftPadding: 10
-        text: "Vestibular Motion (for continuous redirected walking)"
-        bottomPadding: -12
-    }
-    background: Rectangle {
-        color: "transparent"
-        border.color: "#d9dbe0"
-        radius: 8
-    }
+    title: qsTr("Continuous Redirected Walking")
 
     ColumnLayout {
+        spacing: 0
         anchors.fill: parent
 
-        Rectangle {
-            color: "#d9dbe0"
-            height: 1
+        RowLayout {
+            Layout.preferredHeight: rowHeight
             Layout.fillWidth: true
-            Layout.bottomMargin: 3
-        }
 
-      RowLayout{
             MyToggleButton {
                 id: redirectedModeToggle
-                text: "Toggle On/Off"
-                Layout.preferredWidth: 225
+                text: qsTr("On/Off")
+                Layout.fillWidth: true
                 onCheckedChanged: {
                     RotationTabController.setVestibularMotionEnabled(this.checked, true);
-
                 }
             }
-            Item{
+        }
 
-                Layout.fillWidth: true
-            }
+        LineSeparator {
+        }
 
+        RowLayout {
+            Layout.preferredHeight: rowHeight
+            Layout.fillWidth: true
+
+            // Buttons size to their own text.
             MyPushButton {
                 id: imperceptableButton
-                Layout.preferredWidth: 180
-                text:"Imperceptable"
+                text: qsTr("Imperceptable")
                 onClicked: {
                     RotationTabController.setVestibularMotionRadius(22.0)
                 }
-           }
+            }
             MyPushButton {
                 id: lightButton
-                Layout.preferredWidth: 125
-                text:"Light"
+                text: qsTr("Light")
                 onClicked: {
                     RotationTabController.setVestibularMotionRadius(11.0)
                 }
-           }
+            }
             MyPushButton {
                 id: strongButton
-                Layout.preferredWidth: 125
-                text:"Strong"
+                text: qsTr("Strong")
                 onClicked: {
                     RotationTabController.setVestibularMotionRadius(5.0)
                 }
-           }
+            }
             MyPushButton {
                 id: extremeButton
-                Layout.preferredWidth: 125
-                text:"Extreme"
+                text: qsTr("Extreme")
                 onClicked: {
                     RotationTabController.setVestibularMotionRadius(1.0)
                 }
-           }
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
 
             MyText{
-                text: "Radius: "
+                text: qsTr("Radius ")
                 horizontalAlignment: Text.AlignRight
                 Layout.rightMargin: 4
             }
@@ -103,7 +95,7 @@ GroupBox {
                     }
                 }
             }
-      }
+        }
     }
 
 
@@ -115,10 +107,10 @@ GroupBox {
     Connections {
         target: RotationTabController
 
-        onVestibularMotionEnabledChanged:{
+        function onVestibularMotionEnabledChanged(){
          redirectedModeToggle.checked = RotationTabController.vestibularMotionEnabled
         }
-        onVestibularMotionRadiusChanged:{
+        function onVestibularMotionRadiusChanged(){
             redirectedWalkingRadiusText.text =  ((RotationTabController.vestibularMotionRadius).toFixed(2))
         }
     }

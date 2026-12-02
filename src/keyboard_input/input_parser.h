@@ -3,11 +3,9 @@
 #include <vector>
 #include <cctype>
 #include <optional>
-#include <easylogging++.h>
 
 enum class Token
 {
-
     KEY_F1,
     KEY_F2,
     KEY_F3,

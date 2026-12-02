@@ -8,7 +8,7 @@ std::vector<ChaperoneQuadData>
     ChaperoneUtils::_getDistancesToChaperone( const vr::HmdVector3_t& x )
 {
     std::vector<ChaperoneQuadData> result;
-    vr::HmdVector3_t* _cornersPtr = _corners.get();
+    vr::HmdVector3_t* _cornersPtr = _corners.data();
     for ( uint32_t i = 0; i < _quadsCount; i++ )
     {
         uint32_t i2 = ( i + 1 ) % _quadsCount;
@@ -86,26 +86,26 @@ void ChaperoneUtils::loadChaperoneData( bool fromLiveBounds )
 
     if ( _quadsCount > 0 )
     {
-        std::unique_ptr<vr::HmdQuad_t> quadsBuffer(
-            new vr::HmdQuad_t[_quadsCount] );
-        vr::HmdQuad_t* quadsBufferPtr = quadsBuffer.get();
-        _corners.reset( reinterpret_cast<vr::HmdVector3_t*>(
-            new vr::HmdQuad_t[_quadsCount] ) );
-        vr::HmdVector3_t* _cornersPtr = _corners.get();
+        std::vector<vr::HmdQuad_t> quadsBuffer( _quadsCount );
         if ( fromLiveBounds )
         {
-            vr::VRChaperoneSetup()->GetLiveCollisionBoundsInfo( quadsBufferPtr,
-                                                                &_quadsCount );
+            vr::VRChaperoneSetup()->GetLiveCollisionBoundsInfo(
+                quadsBuffer.data(), &_quadsCount );
         }
         else
         {
             vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo(
-                quadsBufferPtr, &_quadsCount );
+                quadsBuffer.data(), &_quadsCount );
         }
+        // The second call can report fewer quads than the first
+        _quadsCount = std::min<uint32_t>(
+            _quadsCount, static_cast<uint32_t>( quadsBuffer.size() ) );
+        _corners.resize( _quadsCount );
 
+        const auto* quadsBufferPtr = quadsBuffer.data();
         for ( uint32_t i = 0; i < _quadsCount; i++ )
         {
-            _cornersPtr[i] = quadsBufferPtr[i].vCorners[0];
+            _corners[i] = quadsBufferPtr[i].vCorners[0];
             uint32_t i2 = ( i + 1 ) % _quadsCount;
             if ( quadsBufferPtr[i].vCorners[3].v[0]
                      != quadsBufferPtr[i2].vCorners[0].v[0]
@@ -118,6 +118,10 @@ void ChaperoneUtils::loadChaperoneData( bool fromLiveBounds )
                 _chaperoneWellFormed = false;
             }
         }
+    }
+    else
+    {
+        _corners.clear();
     }
 }
 

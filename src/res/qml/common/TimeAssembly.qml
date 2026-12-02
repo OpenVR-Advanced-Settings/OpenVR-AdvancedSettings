@@ -1,5 +1,5 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 
@@ -8,7 +8,7 @@ RowLayout {
 
     HourComboBox {
         id: hourBox
-        Layout.preferredWidth: 60
+        Layout.preferredWidth: 72
         onActivated: {
             parent.timeChanged(hourBox.currentIndex,
                                minuteBox.currentIndex,
@@ -21,7 +21,7 @@ RowLayout {
 
     MinuteSecondComboBox {
         id: minuteBox
-        Layout.preferredWidth: 60
+        Layout.preferredWidth: 72
         onActivated: {
             parent.timeChanged(hourBox.currentIndex,
                                minuteBox.currentIndex,
@@ -34,7 +34,7 @@ RowLayout {
 
     MinuteSecondComboBox {
         id: secondBox
-        Layout.preferredWidth: 60
+        Layout.preferredWidth: 72
         onActivated: {
             parent.timeChanged(hourBox.currentIndex,
                                minuteBox.currentIndex,

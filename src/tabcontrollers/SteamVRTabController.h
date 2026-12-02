@@ -11,17 +11,19 @@
 #include "../openvr/lh_console_util.h"
 #include <QDir>
 #include "../openvr/ovr_system_wrapper.h"
+#include "../application_strings.h"
 #include <regex>
 #include <QtWebSockets/QWebSocket>
 #include <QUrl>
 #include <QNetworkRequest>
 #include <QNetworkAccessManager>
-#include "../../third-party/nlhomann/json.hpp"
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonParseError>
 #include <QNetworkReply>
 #include <set>
 #include <regex>
 
-using namespace nlohmann;
 class QQuickWindow;
 // application namespace
 namespace advsettings
@@ -40,6 +42,23 @@ struct DeviceInfo
     std::string dongleType = "n/a";
     std::string serialNumber = "";
     bool hasName = false;
+};
+
+// Binding Request options
+enum class BindingRequestMode
+{
+    Save,
+    Export,
+    Log
+};
+
+//To keep each Request Unique even if multiple overlap
+struct BindingRequest
+{
+    std::string appID = "";
+    std::string ctrlType = "";
+    BindingRequestMode mode = BindingRequestMode::Save;
+    bool setDefault = false;
 };
 
 class SteamVRTabController : public QObject
@@ -94,7 +113,6 @@ private:
     QString m_unparsedDongleString = "";
     QString m_last_pair_sn = "";
     std::string m_lastAppID = "steam.overlay.1009850";
-    bool m_setDefault = false;
 
     std::vector<DeviceInfo> m_deviceList;
 
@@ -104,6 +122,13 @@ private:
     std::vector<QString> getDongleSerialList( std::string deviceString );
     bool isSteamVRTracked( QString sn );
     void applyBindingReq( std::string appID );
+    void postBindingConfig( std::string appID,
+                            std::string ctrlType,
+                            QString absPath );
+    QString gameBindingFilePath( std::string appID, std::string ctrlType );
+    void onGetBindingUrlResponse( QNetworkReply* reply, BindingRequest req );
+    void onGetBindingDataResponse( QNetworkReply* reply,
+                                   const BindingRequest& req );
 
 public:
     void initStage1();
@@ -127,10 +152,8 @@ public:
     QWebSocket m_webSocket;
 
     bool m_adjustBinding = true;
-    void getBindingUrlReq( std::string appID );
-    void getBindingDataReq( std::string steamURL,
-                            std::string appID,
-                            std::string ctrlType );
+    void getBindingUrlReq( BindingRequest req );
+    void getBindingDataReq( std::string steamURL, BindingRequest req );
     bool customBindExists( std::string appID = "",
                            std::string sceneAppID = "",
                            std::string ctrl = "" );
@@ -141,15 +164,18 @@ public:
     bool saveBind( std::string appID,
                    std::string sceneAppID,
                    std::string ctrlType,
-                   json binds,
+                   const QJsonObject& binds,
                    bool def = false );
 
     bool perAppBindEnabled() const;
     void applyAllCustomBindings();
+    void logCurrentBinding();
 
     Q_INVOKABLE void searchRXTX();
 
-    Q_INVOKABLE void launchBindingUI();
+    Q_INVOKABLE void launchBindingUI( QString appID
+                                      = application_strings::applicationKey );
+    Q_INVOKABLE QString getSceneAppID();
 
     Q_INVOKABLE unsigned getRXTXCount();
     Q_INVOKABLE QString getTXList( int i );
@@ -160,6 +186,8 @@ public:
     Q_INVOKABLE void pairDevice( QString sn );
     Q_INVOKABLE void updateRXTXList();
     Q_INVOKABLE void setBindingQMLWrapper( QString appID, bool def = false );
+    Q_INVOKABLE void exportGameBinding();
+    Q_INVOKABLE void importGameBinding();
 
 public slots:
     void onConnected();
@@ -180,9 +208,7 @@ public slots:
     void setPerAppBindEnabled( bool value, bool notify = true );
 
     void restartSteamVR();
-    void onGetBindingUrlResponse( QNetworkReply* reply );
     void onApplyBindingResponse( QNetworkReply* reply );
-    void onGetBindingDataResponse( QNetworkReply* reply );
 
 signals:
 

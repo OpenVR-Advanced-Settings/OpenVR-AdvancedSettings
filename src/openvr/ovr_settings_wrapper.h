@@ -3,7 +3,6 @@
 #include <openvr.h>
 #include <iostream>
 #include <string>
-#include <easylogging++.h>
 #include <utility>
 
 /* Wrapper For OpenVR's IVR settings class, allows us to do our error logging
@@ -18,7 +17,6 @@ enum class SettingsError
 {
     NoError,
     UndefinedError,
-
 };
 
 std::pair<SettingsError, bool> getBool( std::string section,

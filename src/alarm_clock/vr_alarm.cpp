@@ -1,8 +1,12 @@
-#include <easylogging++.h>
 #include "../tabcontrollers/UtilitiesTabController.h"
 #include "vr_alarm.h"
 #include "../openvr/ovr_overlay_wrapper.h"
 #include "../utils/update_rate.h"
+#include "../utils/ImageUtils.h"
+
+#include <QtLogging>
+#include <QtDebug>
+#include <QImage>
 
 namespace alarm_clock
 {
@@ -20,10 +24,17 @@ VrAlarm::VrAlarm()
 
     ovr_overlay_wrapper::hideOverlay( m_alarmOverlayHandle );
 
-    const auto filename = "/res/img/alarm/alarm_activated.png";
-    ovr_overlay_wrapper::setOverlayFromFile( m_alarmOverlayHandle, filename );
+    // Only need to set it once, no need to keep it in memory
+    constexpr QSize k_alarmIconSize( 64, 64 );
+    QImage alarmIcon = utils::renderSvgToImage(
+        ":/qt/qml/AdvancedSettings/img/alarm/alarm.svg", k_alarmIconSize );
+    if ( !alarmIcon.isNull() )
+    {
+        ovr_overlay_wrapper::setOverlayFromQImage( m_alarmOverlayHandle,
+                                                   alarmIcon );
+    }
 
-    ovr_overlay_wrapper::setOverlayWidthInMeters( m_alarmOverlayHandle, 0.3f );
+    ovr_overlay_wrapper::setOverlayWidthInMeters( m_alarmOverlayHandle, 0.02f );
 
     vr::HmdMatrix34_t overlayTransform = { { { 1.0f, 0.0f, 0.0f, 0.12f },
                                              { 0.0f, 1.0f, 0.0f, 0.08f },
@@ -37,6 +48,23 @@ VrAlarm::VrAlarm()
 
 void VrAlarm::eventLoopTick()
 {
+    if ( m_alarmActive )
+    {
+        // Stop after the display time, or early if the user opens the
+        // dashboard (it being open when the alarm fired doesn't count).
+        constexpr auto k_alarmDisplayTime = std::chrono::seconds( 5 );
+        const bool dashboardVisible = vr::VROverlay()->IsDashboardVisible();
+        const bool dashboardOpened = dashboardVisible && !m_dashboardWasVisible;
+        m_dashboardWasVisible = dashboardVisible;
+
+        if ( dashboardOpened
+             || std::chrono::steady_clock::now() - m_alarmShownAt
+                    >= k_alarmDisplayTime )
+        {
+            hideAlarmNotification();
+        }
+    }
+
     if ( updateRate.shouldSubjectNotRun(
              UpdateSubject::UtilitiesTabController ) )
     {
@@ -52,6 +80,17 @@ void VrAlarm::eventLoopTick()
 void VrAlarm::showAlarmNotification()
 {
     ovr_overlay_wrapper::showOverlay( m_alarmOverlayHandle );
+    m_alarmActive = true;
+    m_alarmShownAt = std::chrono::steady_clock::now();
+    m_dashboardWasVisible = vr::VROverlay()->IsDashboardVisible();
+    emit alarmFired();
+}
+
+void VrAlarm::hideAlarmNotification()
+{
+    ovr_overlay_wrapper::hideOverlay( m_alarmOverlayHandle );
+    m_alarmActive = false;
+    emit alarmStopped();
 }
 
 bool VrAlarm::alarmEnabled()
@@ -76,19 +115,10 @@ void VrAlarm::checkAlarmStatus()
                                && timeToAlarmActivation > 0;
     if ( activateAlarm )
     {
-        LOG( INFO ) << "Alarm fired at " << m_alarm.hour() << ":"
-                    << m_alarm.minute() << ":" << m_alarm.second() << ".";
+        qInfo() << "Alarm fired at " << m_alarm.hour() << ":"
+                << m_alarm.minute() << ":" << m_alarm.second() << ".";
         showAlarmNotification();
         setAlarmEnabled( false );
-
-        std::thread t(
-            []( vr::VROverlayHandle_t overlayHandle ) {
-                // This will freeze the overlay for 3 seconds
-                std::this_thread::sleep_for( std::chrono::seconds( 3 ) );
-                ovr_overlay_wrapper::hideOverlay( overlayHandle );
-            },
-            m_alarmOverlayHandle );
-        t.detach();
     }
 }
 
@@ -102,9 +132,10 @@ void VrAlarm::setAlarmTime( const int hour, const int minute, const int second )
 {
     if ( !QTime::isValid( hour, minute, second ) )
     {
-        LOG( ERROR ) << "setAlarmTime passed invalid time values: '" << hour
-                     << "' hours, '" << minute << "' minutes, '" << second
-                     << "' seconds.";
+        qCritical() << "setAlarmTime passed invalid time values: '" << hour
+                    << "' hours, '" << minute << "' minutes, '" << second
+                    << "' seconds.";
+        return;
     }
 
     setSetting( IntSetting::UTILITY_alarmHour, hour );
@@ -117,63 +148,11 @@ void VrAlarm::setAlarmTime( const int hour, const int minute, const int second )
 
 void VrAlarm::modAlarmTime( const int hour, const int minute, const int second )
 {
-    if ( hour > 22 || hour < -22 )
-    {
-        LOG( ERROR ) << "modAlarmTime called with incorrect hour value: '"
-                     << hour << "'. Values not applied.";
-        return;
-    }
-    if ( minute > 58 || minute < -58 )
-    {
-        LOG( ERROR ) << "modAlarmTime called with incorrect minute value: '"
-                     << minute << "'. Values not applied.";
-        return;
-    }
-    if ( second > 58 || minute < -58 )
-    {
-        LOG( ERROR ) << "modAlarmTime called with incorrect second value: '"
-                     << second << "'. Values not applied.";
-        return;
-    }
+    // QTime::addSecs wraps around midnight in both directions.
+    const QTime base = m_alarm.isValid() ? m_alarm : QTime( 0, 0 );
+    const QTime result = base.addSecs( hour * 3600 + minute * 60 + second );
 
-    auto resultingHour = getSetting( IntSetting::UTILITY_alarmHour ) + hour;
-    auto resultingMinute
-        = getSetting( IntSetting::UTILITY_alarmMinute ) + minute;
-    auto resultingSecond
-        = getSetting( IntSetting::UTILITY_alarmSecond ) + second;
-
-    if ( resultingSecond > 59 )
-    {
-        resultingSecond -= 60;
-        resultingMinute += 1;
-    }
-    else if ( resultingSecond < 0 )
-    {
-        resultingSecond += 60;
-        resultingMinute -= 1;
-    }
-
-    if ( resultingMinute > 59 )
-    {
-        resultingMinute -= 60;
-        resultingHour += 1;
-    }
-    else if ( resultingMinute < 0 )
-    {
-        resultingMinute += 60;
-        resultingHour -= 1;
-    }
-
-    if ( resultingHour > 23 )
-    {
-        resultingHour = resultingHour - 24;
-    }
-    else if ( resultingHour < 0 )
-    {
-        resultingHour = resultingHour + 24;
-    }
-
-    setAlarmTime( resultingHour, resultingMinute, resultingSecond );
+    setAlarmTime( result.hour(), result.minute(), result.second() );
 }
 
 int VrAlarm::getAlarmHour()

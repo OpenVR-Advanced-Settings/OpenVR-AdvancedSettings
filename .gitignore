@@ -3,6 +3,7 @@ release
 assets
 bin
 build
+CLAUDE.MD
 Makefile*
 *.vcxproj*
 *.log
@@ -12,7 +13,7 @@ Makefile*
 *.user
 installer/*.exe
 *.user*
-build_scripts/win/__pycache__
-build_scripts/win/current_build.bat
 AdvancedSettings_resource.rc
 .qtc_clangd/
+out/
+CMakeUserPresets.json

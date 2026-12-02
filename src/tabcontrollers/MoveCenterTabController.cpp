@@ -1,8 +1,13 @@
 #include "MoveCenterTabController.h"
 #include <QQuickWindow>
+#include <QtLogging>
+#include <QtDebug>
 #include "../overlaycontroller.h"
+#include "../application_strings.h"
 #include "../quaternion/quaternion.h"
 #include "../settings/settings.h"
+#include "../openvr/ovr_paths_wrapper.h"
+#include "../openvr/ovr_system_wrapper.h"
 
 void rotateCoordinates( double coordinates[3], double angle )
 {
@@ -18,19 +23,19 @@ void rotateCoordinates( double coordinates[3], double angle )
     coordinates[2] = newZ;
 }
 
-void rotateFloatCoordinates( float coordinates[3], float angle )
+// Wraps an angle in degrees into the (-180, 180] range
+float wrapDegrees( float degrees )
 {
-    if ( angle == 0 )
+    float wrapped = std::fmod( degrees, 360.0f );
+    if ( wrapped > 180.0f )
     {
-        return;
+        wrapped -= 360.0f;
     }
-    // crazy casts for compiler warnings
-    float s = static_cast<float>( sin( static_cast<double>( angle ) ) );
-    float c = static_cast<float>( cos( static_cast<double>( angle ) ) );
-    float newX = coordinates[0] * c - coordinates[2] * s;
-    float newZ = coordinates[0] * s + coordinates[2] * c;
-    coordinates[0] = newX;
-    coordinates[2] = newZ;
+    else if ( wrapped <= -180.0f )
+    {
+        wrapped += 360.0f;
+    }
+    return wrapped;
 }
 
 // application namespace
@@ -38,6 +43,9 @@ namespace advsettings
 {
 void MoveCenterTabController::initStage1()
 {
+    // Must run before anything commits or edits the working copy
+    // Mainly for logging don't need this anymore?
+    //captureInitialPose();
     reloadOffsetProfiles();
     m_lastDragUpdateTimePoint = std::chrono::steady_clock::now();
     m_lastGravityUpdateTimePoint = std::chrono::steady_clock::now();
@@ -47,6 +55,66 @@ void MoveCenterTabController::initStage2( OverlayController* var_parent )
 {
     this->parent = var_parent;
     zeroOffsets();
+}
+
+void MoveCenterTabController::captureInitialPose()
+{
+    if ( !vr::VRChaperoneSetup() || !vr::VRSystem() )
+    {
+        qWarning() << "Initial pose: OpenVR interfaces "
+                      "unavailable, initial pose not captured";
+        return;
+    }
+
+    // Make sure the working copy mirrors the live config
+    vr::VRChaperoneSetup()->RevertWorkingCopy();
+
+    InitialPose pose;
+    pose.universeId = vr::VRSystem()->GetUint64TrackedDeviceProperty(
+        vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_CurrentUniverseId_Uint64 );
+    pose.trackingSpace = vr::VRCompositor()
+                             ? vr::VRCompositor()->GetTrackingSpace()
+                             : vr::TrackingUniverseStanding;
+    pose.calibrationState = vr::VRChaperone()
+                                ? vr::VRChaperone()->GetCalibrationState()
+                                : vr::ChaperoneCalibrationState_OK;
+
+    vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
+        &pose.standingZeroPose );
+    vr::VRChaperoneSetup()->GetWorkingSeatedZeroPoseToRawTrackingPose(
+        &pose.seatedZeroPose );
+    vr::VRChaperoneSetup()->GetWorkingPlayAreaSize( &pose.playAreaSizeX,
+                                                    &pose.playAreaSizeZ );
+
+    unsigned quadCount = 0;
+    vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,
+                                                           &quadCount );
+    if ( quadCount > 0 )
+    {
+        pose.collisionBounds.resize( quadCount );
+        vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo(
+            pose.collisionBounds.data(), &quadCount );
+        pose.collisionBounds.resize( quadCount );
+    }
+
+    pose.valid = true;
+    m_initialPose = std::move( pose );
+
+    qInfo() << "Initial pose: universe" << m_initialPose.universeId
+            << "tracking space" << m_initialPose.trackingSpace
+            << "calibration state" << m_initialPose.calibrationState
+            << "bounds quads" << m_initialPose.collisionBounds.size()
+            << "play area" << m_initialPose.playAreaSizeX << "x"
+            << m_initialPose.playAreaSizeZ;
+    qInfo() << "Initial standing zero pose";
+    outputLogHmdMatrix( m_initialPose.standingZeroPose );
+    qInfo() << "Initial seated zero pose";
+    outputLogHmdMatrix( m_initialPose.seatedZeroPose );
+    if ( m_initialPose.calibrationState >= vr::ChaperoneCalibrationState_Error )
+    {
+        qWarning() << "Initial pose captured while calibration "
+                      "state is an error, data may not be reliable";
+    }
 }
 
 void MoveCenterTabController::reloadOffsetProfiles()
@@ -75,6 +143,67 @@ Q_INVOKABLE QString
     {
         return QString::fromStdString( m_offsetProfiles[index].profileName );
     }
+}
+
+std::string trackedDeviceSerial( int index )
+{
+    return ovr_system_wrapper::getStringTrackedProperty(
+               index, vr::Prop_SerialNumber_String )
+        .second;
+}
+
+// Display name used to pick a device in the override dialogs
+QString trackedDeviceDisplayName( int index )
+{
+    auto name = ovr_system_wrapper::getDeviceName( index );
+    // Serial keeps identical device models distinguishable.
+    return QString::fromStdString( name + " (" + trackedDeviceSerial( index )
+                                   + ")" );
+}
+
+// Index of the connected device with the given serial
+vr::TrackedDeviceIndex_t findTrackedDeviceBySerial( const std::string& serial )
+{
+    if ( serial.empty() )
+    {
+        return vr::k_unTrackedDeviceIndexInvalid;
+    }
+    for ( auto index : ovr_system_wrapper::getAllConnectedDevices( true ) )
+    {
+        if ( trackedDeviceSerial( index ) == serial )
+        {
+            return static_cast<vr::TrackedDeviceIndex_t>( index );
+        }
+    }
+    return vr::k_unTrackedDeviceIndexInvalid;
+}
+
+// Index of the connected device with the given display name
+vr::TrackedDeviceIndex_t
+    findTrackedDeviceByDisplayName( const QString& displayName )
+{
+    if ( displayName.isEmpty() )
+    {
+        return vr::k_unTrackedDeviceIndexInvalid;
+    }
+    for ( auto index : ovr_system_wrapper::getAllConnectedDevices( true ) )
+    {
+        if ( trackedDeviceDisplayName( index ) == displayName )
+        {
+            return static_cast<vr::TrackedDeviceIndex_t>( index );
+        }
+    }
+    return vr::k_unTrackedDeviceIndexInvalid;
+}
+
+Q_INVOKABLE QStringList MoveCenterTabController::getTrackedDeviceList()
+{
+    QStringList devices;
+    for ( auto index : ovr_system_wrapper::getAllConnectedDevices( true ) )
+    {
+        devices.append( trackedDeviceDisplayName( index ) );
+    }
+    return devices;
 }
 
 void MoveCenterTabController::addOffsetProfile( QString name )
@@ -116,10 +245,10 @@ void MoveCenterTabController::applyOffsetProfile( unsigned index )
         emit offsetXChanged( m_offsetX );
         emit offsetYChanged( m_offsetY );
         emit offsetZChanged( m_offsetZ );
-        LOG( INFO ) << "Applying Offset Profile:" << profile.profileName
-                    << " X:" << m_offsetX << " Y:" << m_offsetY
-                    << " Z:" << m_offsetZ << " Rotation:"
-                    << ( static_cast<float>( m_rotation ) / 100 );
+        qInfo() << "Applying Offset Profile:" << profile.profileName
+                << " X:" << m_offsetX << " Y:" << m_offsetY
+                << " Z:" << m_offsetZ
+                << " Rotation:" << ( static_cast<float>( m_rotation ) / 100 );
     }
 }
 
@@ -168,10 +297,10 @@ void MoveCenterTabController::outputLogPoses()
     vr::HmdMatrix34_t hmdStanding
         = devicePosesStanding[0].mDeviceToAbsoluteTracking;
 
-    LOG( INFO ) << "";
-    LOG( INFO ) << " ____Begin Matrices Log Ouput__________";
-    LOG( INFO ) << "|";
-    LOG( INFO ) << "HMD POSE (standing universe)";
+    qInfo() << "";
+    qInfo() << " ____Begin Matrices Log Ouput__________";
+    qInfo() << "|";
+    qInfo() << "HMD POSE (standing universe)";
     outputLogHmdMatrix( hmdStanding );
 
     vr::TrackedDevicePose_t devicePosesSeated[vr::k_unMaxTrackedDeviceCount];
@@ -185,7 +314,7 @@ void MoveCenterTabController::outputLogPoses()
     vr::HmdMatrix34_t hmdSeated
         = devicePosesSeated[0].mDeviceToAbsoluteTracking;
 
-    LOG( INFO ) << "HMD POSE (seated universe)";
+    qInfo() << "HMD POSE (seated universe)";
     outputLogHmdMatrix( hmdSeated );
 
     auto leftHand = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
@@ -198,70 +327,65 @@ void MoveCenterTabController::outputLogPoses()
     vr::HmdMatrix34_t rightHandMatrix
         = devicePosesStanding[rightHand].mDeviceToAbsoluteTracking;
 
-    LOG( INFO ) << "LEFT Hand Controller Pose (standing universe)";
+    qInfo() << "LEFT Hand Controller Pose (standing universe)";
     outputLogHmdMatrix( leftHandMatrix );
 
-    LOG( INFO ) << "RIGHT Hand Controller Pose (standing universe)";
+    qInfo() << "RIGHT Hand Controller Pose (standing universe)";
     outputLogHmdMatrix( rightHandMatrix );
 
     vr::HmdMatrix34_t standingZero;
     vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
         &standingZero );
-    LOG( INFO ) << "GetWorkingStandingZeroPoseToRawTrackingPose";
+    qInfo() << "GetWorkingStandingZeroPoseToRawTrackingPose";
     outputLogHmdMatrix( standingZero );
 
     vr::HmdMatrix34_t seatedZero;
     vr::VRChaperoneSetup()->GetWorkingSeatedZeroPoseToRawTrackingPose(
         &seatedZero );
-    LOG( INFO ) << "GetWorkingSeatedZeroPoseToRawTrackingPose";
+    qInfo() << "GetWorkingSeatedZeroPoseToRawTrackingPose";
     outputLogHmdMatrix( seatedZero );
 
     vr::HmdMatrix34_t seatedZeroLive;
     vr::VRChaperoneSetup()->GetLiveSeatedZeroPoseToRawTrackingPose(
         &seatedZeroLive );
-    LOG( INFO ) << "GetLiveSeatedZeroPoseToRawTrackingPose";
+    qInfo() << "GetLiveSeatedZeroPoseToRawTrackingPose";
     outputLogHmdMatrix( seatedZeroLive );
 
     vr::HmdMatrix34_t seatedToStandingAbsolute
         = vr::VRSystem()->GetSeatedZeroPoseToStandingAbsoluteTrackingPose();
-    LOG( INFO ) << "GetSeatedZeroPoseToStandingAbsoluteTrackingPose";
+    qInfo() << "GetSeatedZeroPoseToStandingAbsoluteTrackingPose";
     outputLogHmdMatrix( seatedToStandingAbsolute );
 
-    LOG( INFO ) << "m_universeCenterForReset";
+    qInfo() << "m_universeCenterForReset";
     outputLogHmdMatrix( m_universeCenterForReset );
 
-    LOG( INFO ) << "m_seatedCenterForReset";
+    qInfo() << "m_seatedCenterForReset";
     outputLogHmdMatrix( m_seatedCenterForReset );
 
-    LOG( INFO ) << "|____End Matrices Log Ouput____________";
-    LOG( INFO ) << "";
+    qInfo() << "|____End Matrices Log Ouput____________";
+    qInfo() << "";
 }
 
 void MoveCenterTabController::outputLogHmdMatrix( vr::HmdMatrix34_t hmdMatrix )
 {
-    LOG( INFO ) << hmdMatrix.m[0][0] << "\t\t\t" << hmdMatrix.m[0][1]
-                << "\t\t\t" << hmdMatrix.m[0][2] << "\t\t\t"
-                << hmdMatrix.m[0][3];
-    LOG( INFO ) << hmdMatrix.m[1][0] << "\t\t\t" << hmdMatrix.m[1][1]
-                << "\t\t\t" << hmdMatrix.m[1][2] << "\t\t\t"
-                << hmdMatrix.m[1][3];
-    LOG( INFO ) << hmdMatrix.m[2][0] << "\t\t\t" << hmdMatrix.m[2][1]
-                << "\t\t\t" << hmdMatrix.m[2][2] << "\t\t\t"
-                << hmdMatrix.m[2][3];
+    qInfo() << hmdMatrix.m[0][0] << "\t\t\t" << hmdMatrix.m[0][1] << "\t\t\t"
+            << hmdMatrix.m[0][2] << "\t\t\t" << hmdMatrix.m[0][3];
+    qInfo() << hmdMatrix.m[1][0] << "\t\t\t" << hmdMatrix.m[1][1] << "\t\t\t"
+            << hmdMatrix.m[1][2] << "\t\t\t" << hmdMatrix.m[1][3];
+    qInfo() << hmdMatrix.m[2][0] << "\t\t\t" << hmdMatrix.m[2][1] << "\t\t\t"
+            << hmdMatrix.m[2][2] << "\t\t\t" << hmdMatrix.m[2][3];
 
     float atan2Yaw = std::atan2( hmdMatrix.m[0][2], hmdMatrix.m[2][2] );
-    LOG( INFO ) << "atan2 Yaw Calculation:  " << atan2Yaw << "radians  "
-                << ( ( static_cast<double>( atan2Yaw )
-                       * k_radiansToCentidegrees )
-                     / 100 )
-                << "degrees";
+    qInfo() << "atan2 Yaw Calculation:  " << atan2Yaw << "radians  "
+            << ( ( static_cast<double>( atan2Yaw ) * k_radiansToCentidegrees )
+                 / 100 )
+            << "degrees";
 
     vr::HmdQuaternion_t hmdQuat = quaternion::fromHmdMatrix34( hmdMatrix );
     double hmdQuatYaw = quaternion::getYaw( hmdQuat );
-    LOG( INFO ) << "Quaternion Yaw Calculation:  " << hmdQuatYaw << "radians  "
-                << ( ( hmdQuatYaw * k_radiansToCentidegrees ) / 100 )
-                << "degrees";
-    LOG( INFO ) << "";
+    qInfo() << "Quaternion Yaw Calculation:  " << hmdQuatYaw << "radians  "
+            << ( ( hmdQuatYaw * k_radiansToCentidegrees ) / 100 ) << "degrees";
+    qInfo() << "";
 }
 
 int MoveCenterTabController::trackingUniverse() const
@@ -274,17 +398,11 @@ void MoveCenterTabController::setTrackingUniverse( int value, bool notify )
     if ( m_trackingUniverse != value )
     {
         vr::VRChaperoneSetup()->HideWorkingSetPreview();
-        //TODO verify
-        // if ( !m_roomSetupModeDetected && value == vr::TrackingUniverseStanding )
-        // {
-        //     reset();
-        // }
-
         m_trackingUniverse = value;
         if ( notify )
         {
             emit trackingUniverseChanged( m_trackingUniverse );
-            LOG( INFO ) << "Tracking Universe: " << m_trackingUniverse;
+            qInfo() << "Tracking Universe: " << m_trackingUniverse;
         }
     }
 }
@@ -328,6 +446,45 @@ void MoveCenterTabController::setOffsetZ( float value, bool notify )
     }
 }
 
+float MoveCenterTabController::offsetRoll() const
+{
+    return m_roll;
+}
+
+void MoveCenterTabController::setOffsetRoll( float value, bool notify )
+{
+    if ( m_roll != value )
+    {
+        modOffsetRoll( value - m_roll, notify );
+    }
+}
+
+float MoveCenterTabController::offsetPitch() const
+{
+    return m_pitch;
+}
+
+void MoveCenterTabController::setOffsetPitch( float value, bool notify )
+{
+    if ( m_pitch != value )
+    {
+        modOffsetPitch( value - m_pitch, notify );
+    }
+}
+
+float MoveCenterTabController::offsetYaw() const
+{
+    return m_yaw;
+}
+
+void MoveCenterTabController::setOffsetYaw( float value, bool notify )
+{
+    if ( m_yaw != value )
+    {
+        modOffsetYaw( value - m_yaw, notify );
+    }
+}
+
 int MoveCenterTabController::rotation() const
 {
     return m_rotation;
@@ -354,45 +511,42 @@ void MoveCenterTabController::setRotation( int value, bool notify )
 
         double angle = ( value - m_rotation ) * k_centidegreesToRadians;
 
-        // Get hmd pose matrix.
+        // Get hmd pose matrix. Raw poses don't include our rotation or
+        // orientation, so the pivot stays right while the space is tilted.
         vr::TrackedDevicePose_t
             devicePosesForRot[vr::k_unMaxTrackedDeviceCount];
-
-        // source must be current universe
-        if ( m_trackingUniverse == vr::TrackingUniverseSeated )
-        {
-            vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
-                vr::TrackingUniverseSeated,
-                0.0f,
-                devicePosesForRot,
-                vr::k_unMaxTrackedDeviceCount );
-        }
-        else
-        {
-            vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
-                vr::TrackingUniverseStanding,
-                0.0f,
-                devicePosesForRot,
-                vr::k_unMaxTrackedDeviceCount );
-        }
+        vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
+            vr::TrackingUniverseRawAndUncalibrated,
+            0.0f,
+            devicePosesForRot,
+            vr::k_unMaxTrackedDeviceCount );
 
         vr::HmdMatrix34_t oldHmdPos
             = devicePosesForRot[0].mDeviceToAbsoluteTracking;
 
-        // Set up xyz coordinate values from pose matrix.
-        double oldHmdXyz[3] = { static_cast<double>( oldHmdPos.m[0][3] ),
-                                static_cast<double>( oldHmdPos.m[1][3] ),
-                                static_cast<double>( oldHmdPos.m[2][3] ) };
-        double newHmdXyz[3] = { static_cast<double>( oldHmdPos.m[0][3] ),
-                                static_cast<double>( oldHmdPos.m[1][3] ),
-                                static_cast<double>( oldHmdPos.m[2][3] ) };
+        // center must match the current universe
+        const vr::HmdMatrix34_t& center
+            = m_trackingUniverse == vr::TrackingUniverseSeated
+                  ? m_seatedCenterForReset
+                  : m_universeCenterForReset;
 
-        // Convert oldHmdXyz into un-rotated coordinates.
-        double oldAngle = -m_rotation * k_centidegreesToRadians;
-        rotateCoordinates( oldHmdXyz, oldAngle );
+        // Get the hmd in un-rotated coordinates relative to the space
+        // origin: along the center's axes, minus the offsets.
+        vr::HmdVector3_t rawHmdXyz;
+        for ( unsigned i = 0; i < 3; i++ )
+        {
+            rawHmdXyz.v[i] = oldHmdPos.m[i][3] - center.m[i][3];
+        }
+        vr::HmdVector3_t centerHmdXyz;
+        utils::matMul33( centerHmdXyz, rawHmdXyz, center );
+        double oldHmdXyz[3]
+            = { static_cast<double>( centerHmdXyz.v[0] - m_offsetX ),
+                static_cast<double>( centerHmdXyz.v[1] - m_offsetY ),
+                static_cast<double>( centerHmdXyz.v[2] - m_offsetZ ) };
+        double newHmdXyz[3] = { oldHmdXyz[0], oldHmdXyz[1], oldHmdXyz[2] };
 
         // Set newHmdXyz to have additional rotation from incoming angle change.
-        rotateCoordinates( newHmdXyz, oldAngle - angle );
+        rotateCoordinates( newHmdXyz, -angle );
 
         // find difference in x,z offset due to incoming angle change
         // (coordinates are in un-rotated axis).
@@ -509,6 +663,249 @@ void MoveCenterTabController::setMoveShortcutLeft( bool value, bool notify )
     }
 }
 
+bool MoveCenterTabController::moveShortcutCustom() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_moveShortcutCustom );
+}
+
+void MoveCenterTabController::setMoveShortcutCustom( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_moveShortcutCustom,
+                          value );
+
+    if ( notify )
+    {
+        emit moveShortcutCustomChanged( value );
+    }
+}
+
+bool MoveCenterTabController::orientShortcutRight() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_orientShortcutRight );
+}
+
+void MoveCenterTabController::setOrientShortcutRight( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_orientShortcutRight,
+                          value );
+
+    if ( notify )
+    {
+        emit orientShortcutRightChanged( value );
+    }
+}
+
+bool MoveCenterTabController::orientShortcutLeft() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_orientShortcutLeft );
+}
+
+void MoveCenterTabController::setOrientShortcutLeft( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_orientShortcutLeft,
+                          value );
+
+    if ( notify )
+    {
+        emit orientShortcutLeftChanged( value );
+    }
+}
+
+bool MoveCenterTabController::orientShortcutCustom() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_orientShortcutCustom );
+}
+
+void MoveCenterTabController::setOrientShortcutCustom( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_orientShortcutCustom,
+                          value );
+
+    if ( notify )
+    {
+        emit orientShortcutCustomChanged( value );
+    }
+}
+
+// Display name of a saved override device, only the serial is saved
+QString overrideDeviceDisplayName( settings::StringSetting setting )
+{
+    auto serial = settings::getSetting( setting );
+    auto index = findTrackedDeviceBySerial( serial );
+    if ( index == vr::k_unTrackedDeviceIndexInvalid )
+    {
+        // not connected, the name isn't known so show the serial alone
+        return QString::fromStdString( serial );
+    }
+    return trackedDeviceDisplayName( static_cast<int>( index ) );
+}
+
+// Takes a display name from getTrackedDeviceList, empty clears the device.
+// Returns false if the device isn't connected, the setting is left as is.
+bool saveOverrideDevice( settings::StringSetting setting,
+                         const QString& displayName )
+{
+    std::string serial;
+    if ( !displayName.isEmpty() )
+    {
+        auto index = findTrackedDeviceByDisplayName( displayName );
+        if ( index == vr::k_unTrackedDeviceIndexInvalid )
+        {
+            qWarning() << "Override device not connected:" << displayName;
+            return false;
+        }
+        serial = trackedDeviceSerial( static_cast<int>( index ) );
+    }
+    settings::setSetting( setting, serial );
+    return true;
+}
+
+QString MoveCenterTabController::leftOrientDevice() const
+{
+    return overrideDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_leftOrientDevice );
+}
+
+void MoveCenterTabController::setLeftOrientDevice( QString value, bool notify )
+{
+    if ( !saveOverrideDevice(
+             settings::StringSetting::PLAYSPACE_leftOrientDevice, value ) )
+    {
+        return;
+    }
+    // follow the new device if the left orient is held
+    if ( m_activeOrientSource == OrientSource::LeftHand )
+    {
+        setActiveOrientSource( OrientSource::LeftHand );
+    }
+
+    if ( notify )
+    {
+        emit leftOrientDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::rightOrientDevice() const
+{
+    return overrideDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_rightOrientDevice );
+}
+
+void MoveCenterTabController::setRightOrientDevice( QString value, bool notify )
+{
+    if ( !saveOverrideDevice(
+             settings::StringSetting::PLAYSPACE_rightOrientDevice, value ) )
+    {
+        return;
+    }
+    // follow the new device if the right orient is held
+    if ( m_activeOrientSource == OrientSource::RightHand )
+    {
+        setActiveOrientSource( OrientSource::RightHand );
+    }
+
+    if ( notify )
+    {
+        emit rightOrientDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::customOrientDevice() const
+{
+    return overrideDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_customOrientDevice );
+}
+
+void MoveCenterTabController::setCustomOrientDevice( QString value,
+                                                     bool notify )
+{
+    if ( !saveOverrideDevice(
+             settings::StringSetting::PLAYSPACE_customOrientDevice, value ) )
+    {
+        return;
+    }
+    // follow the new device if the custom orient is held
+    if ( m_activeOrientSource == OrientSource::Custom )
+    {
+        setActiveOrientSource( OrientSource::Custom );
+    }
+
+    if ( notify )
+    {
+        emit customOrientDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::leftDragDevice() const
+{
+    return overrideDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_leftDragDevice );
+}
+
+void MoveCenterTabController::setLeftDragDevice( QString value, bool notify )
+{
+    if ( !saveOverrideDevice( settings::StringSetting::PLAYSPACE_leftDragDevice,
+                              value ) )
+    {
+        return;
+    }
+    // follow the new device if a drag is active
+    m_dragOverrideDirty = true;
+
+    if ( notify )
+    {
+        emit leftDragDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::rightDragDevice() const
+{
+    return overrideDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_rightDragDevice );
+}
+
+void MoveCenterTabController::setRightDragDevice( QString value, bool notify )
+{
+    if ( !saveOverrideDevice(
+             settings::StringSetting::PLAYSPACE_rightDragDevice, value ) )
+    {
+        return;
+    }
+    // follow the new device if a drag is active
+    m_dragOverrideDirty = true;
+
+    if ( notify )
+    {
+        emit rightDragDeviceChanged( value );
+    }
+}
+
+QString MoveCenterTabController::customDragDevice() const
+{
+    return overrideDeviceDisplayName(
+        settings::StringSetting::PLAYSPACE_customDragDevice );
+}
+
+void MoveCenterTabController::setCustomDragDevice( QString value, bool notify )
+{
+    if ( !saveOverrideDevice(
+             settings::StringSetting::PLAYSPACE_customDragDevice, value ) )
+    {
+        return;
+    }
+    // follow the new device if a drag is active
+    m_dragOverrideDirty = true;
+
+    if ( notify )
+    {
+        emit customDragDeviceChanged( value );
+    }
+}
+
 bool MoveCenterTabController::turnBindLeft() const
 {
     return settings::getSetting(
@@ -563,6 +960,35 @@ void MoveCenterTabController::setDragBounds( bool value, bool notify )
     {
         emit dragBoundsChanged( value );
     }
+}
+
+bool MoveCenterTabController::frameDashboardFix() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_frameDashboardFix );
+}
+
+void MoveCenterTabController::setFrameDashboardFix( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_frameDashboardFix,
+                          value );
+
+    if ( notify )
+    {
+        emit frameDashboardFixChanged( value );
+    }
+}
+
+bool MoveCenterTabController::invertSpaceOrient() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_invertSpaceOrient );
+}
+
+void MoveCenterTabController::setInvertSpaceOrient( bool value )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_invertSpaceOrient,
+                          value );
 }
 
 bool MoveCenterTabController::turnBounds() const
@@ -826,6 +1252,54 @@ void MoveCenterTabController::setLockZ( bool value, bool notify )
     }
 }
 
+bool MoveCenterTabController::lockRollToggle() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_lockRollToggle );
+}
+
+void MoveCenterTabController::setLockRoll( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_lockRollToggle,
+                          value );
+    if ( notify )
+    {
+        emit requireLockRollChanged( value );
+    }
+}
+
+bool MoveCenterTabController::lockPitchToggle() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_lockPitchToggle );
+}
+
+void MoveCenterTabController::setLockPitch( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_lockPitchToggle,
+                          value );
+    if ( notify )
+    {
+        emit requireLockPitchChanged( value );
+    }
+}
+
+bool MoveCenterTabController::lockYawToggle() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_lockYawToggle );
+}
+
+void MoveCenterTabController::setLockYaw( bool value, bool notify )
+{
+    settings::setSetting( settings::BoolSetting::PLAYSPACE_lockYawToggle,
+                          value );
+    if ( notify )
+    {
+        emit requireLockYawChanged( value );
+    }
+}
+
 bool MoveCenterTabController::showLogMatricesButton() const
 {
     return settings::getSetting(
@@ -902,6 +1376,42 @@ void MoveCenterTabController::modOffsetZ( float value, bool notify )
     }
 }
 
+void MoveCenterTabController::modOffsetRoll( float value, bool notify )
+{
+    if ( !lockRollToggle() )
+    {
+        m_roll = wrapDegrees( m_roll + value );
+        if ( notify )
+        {
+            emit offsetRollChanged( m_roll );
+        }
+    }
+}
+
+void MoveCenterTabController::modOffsetPitch( float value, bool notify )
+{
+    if ( !lockPitchToggle() )
+    {
+        m_pitch = wrapDegrees( m_pitch + value );
+        if ( notify )
+        {
+            emit offsetPitchChanged( m_pitch );
+        }
+    }
+}
+
+void MoveCenterTabController::modOffsetYaw( float value, bool notify )
+{
+    if ( !lockYawToggle() )
+    {
+        m_yaw = wrapDegrees( m_yaw + value );
+        if ( notify )
+        {
+            emit offsetYawChanged( m_yaw );
+        }
+    }
+}
+
 void MoveCenterTabController::shutdown()
 {
     vr::VRChaperoneSetup()->RevertWorkingCopy();
@@ -909,45 +1419,118 @@ void MoveCenterTabController::shutdown()
 
 void MoveCenterTabController::incomingZeroReset()
 {
-    // Calibration state is ultimately no longer a safety issue per discussions
-    // with valve (the warnings/error's dont' mean anything for out context)
-    // However It does appear to effect the recenter method (potentially other
-    // aspects) IN mixed tracking environments I get this issue, the check if
-    // there is an error and apply autosaved profile is hopefully a workaround
+    const uint64_t currentUniverse
+        = vr::VRSystem()->GetUint64TrackedDeviceProperty(
+            vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_CurrentUniverseId_Uint64 );
+    qInfo() << "Curr Universe zero reset: " << currentUniverse
+            << " prev universe: " << m_previousUniverseId;
+    //11/3/2026, as of date, frame is only headset that is handled this way
+    if ( isFrameHmd() )
+    {
+        //These handle Special Case Where Frame is in IMU only mode
+        //Hardcoded in valve's code at 424242 universe
+        if ( currentUniverse == k_vrlinkFallbackUniverse )
+        {
+            qInfo()
+                << "Ignoring zero pose reset in the fallback universe 424242";
+            updateSpace( true );
+            m_previousUniverseId = currentUniverse;
+            return;
+        }
+        if ( m_previousUniverseId == k_vrlinkFallbackUniverse )
+        {
+            qInfo()
+                << "Zero pose reset after leaving the fallback universe 424242";
+            m_previousUniverseId = currentUniverse;
+            updateSpace( true );
+            return;
+        }
+        //TODO check if we need this for ARM, I think arm is covered, as we
+        //shouldn't relocalize because of special initialization
+    }
 
-    //auto calState = vr::VRChaperone()->GetCalibrationState();
-    //LOG( INFO ) << "Calibration State on Recenter is: " << calState;
+    applyZeroResetRecenter();
+}
 
-    //TODO 8/3/2026 SteamFrame May Need special handling, will discuss With Valve currently
-    //reset zero pose seems to move floor level as well as our changes, requiring 2 resets to set at correct level
-    //or we could potentially not apply our offset during this process
+void MoveCenterTabController::applyZeroResetRecenter()
+{
     float offset[3] = { 0, 0, 0 };
-    offset[1] = -m_offsetY;
-    //TODO set universe center and seated recenter as 0 for this part
+    //VERIFY is this desired behavior
+    if ( !isFrameHmd() )
+    {
+        offset[1] = -m_offsetY;
+    }
     vr::VRChaperoneSetup()->RevertWorkingCopy();
     vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
         &m_universeCenterForReset );
     vr::VRChaperoneSetup()->GetWorkingSeatedZeroPoseToRawTrackingPose(
         &m_seatedCenterForReset );
-    addOffset(offset);
-    resetOffsets(true);
-    //reset();
-    return;
+    addOffset( offset );
+    resetOffsets( true );
 }
 
-//TODO 9/4/26 This needs to be looked at This moves the chaperone, and seems to do same thing as
-//zerooffsets....
-void MoveCenterTabController::reset()
+bool MoveCenterTabController::isFrameHmd() const
 {
-    // DO NOT attempt to apply autosaved profile on reset, as it is triggered by
-    // the apply chaperone profile Side effects are bad!
-    //auto calState = vr::VRChaperone()->GetCalibrationState();
-    //LOG( INFO ) << "Calibration State on Reset is: " << calState;
+    return ovr_system_wrapper::getStringTrackedProperty(
+               vr::k_unTrackedDeviceIndex_Hmd, vr::Prop_ControllerType_String )
+               .second
+           == "frame_hmd";
+}
 
+bool MoveCenterTabController::frameDashboardFixApplies() const
+{
+    return !application_strings::k_nativeHeadsetBuild && frameDashboardFix()
+           && isFrameHmd();
+}
+
+//Moves current location to origin, this is useful for dashboard menu's on
+//frame.
+void MoveCenterTabController::moveToOrigin()
+{
+    if ( m_atDashboardOrigin || !frameDashboardFixApplies() )
+    {
+        return;
+    }
     if ( !m_chaperoneBasisAcquired )
     {
-        LOG( WARNING ) << "WARNING: Attempted reset offsets before chaperone "
-                          "basis is acquired!";
+        qInfo() << "Frame dashboard fix: chaperone basis not acquired, not "
+                   "moving to origin";
+        return;
+    }
+
+    vr::HmdMatrix34_t standingZero = m_universeCenterForReset;
+    vr::VRChaperoneSetup()->SetWorkingStandingZeroPoseToRawTrackingPose(
+        &standingZero );
+    if ( m_trackingUniverse == vr::TrackingUniverseSeated
+         || m_trackingUniverse == vr::TrackingUniverseRawAndUncalibrated )
+    {
+        vr::HmdMatrix34_t seatedZero = m_seatedCenterForReset;
+        vr::VRChaperoneSetup()->SetWorkingSeatedZeroPoseToRawTrackingPose(
+            &seatedZero );
+    }
+    vr::VRChaperoneSetup()->ShowWorkingSetPreview();
+    m_atDashboardOrigin = true;
+}
+
+//returns from origin to current drag position.
+void MoveCenterTabController::returnFromOrigin()
+{
+    if ( !m_atDashboardOrigin )
+    {
+        return;
+    }
+    m_atDashboardOrigin = false;
+    updateSpace( true );
+}
+
+//TODO 9/4/26 This needs to be looked at This moves the chaperone, and seems to
+//do same thing as zerooffsets....
+void MoveCenterTabController::reset()
+{
+    if ( !m_chaperoneBasisAcquired )
+    {
+        qWarning() << "WARNING: Attempted reset offsets before chaperone "
+                      "basis is acquired!";
         return;
     }
     m_heightToggle = false;
@@ -955,23 +1538,25 @@ void MoveCenterTabController::reset()
     m_oldOffsetX = 0.0f;
     m_oldOffsetY = 0.0f;
     m_oldOffsetZ = 0.0f;
+    m_oldRoll = 0.0f;
+    m_oldPitch = 0.0f;
+    m_oldYaw = 0.0f;
     m_oldRotation = 0;
     m_offsetX = 0.0f;
     m_offsetY = 0.0f;
     m_offsetZ = 0.0f;
+    m_roll = 0.0f;
+    m_pitch = 0.0f;
+    m_yaw = 0.0f;
     m_rotation = 0;
     m_lastControllerPosition[0] = 0.0f;
     m_lastControllerPosition[1] = 0.0f;
     m_lastControllerPosition[2] = 0.0f;
-    m_lastMoveHand = vr::TrackedControllerRole_Invalid;
+    m_lastDragSource = DragSource::None;
     m_lastRotateHand = vr::TrackedControllerRole_Invalid;
 
-    // Option 1: Does not save
     updateSpace( true );
     updateChaperoneResetData();
-
-    // Option 2: on reset will recenter play area
-    // applyChaperoneResetData();
 
     // For Center Marker
     // Needs to happen after apply chaperone
@@ -986,7 +1571,6 @@ void MoveCenterTabController::reset()
             vr::VRChaperoneSetup()->GetWorkingSeatedZeroPoseToRawTrackingPose(
                 &temp );
             m_offsetmatrix.m[1][3] = temp.m[1][3];
-            // TODO check orientation
         }
         else
         {
@@ -999,6 +1583,9 @@ void MoveCenterTabController::reset()
     emit offsetXChanged( m_offsetX );
     emit offsetYChanged( m_offsetY );
     emit offsetZChanged( m_offsetZ );
+    emit offsetRollChanged( m_roll );
+    emit offsetPitchChanged( m_pitch );
+    emit offsetYawChanged( m_yaw );
     emit rotationChanged( m_rotation );
 }
 
@@ -1022,129 +1609,123 @@ void MoveCenterTabController::zeroOffsets()
                            - ( m_rotation * k_centidegreesToRadians ) );
     if ( abs( currentCenterXyz[0] ) > k_maxOpenvrCommitOffset )
     {
-        LOG( INFO ) << "Attempted Zero Offsets out of commit bounds ( X: "
-                    << currentCenterXyz[0] << " )";
-        LOG( INFO ) << "GetWorkingStandingZeroPoseToRawTrackingPose";
+        qInfo() << "Attempted Zero Offsets out of commit bounds ( X: "
+                << currentCenterXyz[0] << " )";
+        qInfo() << "GetWorkingStandingZeroPoseToRawTrackingPose";
         outputLogHmdMatrix( currentCenter );
         // if reset happens before init is complete we set the universe
         // center to the raw tracking zero point
         reset();
         if ( !m_chaperoneBasisAcquired )
         {
-            LOG( WARNING )
-                << "<[!]><[!]>EXECUTED RESET BEFORE BASIS "
-                   "ACQUIRED<[!]><[!]> "
-                   "Setting universe center to raw tracking zero point.";
+            qWarning() << "<[!]><[!]>EXECUTED RESET BEFORE BASIS "
+                          "ACQUIRED<[!]><[!]> "
+                          "Setting universe center to raw tracking zero point.";
         }
         else
         {
-            LOG( INFO ) << "-Resetting offsets-";
+            qInfo() << "-Resetting offsets-";
         }
     }
     else if ( abs( currentCenterXyz[1] ) > k_maxOpenvrCommitOffset )
     {
-        LOG( INFO ) << "Attempted Zero Offsets out of commit bounds ( Y: "
-                    << currentCenterXyz[1] << " )";
-        LOG( INFO ) << "GetWorkingStandingZeroPoseToRawTrackingPose";
+        qInfo() << "Attempted Zero Offsets out of commit bounds ( Y: "
+                << currentCenterXyz[1] << " )";
+        qInfo() << "GetWorkingStandingZeroPoseToRawTrackingPose";
         outputLogHmdMatrix( currentCenter );
         // if reset happens before init is complete we set the universe
         // center to the raw tracking zero point
         reset();
         if ( !m_chaperoneBasisAcquired )
         {
-            LOG( WARNING )
-                << "<[!]><[!]>EXECUTED RESET BEFORE BASIS "
-                   "ACQUIRED<[!]><[!]> "
-                   "Setting universe center to raw tracking zero point.";
+            qWarning() << "<[!]><[!]>EXECUTED RESET BEFORE BASIS "
+                          "ACQUIRED<[!]><[!]> "
+                          "Setting universe center to raw tracking zero point.";
         }
         else
         {
-            LOG( INFO ) << "-Resetting offsets-";
+            qInfo() << "-Resetting offsets-";
         }
     }
     else if ( abs( currentCenterXyz[2] ) > k_maxOpenvrCommitOffset )
     {
-        LOG( INFO ) << "Attempted Zero Offsets out of commit bounds ( Z: "
-                    << currentCenterXyz[2] << " )";
-        LOG( INFO ) << "GetWorkingStandingZeroPoseToRawTrackingPose";
+        qInfo() << "Attempted Zero Offsets out of commit bounds ( Z: "
+                << currentCenterXyz[2] << " )";
+        qInfo() << "GetWorkingStandingZeroPoseToRawTrackingPose";
         outputLogHmdMatrix( currentCenter );
         // if reset happens before init is complete we set the universe
         // center to the raw tracking zero point
         reset();
         if ( !m_chaperoneBasisAcquired )
         {
-            LOG( WARNING )
-                << "<[!]><[!]>EXECUTED RESET BEFORE BASIS "
-                   "ACQUIRED<[!]><[!]> "
-                   "Setting universe center to raw tracking zero point.";
+            qWarning() << "<[!]><[!]>EXECUTED RESET BEFORE BASIS "
+                          "ACQUIRED<[!]><[!]> "
+                          "Setting universe center to raw tracking zero point.";
         }
         else
         {
-            LOG( INFO ) << "-Resetting offsets-";
+            qInfo() << "-Resetting offsets-";
         }
     }
     m_oldOffsetX = 0.0f;
     m_oldOffsetY = 0.0f;
     m_oldOffsetZ = 0.0f;
+    m_oldRoll = 0.0f;
+    m_oldPitch = 0.0f;
+    m_oldYaw = 0.0f;
     m_oldRotation = 0;
     m_offsetX = 0.0f;
     m_offsetY = 0.0f;
     m_offsetZ = 0.0f;
+    m_roll = 0.0f;
+    m_pitch = 0.0f;
+    m_yaw = 0.0f;
     m_rotation = 0;
     emit offsetXChanged( m_offsetX );
     emit offsetYChanged( m_offsetY );
     emit offsetZChanged( m_offsetZ );
+    emit offsetRollChanged( m_roll );
+    emit offsetPitchChanged( m_pitch );
+    emit offsetYawChanged( m_yaw );
     emit rotationChanged( m_rotation );
     updateChaperoneResetData();
     m_pendingZeroOffsets = false;
     if ( !m_chaperoneBasisAcquired )
     {
-        //TODO 8/3/2026, leaving this as is currently, Due to unreliable chaperone state information in current SteamVR versions
-        //this initilization can cause issues.
-        //m_initComplete = true;
+        //8/3/2026, leaving this as is currently, Due to unreliable chaperone
+        //state information in current SteamVR versions this initilization can
+        //cause issues. m_initComplete = true;
         //parent->m_chaperoneTabController.createNewAutosaveProfile();
         if ( !m_initComplete )
         {
             setTrackingUniverse( vr::VRCompositor()->GetTrackingSpace() );
-            //if ( parent->isPreviousShutdownSafe() )
-            //{
-                auto calState = vr::VRChaperone()->GetCalibrationState();
-                if ( calState != 200 )
+            auto calState = vr::VRChaperone()->GetCalibrationState();
+            if ( calState != 200 )
+            {
+                // all init complete, safe to autosave chaperone profile
+                parent->m_chaperoneTabController.createNewAutosaveProfile();
+
+                //On Native This will essentially apply the floor adjust
+                //automatically On Streamed this will force bring up the floor
+                //adjust option. I hate this, but this allows limited amount of
+                //drawbacks.
+                if ( isFrameHmd() )
                 {
-                    // all init complete, safe to autosave chaperone profile
-                    parent->m_chaperoneTabController.createNewAutosaveProfile();
-                    m_initComplete = true;
-                    m_chaperoneBasisAcquired = true;
-                    LOG( INFO ) << "Chaperone Initilization Complete, Space Drag Now Enabled";
+                    parent->m_fixFloorTabController.adjustFloorHeight();
                 }
-            //}
-            // else
-            // {
-            //     // shutdown was unsafe last session!
-            //     LOG( WARNING ) << "DETECTED UNSAFE SHUTDOWN FROM LAST SESSION";
-            //     m_initComplete = false;
-            //     if ( !parent->crashRecoveryDisabled() )
-            //     {
-            //         parent->m_chaperoneTabController.applyAutosavedProfile();
-            //         LOG( INFO ) << "Applying last good chaperone "
-            //                        "profile autosave";
-            //     }
-            // }
-            // // Now mark previous shutdown as unsafe in case we crash
-            // // some time during this session. Previous shutdown will be
-            // // marked as being safe once more just before our app shuts
-            // // down properly.
-            // parent->setPreviousShutdownSafe( false );
+                m_initComplete = true;
+                m_chaperoneBasisAcquired = true;
+                qInfo() << "Chaperone Initilization Complete, Space Features "
+                           "Now Enabled";
+            }
         }
         m_pendingZeroOffsets = true;
     }
     if ( m_roomSetupModeDetected )
     {
-        LOG( INFO ) << "room setup EXIT detected";
+        qInfo() << "room setup EXIT detected";
         m_roomSetupModeDetected = false;
     }
-
-    //LOG( INFO ) << "SUCCESS: Chaperone Data Updated and Offsets zeroed out";
 }
 
 void MoveCenterTabController::sendSeatedRecenter()
@@ -1179,27 +1760,21 @@ void MoveCenterTabController::clampVelocity( double* velocity )
 
 void MoveCenterTabController::updateChaperoneResetData()
 {
-    //auto cstate = vr::VRChaperone()->GetCalibrationState();
-    //TODO 8/3/26 calibration state is unreliable at best.
-    // if ( false)//cstate > 199 )
-    // {
-    //     LOG( WARNING ) << "Chaperone Calibration State is error: " << cstate
-    //                    << " While Trying to Update Reset Data";
-    // }
-    // else
-    //{
-        vr::VRChaperoneSetup()->CommitWorkingCopy(
-            vr::EChaperoneConfigFile_Live );
-        vr::VRChaperoneSetup()->RevertWorkingCopy();
-    //}
+    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live );
+    vr::VRChaperoneSetup()->RevertWorkingCopy();
     unsigned currentQuadCount = 0;
     vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,
                                                            &currentQuadCount );
-    m_collisionBoundsForReset = new vr::HmdQuad_t[currentQuadCount];
+    m_collisionBoundsForReset.resize( currentQuadCount );
     // m_collisionBoundsForOffset = new vr::HmdQuad_t[currentQuadCount];
+    if ( currentQuadCount > 0 )
+    {
+        vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo(
+            m_collisionBoundsForReset.data(), &currentQuadCount );
+        // keep the buffer in sync with what the runtime actually wrote
+        m_collisionBoundsForReset.resize( currentQuadCount );
+    }
     m_collisionBoundsCountForReset = currentQuadCount;
-    vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo(
-        m_collisionBoundsForReset, &currentQuadCount );
 
     vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
         &m_universeCenterForReset );
@@ -1224,7 +1799,7 @@ void MoveCenterTabController::applyChaperoneResetData()
     if ( m_collisionBoundsCountForReset > 0 )
     {
         vr::VRChaperoneSetup()->SetWorkingCollisionBoundsInfo(
-            m_collisionBoundsForReset, m_collisionBoundsCountForReset );
+            m_collisionBoundsForReset.data(), m_collisionBoundsCountForReset );
     }
     // zeroOffsets();
     // These commands set play area as centered which is un-desirable
@@ -1290,416 +1865,316 @@ float MoveCenterTabController::getBoundsBasisMaxY()
 
 // START of drag bindings:
 
-void MoveCenterTabController::leftHandSpaceDrag( bool leftHandDragActive )
+bool MoveCenterTabController::dragSourceHeld( DragSource source ) const
 {
-    if ( !moveShortcutLeft() )
+    switch ( source )
+    {
+    case DragSource::LeftHand:
+        return m_leftHandDragPressed || m_swapDragToLeftHandActivated;
+    case DragSource::RightHand:
+        return m_rightHandDragPressed || m_swapDragToRightHandActivated;
+    case DragSource::Custom:
+        return m_customDragPressed;
+    case DragSource::None:
+        break;
+    }
+    return false;
+}
+
+void MoveCenterTabController::pressDragSource( DragSource source )
+{
+    // the newest press always takes the drag
+    m_dragPressCounter++;
+    switch ( source )
+    {
+    case DragSource::LeftHand:
+        m_leftDragPressOrder = m_dragPressCounter;
+        break;
+    case DragSource::RightHand:
+        m_rightDragPressOrder = m_dragPressCounter;
+        break;
+    case DragSource::Custom:
+        m_customDragPressOrder = m_dragPressCounter;
+        break;
+    case DragSource::None:
+        return;
+    }
+    m_activeDragSource = source;
+    // stop any active rotate, the drag takes over
+    m_activeTurnHand = vr::TrackedControllerRole_Invalid;
+}
+
+void MoveCenterTabController::releaseDragSource()
+{
+    // only pass the drag on if the active source was let go
+    if ( m_activeDragSource == DragSource::None
+         || dragSourceHeld( m_activeDragSource ) )
     {
         return;
     }
-    // cancel if other hand is active in override
-    if ( !m_overrideRightHandDragPressed )
+    // fall back to the most recently pressed source that is still held
+    DragSource next = DragSource::None;
+    unsigned nextOrder = 0;
+    const std::pair<DragSource, unsigned> sources[] = {
+        { DragSource::LeftHand, m_leftDragPressOrder },
+        { DragSource::RightHand, m_rightDragPressOrder },
+        { DragSource::Custom, m_customDragPressOrder },
+    };
+    for ( const auto& [source, order] : sources )
     {
-        // detect new press
-        if ( leftHandDragActive && !m_leftHandDragPressed )
+        if ( dragSourceHeld( source ) && order >= nextOrder )
         {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // detect new release
-        else if ( !leftHandDragActive && m_leftHandDragPressed )
-        {
-            // check overrides
-            // pass back to right hand?
-            if ( m_overrideRightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check right hand for activated swap drag
-            if ( m_swapDragToRightHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // override of left hand still active?
-            else if ( m_overrideLeftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // swap activation of left hand still active?
-            else if ( m_swapDragToLeftHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // check non-override right hand action
-            if ( m_rightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // nothing else is pressed, deactivate drag
-            else
-            {
-                m_activeDragHand = vr::TrackedControllerRole_Invalid;
-            }
+            next = source;
+            nextOrder = order;
         }
     }
-    m_leftHandDragPressed = leftHandDragActive;
+    m_activeDragSource = next;
+}
+
+void MoveCenterTabController::updateDragBind( bool& pressed,
+                                              bool active,
+                                              DragSource source )
+{
+    bool newPress = active && !pressed;
+    bool newRelease = !active && pressed;
+    pressed = active;
+    if ( newPress )
+    {
+        pressDragSource( source );
+    }
+    else if ( newRelease )
+    {
+        releaseDragSource();
+    }
+}
+
+// the deprecated legacy space drag actions are OR'd into these by
+// OverlayController, so both binds share this path
+void MoveCenterTabController::leftHandSpaceDrag( bool leftHandDragActive )
+{
+    updateDragBind( m_leftHandDragPressed,
+                    leftHandDragActive && moveShortcutLeft(),
+                    DragSource::LeftHand );
 }
 
 void MoveCenterTabController::rightHandSpaceDrag( bool rightHandDragActive )
 {
-    if ( !moveShortcutRight() )
-    {
-        return;
-    }
-    // cancel if other hand is active in override
-    if ( !m_overrideLeftHandDragPressed )
-    {
-        // detect new press
-        if ( rightHandDragActive && !m_rightHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // detect new release
-        else if ( !rightHandDragActive && m_rightHandDragPressed )
-        {
-            // check overrides
-            // pass back to left hand?
-            if ( m_overrideLeftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check left hand for activated swap drag
-            if ( m_swapDragToLeftHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // override of right hand still active?
-            else if ( m_overrideRightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // swap activation of right hand still active?
-            else if ( m_swapDragToRightHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // check non-override left hand action
-            if ( m_leftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // nothing else is pressed, deactivate drag
-            else
-            {
-                m_activeDragHand = vr::TrackedControllerRole_Invalid;
-            }
-        }
-    }
-    m_rightHandDragPressed = rightHandDragActive;
-}
-
-void MoveCenterTabController::optionalOverrideLeftHandSpaceDrag(
-    bool overrideLeftHandDragActive )
-{
-    if ( !moveShortcutLeft() )
-    {
-        return;
-    }
-    // detect new press
-    if ( overrideLeftHandDragActive && !m_overrideLeftHandDragPressed )
-    {
-        m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        // stop any active rotate because we're in override mode
-        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-    }
-    // detect new release
-    else if ( !overrideLeftHandDragActive && m_overrideLeftHandDragPressed )
-    {
-        // check if we should pass back to other hand
-        // give priority to override action
-        if ( m_overrideRightHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // otherwise check right hand for activated swap drag
-        if ( m_swapDragToRightHandActivated )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // otherwise check normal action
-        else if ( m_rightHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // swap activation of left hand still active?
-        else if ( m_swapDragToLeftHandActivated )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // check if we should fall back to non-override left hand
-        else if ( m_leftHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // nothing else is pressed, deactivate drag
-        else
-        {
-            m_activeDragHand = vr::TrackedControllerRole_Invalid;
-        }
-    }
-    m_overrideLeftHandDragPressed = overrideLeftHandDragActive;
-}
-
-void MoveCenterTabController::optionalOverrideRightHandSpaceDrag(
-    bool overrideRightHandDragActive )
-{
-    if ( !moveShortcutRight() )
-    {
-        return;
-    }
-    // detect new press
-    if ( overrideRightHandDragActive && !m_overrideRightHandDragPressed )
-    {
-        m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        // stop any active rotate because we're in override mode
-        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-    }
-    // detect new release
-    else if ( !overrideRightHandDragActive && m_overrideRightHandDragPressed )
-    {
-        // check if we should pass back to other hand
-        // give priority to override action
-        if ( m_overrideLeftHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // otherwise check left hand for activated swap drag
-        if ( m_swapDragToLeftHandActivated )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // otherwise check normal action
-        else if ( m_leftHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // swap activation of right hand still active?
-        else if ( m_swapDragToRightHandActivated )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // check if we should fall back to non-override right hand
-        else if ( m_rightHandDragPressed )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-        }
-        // nothing else is pressed, deactivate drag
-        else
-        {
-            m_activeDragHand = vr::TrackedControllerRole_Invalid;
-        }
-    }
-    m_overrideRightHandDragPressed = overrideRightHandDragActive;
+    updateDragBind( m_rightHandDragPressed,
+                    rightHandDragActive && moveShortcutRight(),
+                    DragSource::RightHand );
 }
 
 void MoveCenterTabController::swapSpaceDragToLeftHandOverride(
     bool swapDragToLeftHand )
 {
-    if ( !moveShortcutLeft() )
+    swapDragToLeftHand = swapDragToLeftHand && moveShortcutLeft();
+    // detect new press, only swaps an active right hand drag
+    if ( swapDragToLeftHand && !m_swapDragToLeftHandPressed
+         && m_activeDragSource == DragSource::RightHand )
     {
-        return;
-    }
-    // detect new press
-    if ( swapDragToLeftHand && !m_swapDragToLeftHandPressed )
-    {
-        // check for active right hand drag to swap from
-        if ( m_activeDragHand == vr::TrackedControllerRole_RightHand )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            // stop any active rotate because we're in override mode
-            m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-            // set this hand's swap action to successfully activated for
-            // tracking if we should pass the drag back if another hand is
-            // released
-            m_swapDragToLeftHandActivated = true;
-        }
-    }
-    // detect new release
-    else if ( !swapDragToLeftHand && m_swapDragToLeftHandPressed )
-    {
-        // check if the left hand swap had even activated
-        if ( m_swapDragToLeftHandActivated
-             && m_activeDragHand == vr::TrackedControllerRole_LeftHand )
-        {
-            // check if we should pass back to other hand
-            // give priority to override action
-            if ( m_overrideRightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check if other hand's swap drag was active
-            else if ( m_swapDragToRightHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check if we retain left hand via its override
-            // action
-            else if ( m_overrideLeftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check normal action on right hand
-            else if ( m_rightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check if we retain left hand via its normal action
-            else if ( m_leftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // nothing else is pressed, deactivate drag.
-            else
-            {
-                m_activeDragHand = vr::TrackedControllerRole_Invalid;
-            }
-        }
+        // the swap holds the left hand until it is released
+        m_swapDragToLeftHandActivated = true;
+        pressDragSource( DragSource::LeftHand );
     }
     m_swapDragToLeftHandPressed = swapDragToLeftHand;
-    // we only set activated flag when the swap was successfull, but we
-    // always deactivate when swap action isn't pressed.
-    if ( !swapDragToLeftHand )
+    // detect release of an activated swap
+    if ( !swapDragToLeftHand && m_swapDragToLeftHandActivated )
     {
         m_swapDragToLeftHandActivated = false;
-    }
-    // deactivate turning even when not detecting a new press as long as a
-    // swap is successfully activated now
-    if ( m_swapDragToLeftHandActivated )
-    {
-        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
+        releaseDragSource();
     }
 }
 
 void MoveCenterTabController::swapSpaceDragToRightHandOverride(
     bool swapDragToRightHand )
 {
-    if ( !moveShortcutRight() )
+    swapDragToRightHand = swapDragToRightHand && moveShortcutRight();
+    // detect new press, only swaps an active left hand drag
+    if ( swapDragToRightHand && !m_swapDragToRightHandPressed
+         && m_activeDragSource == DragSource::LeftHand )
     {
-        return;
+        // the swap holds the right hand until it is released
+        m_swapDragToRightHandActivated = true;
+        pressDragSource( DragSource::RightHand );
     }
-    // detect new press
-    if ( swapDragToRightHand && !m_swapDragToRightHandPressed )
-    {
-        // check for active left hand drag to swap from
-        if ( m_activeDragHand == vr::TrackedControllerRole_LeftHand )
-        {
-            m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            // stop any active rotate because we're in override mode
-            m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-            // set this hand's swap action to successfully activated for
-            // tracking if we should pass the drag back if another hand is
-            // released
-            m_swapDragToRightHandActivated = true;
-        }
-    }
-    // detect new release
-    else if ( !swapDragToRightHand && m_swapDragToRightHandPressed )
-    {
-        // check if the right hand swap had even activated
-        if ( m_swapDragToRightHandActivated
-             && m_activeDragHand == vr::TrackedControllerRole_RightHand )
-        {
-            // check if we should pass back to other hand
-            // give priority to override action
-            if ( m_overrideLeftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check if other hand's swap drag was active
-            else if ( m_swapDragToLeftHandActivated )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check if we retain right hand via its override
-            // action
-            else if ( m_overrideRightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // otherwise check normal action on left hand
-            else if ( m_leftHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // otherwise check if we retain right hand via its normal action
-            else if ( m_rightHandDragPressed )
-            {
-                m_activeDragHand = vr::TrackedControllerRole_RightHand;
-            }
-            // nothing else is pressed, deactivate drag.
-            else
-            {
-                m_activeDragHand = vr::TrackedControllerRole_Invalid;
-            }
-        }
-    }
-
     m_swapDragToRightHandPressed = swapDragToRightHand;
-
-    // we only set activated flag when the swap was successfull, but we
-    // always deactivate when swap action isn't pressed.
-    if ( !swapDragToRightHand )
+    // detect release of an activated swap
+    if ( !swapDragToRightHand && m_swapDragToRightHandActivated )
     {
         m_swapDragToRightHandActivated = false;
+        releaseDragSource();
     }
-    // deactivate turning even when not detecting a new press as long as a
-    // swap is successfully activated now
-    if ( m_swapDragToRightHandActivated )
-    {
-        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-    }
+}
+
+void MoveCenterTabController::customSpaceDrag( bool customDragActive )
+{
+    updateDragBind( m_customDragPressed,
+                    customDragActive && moveShortcutCustom(),
+                    DragSource::Custom );
 }
 
 // END of drag bindings
 
+// START of orient bindings
+
+void MoveCenterTabController::setActiveOrientSource( OrientSource source )
+{
+    m_activeOrientSource = source;
+    m_orientOverrideActive = false;
+    m_orientOverrideDeviceIndex = vr::k_unTrackedDeviceIndexInvalid;
+    // the device may change, don't diff against the old one's pose
+    m_lastOrientHandValid = false;
+
+    std::string serial;
+    switch ( source )
+    {
+    case OrientSource::LeftHand:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_leftOrientDevice );
+        break;
+    case OrientSource::RightHand:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_rightOrientDevice );
+        break;
+    case OrientSource::Custom:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_customOrientDevice );
+        // custom has no hand to fall back to
+        m_orientOverrideActive = true;
+        break;
+    case OrientSource::None:
+        return;
+    }
+    // hands use their controller unless an override is set
+    if ( !serial.empty() )
+    {
+        m_orientOverrideActive = true;
+        m_orientOverrideDeviceIndex = findTrackedDeviceBySerial( serial );
+    }
+}
+
+void MoveCenterTabController::releaseOrientSource( OrientSource source )
+{
+    // only hand the orient back if this bind had it
+    if ( m_activeOrientSource != source )
+    {
+        return;
+    }
+    // check if we should pass back to another held bind
+    if ( m_rightHandOrientPressed && source != OrientSource::RightHand )
+    {
+        setActiveOrientSource( OrientSource::RightHand );
+        return;
+    }
+    if ( m_leftHandOrientPressed && source != OrientSource::LeftHand )
+    {
+        setActiveOrientSource( OrientSource::LeftHand );
+        return;
+    }
+    if ( m_customOrientPressed && source != OrientSource::Custom )
+    {
+        setActiveOrientSource( OrientSource::Custom );
+        return;
+    }
+    // nothing else is pressed, deactivate space orient
+    setActiveOrientSource( OrientSource::None );
+    return;
+}
+
+void MoveCenterTabController::leftHandSpaceOrient( bool leftHandOrientActive )
+{
+    if ( !orientShortcutLeft() )
+    {
+        return;
+    }
+    // detect new press
+    if ( leftHandOrientActive && !m_leftHandOrientPressed )
+    {
+        setActiveOrientSource( OrientSource::LeftHand );
+        // stop any active rotate, turning moves the frame orient works in
+        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
+    }
+    m_leftHandOrientPressed = leftHandOrientActive;
+    // detect release
+    if ( !leftHandOrientActive )
+    {
+        releaseOrientSource( OrientSource::LeftHand );
+    }
+}
+
+void MoveCenterTabController::rightHandSpaceOrient( bool rightHandOrientActive )
+{
+    if ( !orientShortcutRight() )
+    {
+        return;
+    }
+    // detect new press
+    if ( rightHandOrientActive && !m_rightHandOrientPressed )
+    {
+        setActiveOrientSource( OrientSource::RightHand );
+        // stop any active rotate, turning moves the frame orient works in
+        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
+    }
+    m_rightHandOrientPressed = rightHandOrientActive;
+    // detect release
+    if ( !rightHandOrientActive )
+    {
+        releaseOrientSource( OrientSource::RightHand );
+    }
+}
+
+void MoveCenterTabController::customSpaceOrient( bool customOrientActive )
+{
+    if ( !orientShortcutCustom() )
+    {
+        return;
+    }
+    // detect new press
+    if ( customOrientActive && !m_customOrientPressed )
+    {
+        setActiveOrientSource( OrientSource::Custom );
+        // stop any active rotate, turning moves the frame orient works in
+        m_activeTurnHand = vr::TrackedControllerRole_Invalid;
+    }
+    m_customOrientPressed = customOrientActive;
+    // detect release
+    if ( !customOrientActive )
+    {
+        releaseOrientSource( OrientSource::Custom );
+    }
+}
+
+// END of orient bindings
+
 // START of turn bindings
 
+// the deprecated legacy space turn actions are OR'd into these by
+// OverlayController, so both binds share this path
 void MoveCenterTabController::leftHandSpaceTurn( bool leftHandTurnActive )
 {
     if ( !turnBindLeft() )
     {
         return;
     }
-    // cancel if other hand is active in override
-    if ( !m_overrideRightHandTurnPressed )
+    // detect new press
+    if ( leftHandTurnActive && !m_leftHandTurnPressed )
     {
-        // detect new press
-        if ( leftHandTurnActive && !m_leftHandTurnPressed )
+        m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
+        // stop any active move because we're in override mode
+        m_activeDragSource = DragSource::None;
+    }
+    // detect new release
+    else if ( !leftHandTurnActive && m_leftHandTurnPressed )
+    {
+        // check if we should pass back to other hand
+        if ( m_rightHandTurnPressed )
         {
-            m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
+            m_activeTurnHand = vr::TrackedControllerRole_RightHand;
         }
-        // detect new release
-        else if ( !leftHandTurnActive && m_leftHandTurnPressed )
+        // nothing else is pressed, deactivate rotate
+        else
         {
-            // check overrides
-            // pass back to right hand?
-            if ( m_overrideRightHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-            }
-            // override of left hand still active?
-            else if ( m_overrideLeftHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // check non-override right hand action
-            if ( m_rightHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-            }
-            // nothing else is pressed, deactivate rotate
-            else
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-            }
+            m_activeTurnHand = vr::TrackedControllerRole_Invalid;
         }
     }
     m_leftHandTurnPressed = leftHandTurnActive;
@@ -1711,117 +2186,20 @@ void MoveCenterTabController::rightHandSpaceTurn( bool rightHandTurnActive )
     {
         return;
     }
-    // cancel if other hand is active in override
-    if ( !m_overrideLeftHandTurnPressed )
-    {
-        // detect new press
-        if ( rightHandTurnActive && !m_rightHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-        }
-        // detect new release
-        else if ( !rightHandTurnActive && m_rightHandTurnPressed )
-        {
-            // check overrides
-            // pass back to left hand?
-            if ( m_overrideLeftHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // override of right hand still active?
-            else if ( m_overrideRightHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-            }
-            // check non-override left hand action
-            if ( m_leftHandTurnPressed )
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-            }
-            // nothing else is pressed, deactivate rotate
-            else
-            {
-                m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-            }
-        }
-    }
-    m_rightHandTurnPressed = rightHandTurnActive;
-}
-
-void MoveCenterTabController::optionalOverrideLeftHandSpaceTurn(
-    bool overrideLeftHandTurnActive )
-{
-    if ( !turnBindLeft() )
-    {
-        return;
-    }
     // detect new press
-    if ( overrideLeftHandTurnActive && !m_overrideLeftHandTurnPressed )
-    {
-        m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-        // stop any active move because we're in override mode
-        m_activeDragHand = vr::TrackedControllerRole_Invalid;
-    }
-    // detect new release
-    else if ( !overrideLeftHandTurnActive && m_overrideLeftHandTurnPressed )
-    {
-        // check if we should pass back to other hand
-        // give priority to override action
-        if ( m_overrideRightHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-        }
-        // otherwise check normal action
-        else if ( m_rightHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-        }
-        // check if we should fall back to non-override left hand
-        else if ( m_leftHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // nothing else is pressed, deactivate rotate
-        else
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_Invalid;
-        }
-    }
-    m_overrideLeftHandTurnPressed = overrideLeftHandTurnActive;
-}
-
-void MoveCenterTabController::optionalOverrideRightHandSpaceTurn(
-    bool overrideRightHandTurnActive )
-{
-    if ( !turnBindRight() )
-    {
-        return;
-    }
-    // detect new press
-    if ( overrideRightHandTurnActive && !m_overrideRightHandTurnPressed )
+    if ( rightHandTurnActive && !m_rightHandTurnPressed )
     {
         m_activeTurnHand = vr::TrackedControllerRole_RightHand;
         // stop any active move because we're in override mode
-        m_activeDragHand = vr::TrackedControllerRole_Invalid;
+        m_activeDragSource = DragSource::None;
     }
     // detect new release
-    else if ( !overrideRightHandTurnActive && m_overrideRightHandTurnPressed )
+    else if ( !rightHandTurnActive && m_rightHandTurnPressed )
     {
         // check if we should pass back to other hand
-        // give priority to override action
-        if ( m_overrideLeftHandTurnPressed )
+        if ( m_leftHandTurnPressed )
         {
             m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // otherwise check normal action
-        else if ( m_leftHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-        }
-        // check if we should fall back to non-override right hand
-        else if ( m_rightHandTurnPressed )
-        {
-            m_activeTurnHand = vr::TrackedControllerRole_RightHand;
         }
         // nothing else is pressed, deactivate rotate
         else
@@ -1829,7 +2207,7 @@ void MoveCenterTabController::optionalOverrideRightHandSpaceTurn(
             m_activeTurnHand = vr::TrackedControllerRole_Invalid;
         }
     }
-    m_overrideRightHandTurnPressed = overrideRightHandTurnActive;
+    m_rightHandTurnPressed = rightHandTurnActive;
 }
 
 // END of turn bindings.
@@ -1885,10 +2263,16 @@ void MoveCenterTabController::resetOffsets( bool resetOffsetsJustPressed )
         m_offsetX = 0.0f;
         m_offsetY = 0.0f;
         m_offsetZ = 0.0f;
+        m_roll = 0.0f;
+        m_pitch = 0.0f;
+        m_yaw = 0.0f;
         m_rotation = 0;
         emit offsetXChanged( m_offsetX );
         emit offsetYChanged( m_offsetY );
         emit offsetZChanged( m_offsetZ );
+        emit offsetRollChanged( m_roll );
+        emit offsetPitchChanged( m_pitch );
+        emit offsetYawChanged( m_yaw );
         emit rotationChanged( m_rotation );
         updateSpace( true );
 
@@ -1897,7 +2281,7 @@ void MoveCenterTabController::resetOffsets( bool resetOffsetsJustPressed )
 
         //        if ( calState > 199 && m_initComplete )
         //        {
-        //            LOG( INFO ) << "Chaperone calibration state is error,
+        //            qInfo() << "Chaperone calibration state is error,
         //            attempting "
         //                           "to apply autosaved profile to fix issue";
         //            parent->m_chaperoneTabController.applyAutosavedProfile();
@@ -2127,8 +2511,8 @@ void MoveCenterTabController::updateHmdRotationCounter(
         }
         else
         {
-            LOG( WARNING ) << "HMD Was Inverted during a Turn Count, Turn "
-                              "counter may be in-accurate";
+            qWarning() << "HMD Was Inverted during a Turn Count, Turn "
+                          "counter may be in-accurate";
         }
     }
 
@@ -2145,19 +2529,70 @@ void MoveCenterTabController::updateHmdRotationCounter(
     m_lastHmdQuaternion = m_hmdQuaternion;
 }
 
-void MoveCenterTabController::updateHandDrag(
-    vr::TrackedDevicePose_t* devicePoses,
-    double angle )
+bool MoveCenterTabController::dragActive() const
 {
-    auto moveHandId = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
-        m_activeDragHand );
+    return m_activeDragSource != DragSource::None;
+}
 
-    if ( m_activeDragHand == vr::TrackedControllerRole_Invalid
+void MoveCenterTabController::resolveDragDevice( DragSource source )
+{
+    m_dragOverrideActive = false;
+    m_dragOverrideDeviceIndex = vr::k_unTrackedDeviceIndexInvalid;
+
+    std::string serial;
+    switch ( source )
+    {
+    case DragSource::LeftHand:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_leftDragDevice );
+        break;
+    case DragSource::RightHand:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_rightDragDevice );
+        break;
+    case DragSource::Custom:
+        serial = settings::getSetting(
+            settings::StringSetting::PLAYSPACE_customDragDevice );
+        // custom has no hand to fall back to
+        m_dragOverrideActive = true;
+        break;
+    case DragSource::None:
+        return;
+    }
+    // hands use their controller unless an override is set
+    if ( !serial.empty() )
+    {
+        m_dragOverrideActive = true;
+        m_dragOverrideDeviceIndex = findTrackedDeviceBySerial( serial );
+    }
+}
+
+void MoveCenterTabController::updateHandDrag()
+{
+    auto source = m_activeDragSource;
+    // the device may change, don't diff against the old one's position
+    bool deviceChanged = source != m_lastDragSource || m_dragOverrideDirty;
+    if ( deviceChanged )
+    {
+        resolveDragDevice( source );
+        m_dragOverrideDirty = false;
+    }
+
+    auto moveHandId = m_dragOverrideDeviceIndex;
+    if ( !m_dragOverrideActive )
+    {
+        moveHandId = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
+            source == DragSource::LeftHand
+                ? vr::TrackedControllerRole_LeftHand
+                : vr::TrackedControllerRole_RightHand );
+    }
+
+    if ( source == DragSource::None
          || moveHandId == vr::k_unTrackedDeviceIndexInvalid
          || moveHandId >= vr::k_unMaxTrackedDeviceCount )
     {
         // detect new release of drag bind
-        if ( m_lastMoveHand != vr::TrackedControllerRole_Invalid )
+        if ( m_lastDragSource != DragSource::None )
         {
             emit offsetXChanged( m_offsetX );
             emit offsetYChanged( m_offsetY );
@@ -2167,45 +2602,48 @@ void MoveCenterTabController::updateHandDrag(
             // released
             m_lastGravityUpdateTimePoint = std::chrono::steady_clock::now();
         }
-        m_lastMoveHand = m_activeDragHand;
+        // look the device up again next update in case it connects
+        m_lastDragSource = DragSource::None;
         return;
     }
 
-    vr::TrackedDevicePose_t* movePose;
-    movePose = devicePoses + moveHandId;
-    if ( m_seatedModeDetected )
-    {
-        vr::TrackedDevicePose_t
-            seatedDevicePoses[vr::k_unMaxTrackedDeviceCount];
-        vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
-            vr::TrackingUniverseSeated,
-            0.0f,
-            seatedDevicePoses,
-            vr::k_unMaxTrackedDeviceCount );
-        movePose = seatedDevicePoses + moveHandId;
-    }
+    // Raw poses don't include our offsets or orientation, so a drag can't
+    // feed back into itself while the space is tilted.
+    vr::TrackedDevicePose_t rawDevicePoses[vr::k_unMaxTrackedDeviceCount];
+    vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
+        vr::TrackingUniverseRawAndUncalibrated,
+        0.0f,
+        rawDevicePoses,
+        vr::k_unMaxTrackedDeviceCount );
+    vr::TrackedDevicePose_t* movePose = rawDevicePoses + moveHandId;
 
     if ( !movePose->bPoseIsValid || !movePose->bDeviceIsConnected
          || movePose->eTrackingResult != vr::TrackingResult_Running_OK )
     {
-        m_lastMoveHand = m_activeDragHand;
+        m_lastDragSource = source;
         return;
     }
 
-    double relativeControllerPosition[] = {
-        static_cast<double>( movePose->mDeviceToAbsoluteTracking.m[0][3] ),
-        static_cast<double>( movePose->mDeviceToAbsoluteTracking.m[1][3] ),
-        static_cast<double>( movePose->mDeviceToAbsoluteTracking.m[2][3] )
-    };
-
-    rotateCoordinates( relativeControllerPosition, -angle );
+    // offsets are along the center's axes, so express the raw position in
+    // those axes
+    const vr::HmdMatrix34_t& center = m_seatedModeDetected
+                                          ? m_seatedCenterForReset
+                                          : m_universeCenterForReset;
+    vr::HmdVector3_t rawControllerPosition;
+    for ( unsigned i = 0; i < 3; i++ )
+    {
+        rawControllerPosition.v[i]
+            = movePose->mDeviceToAbsoluteTracking.m[i][3] - center.m[i][3];
+    }
+    vr::HmdVector3_t centerControllerPosition;
+    utils::matMul33( centerControllerPosition, rawControllerPosition, center );
     float absoluteControllerPosition[] = {
-        static_cast<float>( relativeControllerPosition[0] ) + m_offsetX,
-        static_cast<float>( relativeControllerPosition[1] ) + m_offsetY,
-        static_cast<float>( relativeControllerPosition[2] ) + m_offsetZ,
+        centerControllerPosition.v[0],
+        centerControllerPosition.v[1],
+        centerControllerPosition.v[2],
     };
 
-    if ( m_lastMoveHand == m_activeDragHand )
+    if ( !deviceChanged )
     {
         double diff[3] = {
             static_cast<double>( absoluteControllerPosition[0]
@@ -2260,12 +2698,10 @@ void MoveCenterTabController::updateHandDrag(
     m_lastControllerPosition[0] = absoluteControllerPosition[0];
     m_lastControllerPosition[1] = absoluteControllerPosition[1];
     m_lastControllerPosition[2] = absoluteControllerPosition[2];
-    m_lastMoveHand = m_activeDragHand;
+    m_lastDragSource = source;
 }
 
-void MoveCenterTabController::updateHandTurn(
-    vr::TrackedDevicePose_t* devicePoses,
-    double angle )
+void MoveCenterTabController::updateHandTurn()
 {
     auto rotateHandId = vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
         m_activeTurnHand );
@@ -2281,27 +2717,32 @@ void MoveCenterTabController::updateHandTurn(
         m_lastRotateHand = m_activeTurnHand;
         return;
     }
-    vr::TrackedDevicePose_t* rotatePose = devicePoses + rotateHandId;
+    // Raw poses don't include our rotation or orientation, so a turn can't
+    // feed back into itself while the space is tilted.
+    vr::TrackedDevicePose_t rawDevicePoses[vr::k_unMaxTrackedDeviceCount];
+    vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
+        vr::TrackingUniverseRawAndUncalibrated,
+        0.0f,
+        rawDevicePoses,
+        vr::k_unMaxTrackedDeviceCount );
+    vr::TrackedDevicePose_t* rotatePose = rawDevicePoses + rotateHandId;
     if ( !rotatePose->bPoseIsValid || !rotatePose->bDeviceIsConnected
          || rotatePose->eTrackingResult != vr::TrackingResult_Running_OK )
     {
         m_lastRotateHand = m_activeTurnHand;
         return;
     }
-    // Get hand's rotation.
-    // handMatrix is in rotated coordinates.
+    // Get hand's rotation in raw coordinates.
     vr::HmdMatrix34_t handMatrix = rotatePose->mDeviceToAbsoluteTracking;
 
-    // We need un-rotated coordinates for valid comparison between
-    // handQuaternion and lastHandQuaternion. Set up (un)rotation
-    // matrix.
-    vr::HmdMatrix34_t handMatrixRotMat;
+    // Express it in the center's axes, the same un-rotated coordinates the
+    // universe poses gave once un-rotated.
+    const vr::HmdMatrix34_t& center = m_seatedModeDetected
+                                          ? m_seatedCenterForReset
+                                          : m_universeCenterForReset;
     vr::HmdMatrix34_t handMatrixAbsolute;
-    utils::initRotationMatrix(
-        handMatrixRotMat, 1, static_cast<float>( angle ) );
-
-    // Get handMatrixAbsolute in un-rotated coordinates.
-    utils::matMul33( handMatrixAbsolute, handMatrixRotMat, handMatrix );
+    utils::matMul33(
+        handMatrixAbsolute, quaternion::invertRigid( center ), handMatrix );
 
     // Convert pose matrix to quaternion
     m_handQuaternion = quaternion::fromHmdMatrix34( handMatrixAbsolute );
@@ -2345,6 +2786,179 @@ void MoveCenterTabController::updateHandTurn(
     }
     m_lastHandQuaternion = m_handQuaternion;
     m_lastRotateHand = m_activeTurnHand;
+}
+
+vr::TrackedDeviceIndex_t
+    MoveCenterTabController::orientSourceDeviceIndex() const
+{
+    if ( m_orientOverrideActive )
+    {
+        return m_orientOverrideDeviceIndex;
+    }
+    switch ( m_activeOrientSource )
+    {
+    case OrientSource::LeftHand:
+        return vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
+            vr::TrackedControllerRole_LeftHand );
+    case OrientSource::RightHand:
+        return vr::VRSystem()->GetTrackedDeviceIndexForControllerRole(
+            vr::TrackedControllerRole_RightHand );
+    case OrientSource::Custom:
+    case OrientSource::None:
+        break;
+    }
+    return vr::k_unTrackedDeviceIndexInvalid;
+}
+
+void MoveCenterTabController::updateHandOrient()
+{
+    auto orientHandId = orientSourceDeviceIndex();
+
+    if ( m_activeOrientSource == OrientSource::None
+         || orientHandId == vr::k_unTrackedDeviceIndexInvalid
+         || orientHandId >= vr::k_unMaxTrackedDeviceCount )
+    {
+        // detect new release of orient bind
+        if ( m_lastOrientSource != OrientSource::None )
+        {
+            emit offsetXChanged( m_offsetX );
+            emit offsetYChanged( m_offsetY );
+            emit offsetZChanged( m_offsetZ );
+            emit offsetRollChanged( m_roll );
+            emit offsetPitchChanged( m_pitch );
+            emit offsetYawChanged( m_yaw );
+        }
+        m_lastOrientHandValid = false;
+        m_lastOrientSource = m_activeOrientSource;
+        return;
+    }
+
+    // Raw poses don't include our offsets, so the hand's rotation change
+    // doesn't depend on when the runtime picks up the new orientation.
+    vr::TrackedDevicePose_t rawDevicePoses[vr::k_unMaxTrackedDeviceCount];
+    vr::VRSystem()->GetDeviceToAbsoluteTrackingPose(
+        vr::TrackingUniverseRawAndUncalibrated,
+        0.0f,
+        rawDevicePoses,
+        vr::k_unMaxTrackedDeviceCount );
+    vr::TrackedDevicePose_t* orientPose = rawDevicePoses + orientHandId;
+    vr::TrackedDevicePose_t* hmdPose
+        = rawDevicePoses + vr::k_unTrackedDeviceIndex_Hmd;
+
+    if ( !orientPose->bPoseIsValid || !orientPose->bDeviceIsConnected
+         || orientPose->eTrackingResult != vr::TrackingResult_Running_OK )
+    {
+        m_lastOrientHandValid = false;
+        m_lastOrientSource = m_activeOrientSource;
+        return;
+    }
+    vr::HmdMatrix34_t handMatrix = orientPose->mDeviceToAbsoluteTracking;
+
+    if ( m_lastOrientSource == m_activeOrientSource && m_lastOrientHandValid )
+    {
+        // rotation of the hand since last update, in raw axes
+        vr::HmdMatrix34_t handDiff;
+        utils::matMul33( handDiff,
+                         handMatrix,
+                         quaternion::invertRigid( m_lastOrientHandMatrix ) );
+
+        // updateSpace builds the space as rotation * center * orientation,
+        // with the offsets along the center's axes
+        const vr::HmdMatrix34_t& center = m_seatedModeDetected
+                                              ? m_seatedCenterForReset
+                                              : m_universeCenterForReset;
+        vr::HmdMatrix34_t rotationMatrix;
+        utils::initRotationMatrix(
+            rotationMatrix,
+            1,
+            static_cast<float>( m_rotation * k_centidegreesToRadians ) );
+        vr::HmdMatrix34_t basis;
+        utils::matMul33( basis, rotationMatrix, center );
+        vr::HmdMatrix34_t basisInverse = quaternion::invertRigid( basis );
+
+        // rotate the space with the hand:
+        // basis * newOrientation = handDiff * basis * oldOrientation
+        vr::HmdMatrix34_t oldOrientation = orientationOffsetMatrix();
+        vr::HmdMatrix34_t handDiffInBasis;
+        vr::HmdMatrix34_t temp;
+        utils::matMul33( temp, handDiff, basis );
+        utils::matMul33( handDiffInBasis, basisInverse, temp );
+
+        // invert roll, pitch and yaw of the hand's rotation: the inverse
+        // (transpose) rotates by the same angle about the opposite direction
+        if ( invertSpaceOrient() )
+        {
+            std::swap( handDiffInBasis.m[0][1], handDiffInBasis.m[1][0] );
+            std::swap( handDiffInBasis.m[0][2], handDiffInBasis.m[2][0] );
+            std::swap( handDiffInBasis.m[1][2], handDiffInBasis.m[2][1] );
+        }
+
+        vr::HmdMatrix34_t newOrientation;
+        utils::matMul33( newOrientation, handDiffInBasis, oldOrientation );
+
+        double roll = 0.0;
+        double pitch = 0.0;
+        double yaw = 0.0;
+        quaternion::toEulerAngles( newOrientation, roll, pitch, yaw );
+
+        // set functions respect the axis locks, pitch and roll can't be
+        // applied without the chaperone transforms
+        if ( chaperoneTransformsValid() )
+        {
+            setOffsetRoll( static_cast<float>( roll * 180.0 / M_PI ), false );
+            setOffsetPitch( static_cast<float>( pitch * 180.0 / M_PI ), false );
+        }
+        setOffsetYaw( static_cast<float>( yaw * 180.0 / M_PI ), false );
+
+        // keep the hmd in place, the same way setRotation does for turns
+        if ( !universeCenteredRotation() && hmdPose->bPoseIsValid )
+        {
+            // rotation the space actually got after locks, in raw axes
+            vr::HmdMatrix34_t appliedOrientation = orientationOffsetMatrix();
+            vr::HmdMatrix34_t appliedDiffInBasis;
+            utils::matMul33( appliedDiffInBasis,
+                             appliedOrientation,
+                             quaternion::invertRigid( oldOrientation ) );
+            vr::HmdMatrix34_t appliedDiff;
+            utils::matMul33( temp, appliedDiffInBasis, basisInverse );
+            utils::matMul33( appliedDiff, basis, temp );
+
+            // space origin in raw coordinates
+            vr::HmdVector3_t origin;
+            for ( unsigned i = 0; i < 3; i++ )
+            {
+                origin.v[i] = center.m[i][3] + center.m[i][0] * m_offsetX
+                              + center.m[i][1] * m_offsetY
+                              + center.m[i][2] * m_offsetZ;
+            }
+
+            // rotating the space about the hmd moves the origin to
+            // hmd + appliedDiff * ( origin - hmd )
+            vr::HmdVector3_t hmdToOrigin;
+            for ( unsigned i = 0; i < 3; i++ )
+            {
+                hmdToOrigin.v[i]
+                    = origin.v[i] - hmdPose->mDeviceToAbsoluteTracking.m[i][3];
+            }
+            vr::HmdVector3_t rotatedHmdToOrigin;
+            utils::matMul33( rotatedHmdToOrigin, appliedDiff, hmdToOrigin );
+            vr::HmdVector3_t originDiff;
+            for ( unsigned i = 0; i < 3; i++ )
+            {
+                originDiff.v[i] = rotatedHmdToOrigin.v[i] - hmdToOrigin.v[i];
+            }
+
+            // offsets are along the center's axes
+            vr::HmdVector3_t offsetDiff;
+            utils::matMul33( offsetDiff, originDiff, center );
+            modOffsetX( offsetDiff.v[0], false );
+            modOffsetY( offsetDiff.v[1], false );
+            modOffsetZ( offsetDiff.v[2], false );
+        }
+    }
+    m_lastOrientHandMatrix = handMatrix;
+    m_lastOrientHandValid = true;
+    m_lastOrientSource = m_activeOrientSource;
 }
 
 void MoveCenterTabController::updateGravity()
@@ -2494,17 +3108,94 @@ void MoveCenterTabController::updateGravity()
     m_velocity[2] = 0.0;
 }
 
-void MoveCenterTabController::updateSpace( bool forceUpdate )
+vr::HmdMatrix34_t MoveCenterTabController::orientationOffsetMatrix() const
 {
-    // Do nothing if all offsets and rotation are still the same...
-    if ( ( abs( m_offsetX - m_oldOffsetX ) + abs( m_offsetY - m_oldOffsetY )
-           + abs( m_offsetZ - m_oldOffsetZ ) )
-             == 0
-         && m_rotation == m_oldRotation && !forceUpdate )
+    // Angles -> quaternion -> rotation matrix
+    vr::HmdQuaternion_t orientation = quaternion::fromEulerAngles(
+        static_cast<double>( m_roll ) * M_PI / 180.0,
+        static_cast<double>( m_pitch ) * M_PI / 180.0,
+        static_cast<double>( m_yaw ) * M_PI / 180.0 );
+    return quaternion::toHmdMatrix34( orientation );
+}
+
+bool MoveCenterTabController::hasTiltOffset() const
+{
+    return m_roll != 0.0f || m_pitch != 0.0f;
+}
+
+bool MoveCenterTabController::chaperoneTransformsValid()
+{
+    if ( m_chaperoneTransformsState != ChaperoneTransformsState::Unchecked )
+    {
+        return m_chaperoneTransformsState == ChaperoneTransformsState::Valid;
+    }
+    if ( !vr::VRSystem() )
+    {
+        // Not initialized yet, check again later
+        return false;
+    }
+
+    // The runtime answers this from the same path, so a mismatch means the
+    // path no longer holds what the runtime uses
+    vr::HmdMatrix34_t standingTransform;
+    if ( ovr_paths_wrapper::readStandingTransform( standingTransform )
+             != ovr_paths_wrapper::PathsError::NoError
+         || !quaternion::nearlyEqual(
+             standingTransform,
+             vr::VRSystem()->GetRawZeroPoseToStandingAbsoluteTrackingPose(),
+             k_chaperoneTransformTolerance ) )
+    {
+        m_chaperoneTransformsState = ChaperoneTransformsState::Invalid;
+        qWarning() << "Chaperone orientation transforms unavailable, pitch "
+                      "and roll will not be applied";
+        return false;
+    }
+
+    m_chaperoneTransformsState = ChaperoneTransformsState::Valid;
+    qInfo() << "Chaperone orientation transforms available";
+    return true;
+}
+
+void MoveCenterTabController::applyOrientationTransforms()
+{
+    // yaw-only orientations are fully handled by the working copy
+    if ( !hasTiltOffset() || !chaperoneTransformsValid() )
     {
         return;
     }
+    // The paths hold the raw-to-universe transform, the inverse of the zero
+    // pose
+    ovr_paths_wrapper::writeStandingTransform(
+        quaternion::invertRigid( m_orientedStandingZeroPose ) );
+    if ( m_orientedSeatedActive )
+    {
+        ovr_paths_wrapper::writeSeatedTransform(
+            quaternion::invertRigid( m_orientedSeatedZeroPose ) );
+    }
+}
+
+void MoveCenterTabController::updateSpace( bool forceUpdate )
+{
+    // Parked at the initial pose for the dashboard, offsets are applied on
+    // returnFromOrigin
+    if ( m_atDashboardOrigin )
+    {
+        return;
+    }
+    // Do nothing if all offsets and rotation are still the same...
+    if ( ( abs( m_offsetX - m_oldOffsetX ) + abs( m_offsetY - m_oldOffsetY )
+           + abs( m_offsetZ - m_oldOffsetZ ) + abs( m_roll - m_oldRoll )
+           + abs( m_pitch - m_oldPitch ) + abs( m_yaw - m_oldYaw ) )
+             == 0
+         && m_rotation == m_oldRotation && !forceUpdate )
+    {
+        // the server rebuilds the transforms on chaperone changes, so keep
+        // re-applying pitch and roll
+        applyOrientationTransforms();
+        return;
+    }
     if ( ( abs( m_offsetX ) + abs( m_offsetY ) + abs( m_offsetZ )
+           + abs( m_roll ) + abs( m_pitch ) + abs( m_yaw )
            + abs( static_cast<float>( m_rotation ) ) )
              == 0
          && !forceUpdate )
@@ -2525,8 +3216,13 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
         rotationMatrix,
         1,
         static_cast<float>( m_rotation * k_centidegreesToRadians ) );
+    // apply the orientation offset in the universe's local axes
+    vr::HmdMatrix34_t orientationMatrix = orientationOffsetMatrix();
+    vr::HmdMatrix34_t rotatedUniverseCenter;
     utils::matMul33(
-        offsetUniverseCenter, rotationMatrix, m_universeCenterForReset );
+        rotatedUniverseCenter, rotationMatrix, m_universeCenterForReset );
+    utils::matMul33(
+        offsetUniverseCenter, rotatedUniverseCenter, orientationMatrix );
     // fill in matrix coordinates for basis universe zero point
     offsetUniverseCenter.m[0][3] = m_universeCenterForReset.m[0][3];
     offsetUniverseCenter.m[1][3] = m_universeCenterForReset.m[1][3];
@@ -2574,16 +3270,16 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
                   > k_maxOvrasUniverseCenteredTurningOffset
               && universeCenteredRotation() ) )
     {
-        LOG( INFO ) << "Raw universe center out of bounds ( X: "
-                    << offsetUniverseCenterXyz[0] << " )";
+        qInfo() << "Raw universe center out of bounds ( X: "
+                << offsetUniverseCenterXyz[0] << " )";
         vr::HmdMatrix34_t standingZero;
         vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
             &standingZero );
-        LOG( INFO ) << "GetWorkingStandingZeroPoseToRawTrackingPose";
+        qInfo() << "GetWorkingStandingZeroPoseToRawTrackingPose";
         outputLogHmdMatrix( standingZero );
         reset();
         parent->m_chaperoneTabController.applyAutosavedProfile();
-        LOG( INFO ) << "-Resetting to autosaved chaperone profile-";
+        qInfo() << "-Resetting to autosaved chaperone profile-";
         return;
     }
     if ( abs( offsetUniverseCenterXyz[1] ) > k_maxOpenvrWorkingSetOffest
@@ -2591,16 +3287,16 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
                   > k_maxOvrasUniverseCenteredTurningOffset
               && universeCenteredRotation() ) )
     {
-        LOG( INFO ) << "Raw universe center out of bounds ( Y: "
-                    << offsetUniverseCenterXyz[1] << " )";
+        qInfo() << "Raw universe center out of bounds ( Y: "
+                << offsetUniverseCenterXyz[1] << " )";
         vr::HmdMatrix34_t standingZero;
         vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
             &standingZero );
-        LOG( INFO ) << "GetWorkingStandingZeroPoseToRawTrackingPose";
+        qInfo() << "GetWorkingStandingZeroPoseToRawTrackingPose";
         outputLogHmdMatrix( standingZero );
         reset();
         parent->m_chaperoneTabController.applyAutosavedProfile();
-        LOG( INFO ) << "-Resetting to autosaved chaperone profile-";
+        qInfo() << "-Resetting to autosaved chaperone profile-";
         return;
     }
     if ( abs( offsetUniverseCenterXyz[2] ) > k_maxOpenvrWorkingSetOffest
@@ -2608,27 +3304,32 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
                   > k_maxOvrasUniverseCenteredTurningOffset
               && universeCenteredRotation() ) )
     {
-        LOG( INFO ) << "Raw universe center out of bounds ( Z: "
-                    << offsetUniverseCenterXyz[2] << " )";
+        qInfo() << "Raw universe center out of bounds ( Z: "
+                << offsetUniverseCenterXyz[2] << " )";
         vr::HmdMatrix34_t standingZero;
         vr::VRChaperoneSetup()->GetWorkingStandingZeroPoseToRawTrackingPose(
             &standingZero );
-        LOG( INFO ) << "GetWorkingStandingZeroPoseToRawTrackingPose";
+        qInfo() << "GetWorkingStandingZeroPoseToRawTrackingPose";
         outputLogHmdMatrix( standingZero );
         reset();
         parent->m_chaperoneTabController.applyAutosavedProfile();
-        LOG( INFO ) << "-Resetting to autosaved chaperone profile-";
+        qInfo() << "-Resetting to autosaved chaperone profile-";
         return;
     }
 
     // keep the seated origin synced with offsets if in seated mode
-    if ( m_trackingUniverse == vr::TrackingUniverseSeated || m_trackingUniverse == vr::TrackingUniverseRawAndUncalibrated )
+    m_orientedSeatedActive = false;
+    if ( m_trackingUniverse == vr::TrackingUniverseSeated
+         || m_trackingUniverse == vr::TrackingUniverseRawAndUncalibrated )
     {
         vr::HmdMatrix34_t offsetSeatedCenter;
 
         // set offsetSeatedCenter to the current angle
+        vr::HmdMatrix34_t rotatedSeatedCenter;
         utils::matMul33(
-            offsetSeatedCenter, rotationMatrix, m_seatedCenterForReset );
+            rotatedSeatedCenter, rotationMatrix, m_seatedCenterForReset );
+        utils::matMul33(
+            offsetSeatedCenter, rotatedSeatedCenter, orientationMatrix );
         // fill in matrix coordinates for basis universe zero point
         offsetSeatedCenter.m[0][3] = m_seatedCenterForReset.m[0][3];
         offsetSeatedCenter.m[1][3] = m_seatedCenterForReset.m[1][3];
@@ -2656,42 +3357,43 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
         offsetSeatedCenter.m[2][3]
             += m_seatedCenterForReset.m[2][2] * m_offsetZ;
 
+        vr::HmdMatrix34_t seatedYawOnly
+            = quaternion::yawOnly( offsetSeatedCenter );
         vr::VRChaperoneSetup()->SetWorkingSeatedZeroPoseToRawTrackingPose(
-            &offsetSeatedCenter );
+            &seatedYawOnly );
+        m_orientedSeatedZeroPose = offsetSeatedCenter;
+        m_orientedSeatedActive = true;
     }
 
     // Center Marker for playspace.
     if ( parent->m_chaperoneTabController.m_centerMarkerOverlayNeedsUpdate )
     {
-        // Set Unrotated Coordinates
-        float universePlayCenterTempCoords[3] = { 0.0f, 0.0f, 0.0f };
-        universePlayCenterTempCoords[0]
-            -= offsetUniverseCenter.m[0][3] - m_universeCenterForReset.m[0][3];
-        universePlayCenterTempCoords[1]
-            -= offsetUniverseCenter.m[1][3] - m_universeCenterForReset.m[1][3];
-        universePlayCenterTempCoords[2]
-            -= offsetUniverseCenter.m[2][3] - m_universeCenterForReset.m[2][3];
-        // Rotate un-rotated to rotated
-        rotateFloatCoordinates( universePlayCenterTempCoords,
-                                static_cast<float>( offsetUniverseCenterYaw ) );
+        // The marker sits at the raw play center, so its pose in the space
+        // is the inverse of the space center applied to the reset center.
+        // Pitch and roll only reach the runtime through the transforms.
+        vr::HmdMatrix34_t appliedUniverseCenter
+            = hasTiltOffset() && chaperoneTransformsValid()
+                  ? offsetUniverseCenter
+                  : quaternion::yawOnly( offsetUniverseCenter );
+        vr::HmdMatrix34_t universeCenterInverse
+            = quaternion::invertRigid( appliedUniverseCenter );
+
         // Set Up orientation properly away from raw center
-        utils::matMul33(
-            m_offsetmatrix, offsetUniverseCenter, utils::k_forwardUpMatrix );
-        vr::HmdMatrix34_t rotMatrix;
-        utils::initRotationMatrix(
-            rotMatrix,
-            1,
-            static_cast<float>( -( ( m_rotation * k_centidegreesToRadians )
-                                   + offsetUniverseCenterYaw ) ) );
+        utils::matMul33( m_offsetmatrix,
+                         m_universeCenterForReset,
+                         utils::k_forwardUpMatrix );
 
-        // Rotates orientation At playspace center
         vr::HmdMatrix34_t finalmatrix;
-
-        utils::matMul33( finalmatrix, rotMatrix, m_offsetmatrix );
-
-        finalmatrix.m[0][3] = universePlayCenterTempCoords[0];
-        finalmatrix.m[1][3] = universePlayCenterTempCoords[1];
-        finalmatrix.m[2][3] = universePlayCenterTempCoords[2];
+        utils::matMul33( finalmatrix, universeCenterInverse, m_offsetmatrix );
+        for ( unsigned i = 0; i < 3; i++ )
+        {
+            finalmatrix.m[i][3] = universeCenterInverse.m[i][3];
+            for ( unsigned j = 0; j < 3; j++ )
+            {
+                finalmatrix.m[i][3] += universeCenterInverse.m[i][j]
+                                       * m_universeCenterForReset.m[j][3];
+            }
+        }
         if ( m_trackingUniverse == vr::TrackingUniverseSeated )
         {
             vr::HmdMatrix34_t temp;
@@ -2704,10 +3406,17 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
             &finalmatrix );
     }
 
+    // The universe only stores yaw, pitch and roll are applied on top
+    // through the runtime's transforms once the preview is showing
+    vr::HmdMatrix34_t standingYawOnly
+        = quaternion::yawOnly( offsetUniverseCenter );
     vr::VRChaperoneSetup()->SetWorkingStandingZeroPoseToRawTrackingPose(
-        &offsetUniverseCenter );
+        &standingYawOnly );
 
     vr::VRChaperoneSetup()->ShowWorkingSetPreview();
+
+    m_orientedStandingZeroPose = offsetUniverseCenter;
+    applyOrientationTransforms();
 
     if ( m_collisionBoundsCountForReset > 0 )
     {
@@ -2717,6 +3426,9 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
     m_oldOffsetX = m_offsetX;
     m_oldOffsetY = m_offsetY;
     m_oldOffsetZ = m_offsetZ;
+    m_oldRoll = m_roll;
+    m_oldPitch = m_pitch;
+    m_oldYaw = m_yaw;
     m_oldRotation = m_rotation;
 }
 
@@ -2739,7 +3451,7 @@ void MoveCenterTabController::eventLoopTick(
             // the middle of room setup.
             m_pendingZeroOffsets = false;
 
-            LOG( INFO ) << "room setup ENTRY detected";
+            qInfo() << "room setup ENTRY detected";
             vr::VRChaperoneSetup()->HideWorkingSetPreview();
             reset();
             vr::VRChaperoneSetup()->RevertWorkingCopy();
@@ -2752,7 +3464,7 @@ void MoveCenterTabController::eventLoopTick(
     if ( universe == vr::TrackingUniverseSeated && !m_seatedModeDetected )
     {
         m_seatedModeDetected = true;
-        LOG( INFO ) << "seated mode ENTRY detected";
+        qInfo() << "seated mode ENTRY detected";
     }
 
     // detect exiting seated mode
@@ -2760,7 +3472,7 @@ void MoveCenterTabController::eventLoopTick(
     {
         m_seatedModeDetected = false;
         reset();
-        LOG( INFO ) << "seated mode EXIT detected";
+        qInfo() << "seated mode EXIT detected";
     }
 
     // If we're trying to redifine the origin point, but can't becaues of
@@ -2810,8 +3522,7 @@ void MoveCenterTabController::eventLoopTick(
 
         // force chaperone bounds visible if turn or drag settings
         // require
-        if ( dragBounds()
-             && m_activeDragHand != vr::TrackedControllerRole_Invalid )
+        if ( dragBounds() && dragActive() )
         {
             vr::VRChaperone()->ForceBoundsVisible( true );
         }
@@ -2833,7 +3544,7 @@ void MoveCenterTabController::eventLoopTick(
         if ( m_turnComfortFrameSkipCounter >= static_cast<unsigned>(
                  ( turnComfortFactor() * turnComfortFactor() ) ) )
         {
-            updateHandTurn( devicePoses, angle );
+            updateHandTurn();
             m_turnComfortFrameSkipCounter = 0;
         }
         else
@@ -2847,7 +3558,7 @@ void MoveCenterTabController::eventLoopTick(
         if ( m_dragComfortFrameSkipCounter >= static_cast<unsigned>(
                  ( dragComfortFactor() * dragComfortFactor() ) ) )
         {
-            updateHandDrag( devicePoses, angle );
+            updateHandDrag();
             m_lastDragUpdateTimePoint = std::chrono::steady_clock::now();
             m_dragComfortFrameSkipCounter = 0;
         }
@@ -2856,8 +3567,9 @@ void MoveCenterTabController::eventLoopTick(
             m_dragComfortFrameSkipCounter++;
         }
 
-        if ( m_gravityActive
-             && m_activeDragHand == vr::TrackedControllerRole_Invalid )
+        updateHandOrient();
+
+        if ( m_gravityActive && !dragActive() )
         {
             updateGravity();
             m_lastGravityUpdateTimePoint = std::chrono::steady_clock::now();

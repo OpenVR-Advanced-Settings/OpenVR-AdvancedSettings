@@ -1,9 +1,10 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 
 MyComboBox {
+    id: comboBox
 
     model: [
         { value: 0, text: "00" },
@@ -33,17 +34,17 @@ MyComboBox {
     ]
 
     delegate: ItemDelegate {
-        width: parent.width
+        width: comboBox.width
         text: modelData.text
         hoverEnabled: true
         contentItem: MyText {
             horizontalAlignment: Text.AlignLeft
             verticalAlignment: Text.AlignVCenter
             text: parent.text
-            color: parent.enabled ? "#d9dbe0" : "#65676b"
+            color: parent.enabled ? "#dcdedf" : "#5d636b"
         }
         background: Rectangle {
-            color: parent.pressed ? "#282b31" : (parent.hovered ? "#484f5b" : "#2a2e35")
+            color: parent.pressed ? "#1a9fff" : (parent.hovered ? "#4b5361" : "#2a2e36")
         }
     }
 }

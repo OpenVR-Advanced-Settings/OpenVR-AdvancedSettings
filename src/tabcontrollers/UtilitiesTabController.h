@@ -3,6 +3,7 @@
 
 #include <QObject>
 #include <QTime>
+#include <QImage>
 #include <openvr.h>
 #include <memory>
 #include "src/keyboard_input/keyboard_input.h"
@@ -29,11 +30,13 @@ private:
 
     unsigned settingsUpdateCounter = 0;
 
+    std::array<std::unique_ptr<QImage>, 5> m_batteryImgs;
     vr::VROverlayHandle_t m_batteryOverlayHandles[vr::k_unMaxTrackedDeviceCount]
         = { 0 };
-    int m_batteryState[vr::k_unMaxTrackedDeviceCount];
-    bool m_batteryVisible[vr::k_unMaxTrackedDeviceCount];
+    int m_batteryState[vr::k_unMaxTrackedDeviceCount] = {};
+    bool m_batteryVisible[vr::k_unMaxTrackedDeviceCount] = {};
     void handleTrackerBatOvl();
+    void updateBatteryOverlayVisibility();
     vr::VROverlayHandle_t createBatteryOverlay( vr::TrackedDeviceIndex_t index,
                                                 unsigned style = 0 );
     void destroyBatteryOverlays();
@@ -53,6 +56,7 @@ public slots:
     void sendKeyboardAltEnter();
     void sendKeyboardCtrlC();
     void sendKeyboardCtrlV();
+    void sendKeyboardCtrlX();
     void sendKeyboardBackspace( const int count );
     void sendKeyboardRShiftTilde1();
     void sendKeyboardRShiftTilde2();

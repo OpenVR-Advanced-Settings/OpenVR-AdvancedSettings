@@ -1,22 +1,26 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-GroupBox {
+SettingsGroupBox {
     id: viewRatchetGroupBox
     Layout.fillWidth: true
 
     ColumnLayout {
+        spacing: 0
         anchors.fill: parent
 
         RowLayout {
+            Layout.preferredHeight: rowHeight
             Layout.fillWidth: true
             MyToggleButton{
                 id: viewRatchetToggleBtn
-                text: "View Ratchetting"
-                Layout.preferredWidth: 275
+                text: qsTr("View Ratchetting")
+                // Keeps the 275 width so the slider lines up with the ones above,
+                // but grows (shrinking the slider) if the label needs more room.
+                Layout.preferredWidth: Math.max(275, implicitWidth)
                 onCheckedChanged: {
                     RotationTabController.setViewRatchettingEnabled(this.checked, true);
                 }
@@ -76,10 +80,10 @@ GroupBox {
     Connections {
         target: RotationTabController
 
-        onViewRatchettingEnabledChanged:{
+        function onViewRatchettingEnabledChanged(){
             viewRatchetToggleBtn.checked = RotationTabController.viewRatchettingEnabled
         }
-        onViewRatchettingPercentChanged:{
+        function onViewRatchettingPercentChanged(){
             var ratchetPercVal = RotationTabController.viewRatchettingPercent
             viewRatchetSlider.value = ratchetPercVal
             viewRatchetText.text = ratchetPercVal.toFixed(2)
