@@ -327,6 +327,8 @@ Under `[playspaceSettings]` `frameDashboardFix` controls, on frame Streaming cli
 
 Under `[playspaceSettings]` `frameFloorPanelForced` controls, on frame Streaming client, Forces you to set floor height on launch, defaults to true. Disabling or skipping this will cause motion to have issues.
 
+Under `[playspaceSettings]` `invertspaceorient` controls, Causes Space orient to invert in it's direction along each axis (In effect when true generally the percieved effect is your viewpoint moves in the same direction as your orientation vs the opposite direction).
+
 Under `[utilitiesSettings]` adding `vrcDebug=true` will enable some buttons in the Utilities Tab to toggle debug panels in VRChat.
 
 Under `[applicationSettings]` adding `enableDebug=true` will show a "Debug State" text box in the Settings Tab. Changing the debug state number may be used for in-dev branch builds. At this time, it doesn't do anything on the master build.
