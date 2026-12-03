@@ -1899,9 +1899,8 @@ void MoveCenterTabController::pressDragSource( DragSource source )
     case DragSource::None:
         return;
     }
+    // drag and turn are independent, a drag never cancels an active turn
     m_activeDragSource = source;
-    // stop any active rotate, the drag takes over
-    m_activeTurnHand = vr::TrackedControllerRole_Invalid;
 }
 
 void MoveCenterTabController::releaseDragSource()
