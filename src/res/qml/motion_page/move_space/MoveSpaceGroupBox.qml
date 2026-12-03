@@ -82,7 +82,7 @@ SettingsGroupBox {
                 id: lockXToggle
                 Layout.leftMargin: 20
                 text: qsTr("Lock X")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.lockXToggle = this.checked
                 }
             }
@@ -153,7 +153,7 @@ SettingsGroupBox {
                 id: lockYToggle
                 Layout.leftMargin: 20
                 text: qsTr("Lock Y")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.lockYToggle = this.checked
                 }
             }
@@ -224,7 +224,7 @@ SettingsGroupBox {
                 id: lockZToggle
                 Layout.leftMargin: 20
                 text: qsTr("Lock Z")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.lockZToggle = this.checked
                 }
             }

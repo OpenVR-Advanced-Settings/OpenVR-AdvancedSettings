@@ -20,7 +20,7 @@ SettingsGroupBox {
             text: qsTr("Motion Smoothing")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 VideoTabController.setMotionSmoothing(this.checked, false)
             }
         }
@@ -32,7 +32,7 @@ SettingsGroupBox {
             text: qsTr("Advanced SS Filtering")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 VideoTabController.setAllowSupersampleFiltering(this.checked, false)
             }
         }
@@ -44,7 +44,7 @@ SettingsGroupBox {
             text: qsTr("Use Overlay For Color")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 VideoTabController.setIsOverlayMethodActive(this.checked, true)
             }
         }

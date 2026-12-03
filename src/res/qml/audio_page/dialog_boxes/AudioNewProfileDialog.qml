@@ -40,7 +40,7 @@ MyDialogOkCancelPopup {
                 id: audioDefaultProfileToggle
                 Layout.preferredWidth: 250
                 text: qsTr("Make Default")
-                onCheckedChanged: {
+                onToggled: {
                     AudioTabController.setAudioProfileDefault(checked, false)
                 }
             }

@@ -20,7 +20,7 @@ SettingsGroupBox {
             text: qsTr("On/Off")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 MoveCenterTabController.gravityActive = this.checked
             }
         }
@@ -94,7 +94,7 @@ SettingsGroupBox {
             Layout.fillWidth: true
             Layout.leftMargin: 32
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 MoveCenterTabController.momentumSave = this.checked
             }
         }

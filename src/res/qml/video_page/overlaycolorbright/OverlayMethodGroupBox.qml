@@ -21,7 +21,7 @@ SettingsGroupBox {
             MyToggleButton {
                 id: brightnessToggle
                 text: qsTr("On/Off")
-                onCheckedChanged: {
+                onToggled: {
                     VideoTabController.setBrightnessEnabled(this.checked, true)
                 }
             }
@@ -80,7 +80,7 @@ SettingsGroupBox {
             MyToggleButton {
                 id: colorToggle
                 text: qsTr("On/Off")
-                onCheckedChanged: {
+                onToggled: {
                     VideoTabController.setColorOverlayEnabled(this.checked, true)                }
             }
 

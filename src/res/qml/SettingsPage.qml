@@ -101,7 +101,7 @@ MyStackViewPage {
                     text: qsTr("Autostart")
                     Layout.fillWidth: true
                     Layout.rightMargin: 0
-                    onCheckedChanged: {
+                    onToggled: {
                         SettingsTabController.setAutoStartEnabled(checked, false)
                     }
                 }
@@ -113,7 +113,7 @@ MyStackViewPage {
                     text: qsTr("Desktop Mode (restart required)")
                     Layout.fillWidth: true
                     Layout.rightMargin: 0
-                    onCheckedChanged: {
+                    onToggled: {
                         OverlayController.setDesktopModeToggle(this.checked, false)
                     }
                 }
@@ -125,7 +125,7 @@ MyStackViewPage {
                     text: qsTr("Universe-Centered Rotation (Disables HMD Centering)")
                     Layout.fillWidth: true
                     Layout.rightMargin: 0
-                    onCheckedChanged: {
+                    onToggled: {
                         MoveCenterTabController.setUniverseCenteredRotation(checked, true)
                     }
                 }
@@ -137,7 +137,7 @@ MyStackViewPage {
                     text: qsTr("Enable Automatic Crash Recovery of Chaperone Config")
                     Layout.fillWidth: true
                     Layout.rightMargin: 0
-                    onCheckedChanged: {
+                    onToggled: {
                         OverlayController.setCrashRecoveryDisabled(!checked, true)
                     }
                 }
@@ -149,7 +149,7 @@ MyStackViewPage {
                     text: qsTr("Disable Notification of Newer Version Availability")
                     Layout.fillWidth: true
                     Layout.rightMargin: 0
-                    onCheckedChanged: {
+                    onToggled: {
                         OverlayController.setDisableVersionCheck(checked, true)
                     }
                 }
@@ -161,7 +161,7 @@ MyStackViewPage {
                     text: qsTr("Exclusive Input")
                     Layout.fillWidth: true
                     Layout.rightMargin: 0
-                    onCheckedChanged: {
+                    onToggled: {
                         OverlayController.setExclusiveInputEnabled(this.checked, true)
                     }
                 }
@@ -173,7 +173,7 @@ MyStackViewPage {
                     text: qsTr("Hide Socials")
                     Layout.fillWidth: true
                     Layout.rightMargin: 0
-                    onCheckedChanged: {
+                    onToggled: {
                         OverlayController.setHideSocials(this.checked, true)
                     }
                 }
@@ -193,7 +193,7 @@ MyStackViewPage {
                     text: qsTr("Force Use SteamVR Chaperone (SteamVR restart required)")
                     Layout.fillWidth: true
                     Layout.rightMargin: 0
-                    onCheckedChanged: {
+                    onToggled: {
                         SettingsTabController.setNativeChaperoneToggle(this.checked, true)
                     }
                 }
@@ -208,7 +208,7 @@ MyStackViewPage {
                         text: qsTr("Auto Apply Chaperone Profile")
                         Layout.fillWidth: true
                         Layout.rightMargin: 0
-                        onCheckedChanged: {
+                        onToggled: {
                             OverlayController.setAutoApplyChaperoneEnabled(this.checked, true)
                         }
                     }
@@ -257,7 +257,7 @@ MyStackViewPage {
                     text: qsTr("Force Use SteamVR (Disable Oculus API)")
                     Layout.fillWidth: true
                     Layout.rightMargin: 0
-                    onCheckedChanged: {
+                    onToggled: {
                         SettingsTabController.setOculusSdkToggle(this.checked, true)
                     }
                 }
@@ -303,7 +303,7 @@ MyStackViewPage {
                         id: vsyncDisabledToggle
                         text: ""
                         Layout.rightMargin: 0
-                        onCheckedChanged: {
+                        onToggled: {
                             OverlayController.setVsyncDisabled(checked, true)
                         }
                     }
@@ -323,7 +323,7 @@ MyStackViewPage {
                 visible: false
                 id: debugToggle
                 text: qsTr("Debug")
-                onCheckedChanged: {
+                onToggled: {
                     OverlayController.setEnableDebug(checked, true)
                 }
             }

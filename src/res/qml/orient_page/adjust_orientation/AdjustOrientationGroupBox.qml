@@ -89,7 +89,7 @@ SettingsGroupBox {
                 Layout.preferredWidth: lockToggleWidth
                 Layout.leftMargin: 20
                 text: qsTr("Lock Roll")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.lockRollToggle = this.checked
                 }
             }
@@ -158,7 +158,7 @@ SettingsGroupBox {
                 Layout.preferredWidth: lockToggleWidth
                 Layout.leftMargin: 20
                 text: qsTr("Lock Pitch")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.lockPitchToggle = this.checked
                 }
             }
@@ -227,7 +227,7 @@ SettingsGroupBox {
                 Layout.preferredWidth: lockToggleWidth
                 Layout.leftMargin: 20
                 text: qsTr("Lock Yaw")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.lockYawToggle = this.checked
                 }
             }

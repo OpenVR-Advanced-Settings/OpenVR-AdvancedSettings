@@ -35,7 +35,7 @@ ColumnLayout {
                 sourceSize.height: 26
                 fillMode: Image.PreserveAspectFit
             }
-            onCheckedChanged: {
+            onToggled: {
                 AudioTabController.setMirrorMuted(checked, false)
             }
         }

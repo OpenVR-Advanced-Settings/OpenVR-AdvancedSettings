@@ -21,7 +21,7 @@ SettingsGroupBox {
                 // Keeps the 275 width so the slider lines up with the ones above,
                 // but grows (shrinking the slider) if the label needs more room.
                 Layout.preferredWidth: Math.max(275, implicitWidth)
-                onCheckedChanged: {
+                onToggled: {
                     RotationTabController.setViewRatchettingEnabled(this.checked, true);
                 }
             }

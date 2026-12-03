@@ -22,7 +22,7 @@ SettingsGroupBox {
                 id: autoTurn
                 text: qsTr("On/Off")
                 Layout.fillWidth: true
-                onCheckedChanged: {
+                onToggled: {
                     RotationTabController.setAutoTurnEnabled(this.checked, true)
                 }
             }
@@ -39,7 +39,7 @@ SettingsGroupBox {
                 id: autoTurnNotificationToggle
                 text: qsTr("HMD Icon")
                 Layout.fillWidth: true
-                onCheckedChanged: {
+                onToggled: {
                     RotationTabController.setAutoTurnShowNotification(this.checked, true)
                 }
             }
@@ -58,7 +58,7 @@ SettingsGroupBox {
                 text: qsTr("Use Corner Angle")
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
-                onCheckedChanged: {
+                onToggled: {
                     RotationTabController.setAutoTurnUseCornerAngle(this.checked, true)
                 }
             }
@@ -71,7 +71,7 @@ SettingsGroupBox {
                 text: qsTr("Use Smooth Turn")
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
-                onCheckedChanged: {
+                onToggled: {
                     RotationTabController.setAutoTurnMode(this.checked ? 1 : 0, true)
                 }
             }

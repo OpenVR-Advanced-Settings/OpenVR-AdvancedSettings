@@ -20,7 +20,7 @@ SettingsGroupBox {
             text: qsTr("Floor Bounds Always On")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 ChaperoneTabController.setChaperoneFloorToggle(this.checked, false)
             }
         }
@@ -32,7 +32,7 @@ SettingsGroupBox {
             text: qsTr("Legacy Center Marker")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 ChaperoneTabController.setCenterMarker(this.checked, false)
             }
         }
@@ -151,7 +151,7 @@ SettingsGroupBox {
                 id: denseRadio
                 text: qsTr("Dense")
                 ButtonGroup.group: chaperoneTypeExclGroup
-                onCheckedChanged: {
+                onToggled: {
                     if(checked){
                         OverlayController.playActivationSound()
                         ChaperoneTabController.setCollisionBoundStyle(0)
@@ -162,7 +162,7 @@ SettingsGroupBox {
                 id: medRadio
                 text: qsTr("Med")
                 ButtonGroup.group: chaperoneTypeExclGroup
-                onCheckedChanged: {
+                onToggled: {
                     if(checked){
                         OverlayController.playActivationSound()
                         ChaperoneTabController.setCollisionBoundStyle(1)
@@ -173,7 +173,7 @@ SettingsGroupBox {
                 id: squaresRadio
                 text: qsTr("Squares")
                 ButtonGroup.group: chaperoneTypeExclGroup
-                onCheckedChanged: {
+                onToggled: {
                     if(checked){
                         OverlayController.playActivationSound()
                         ChaperoneTabController.setCollisionBoundStyle(2)
@@ -184,7 +184,7 @@ SettingsGroupBox {
                 id: sparseRadio
                 text: qsTr("Sparse")
                 ButtonGroup.group: chaperoneTypeExclGroup
-                onCheckedChanged: {
+                onToggled: {
                     if(checked){
                         OverlayController.playActivationSound()
                         ChaperoneTabController.setCollisionBoundStyle(3)
@@ -195,7 +195,7 @@ SettingsGroupBox {
                 id: floorRadio
                 text: qsTr("Floor Only")
                 ButtonGroup.group: chaperoneTypeExclGroup
-                onCheckedChanged: {
+                onToggled: {
                     if(checked){
                         OverlayController.playActivationSound()
                         ChaperoneTabController.setCollisionBoundStyle(4)

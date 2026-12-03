@@ -20,8 +20,11 @@ SettingsGroupBox {
             text: qsTr("On/Off")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setPerAppBindEnabled(this.checked, false)
+            }
+            // UI state only, also runs when checked is set from code
+            onCheckedChanged: {
                 if(!steamvrBindingToggle.checked){
                     appSelect.enabled = false;
                     setDefaultBtn.enabled = false;

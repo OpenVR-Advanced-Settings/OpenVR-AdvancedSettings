@@ -20,8 +20,11 @@ SettingsGroupBox {
             text: qsTr("Camera")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setCameraActive(this.checked, false)
+            }
+            // UI state only, also runs when checked is set from code
+            onCheckedChanged: {
                 if(this.checked){
                     steamvrCameraBoundsToggle.enabled = true
                     steamvrCameraContToggle.enabled = true
@@ -39,7 +42,7 @@ SettingsGroupBox {
             text: qsTr("Show camera on bounds collision")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setCameraBounds(this.checked, false)
             }
         }
@@ -51,7 +54,7 @@ SettingsGroupBox {
             text: qsTr("Show camera on controller")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setCameraCont(this.checked, false)
             }
         }
