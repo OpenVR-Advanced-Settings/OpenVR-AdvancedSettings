@@ -2149,7 +2149,9 @@ void MoveCenterTabController::customSpaceOrient( bool customOrientActive )
 // START of turn bindings
 
 // the deprecated legacy space turn actions are OR'd into these by
-// OverlayController, so both binds share this path
+// OverlayController, so both binds share this path.
+// Turn is non-blocking: it never cancels an active space drag, so drag and
+// turn can run at the same time.
 void MoveCenterTabController::leftHandSpaceTurn( bool leftHandTurnActive )
 {
     if ( !turnBindLeft() )
@@ -2160,8 +2162,6 @@ void MoveCenterTabController::leftHandSpaceTurn( bool leftHandTurnActive )
     if ( leftHandTurnActive && !m_leftHandTurnPressed )
     {
         m_activeTurnHand = vr::TrackedControllerRole_LeftHand;
-        // stop any active move because we're in override mode
-        m_activeDragSource = DragSource::None;
     }
     // detect new release
     else if ( !leftHandTurnActive && m_leftHandTurnPressed )
@@ -2190,8 +2190,6 @@ void MoveCenterTabController::rightHandSpaceTurn( bool rightHandTurnActive )
     if ( rightHandTurnActive && !m_rightHandTurnPressed )
     {
         m_activeTurnHand = vr::TrackedControllerRole_RightHand;
-        // stop any active move because we're in override mode
-        m_activeDragSource = DragSource::None;
     }
     // detect new release
     else if ( !rightHandTurnActive && m_rightHandTurnPressed )
