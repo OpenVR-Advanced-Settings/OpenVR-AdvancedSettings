@@ -1124,7 +1124,8 @@ void OverlayController::setExclusiveInputEnabled( bool value, bool notify )
 
         // To setup Exclusive Input OVRAS actions should be off besides System
         // (+haptics) which are always on.
-        // This is a sanity Check that will force the state always to off when turned on the first time.
+        // This is a sanity Check that will force the state always to off when
+        // turned on the first time.
         m_actions.systemActionSetOnlyEnabled( false );
     }
     else

@@ -1,0 +1,190 @@
+name: Build
+
+on:
+  push:
+    branches: [master, beta]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+#new push cancels old
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+permissions:
+  contents: read
+
+env:
+  QT_VERSION: '6.12.0'
+  QT_MODULES: 'qtmultimedia qtwebsockets'
+  VULKAN_SDK_VERSION: '1.4.321.1'
+  CLANG_FORMAT_VERSION: '23.1.4'
+
+jobs:
+  format:
+    name: clang-format
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install clang-format
+        run: pipx install "clang-format==${CLANG_FORMAT_VERSION}"
+
+      - name: Check formatting
+        run: |
+          clang-format --version
+          git ls-files 'src/*.cpp' 'src/*.h' | xargs clang-format --dry-run --Werror
+
+  windows:
+    name: Windows x64
+    runs-on: windows-2025-vs2026
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version
+        id: ver
+        shell: bash
+        run: |
+          v=$(sed -nE 's/^ *set\(OVRAS_VERSION ([0-9.]+)\).*/\1/p' CMakeLists.txt | head -1)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "name=AdvancedSettings-$v-windows-x64" >> "$GITHUB_OUTPUT"
+
+      - uses: lukka/get-cmake@v4.5.1
+
+      - uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          arch: x64
+
+      - name: Install Vulkan SDK
+        uses: jakoch/install-vulkan-sdk-action@v1.8.1
+        with:
+          vulkan_version: ${{ env.VULKAN_SDK_VERSION }}
+          install_runtime: false
+          cache: true
+          stripdown: true
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+
+      - name: Configure
+        shell: bash
+        run: cmake --preset x64-Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+
+      - name: Build
+        run: cmake --build --preset x64-Release
+
+      - name: Install
+        shell: bash
+        run: |
+          cmake --install out/build/x64-Release --prefix out/pkg
+          mv out/pkg/bin "out/${{ steps.ver.outputs.name }}"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ steps.ver.outputs.name }}
+          path: out/${{ steps.ver.outputs.name }}
+          if-no-files-found: error
+
+  linux:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-24.04
+            qt_host: linux
+            qt_arch: linux_gcc_64
+          # Native arm64 build (Steam Frame), same result as the cross-compile presets
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            qt_host: linux_arm64
+            qt_arch: linux_gcc_arm64
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Read version
+        id: ver
+        run: |
+          v=$(sed -nE 's/^ *set\(OVRAS_VERSION ([0-9.]+)\).*/\1/p' CMakeLists.txt | head -1)
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "name=AdvancedSettings-$v-linux-${{ matrix.arch }}" >> "$GITHUB_OUTPUT"
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang lld ninja-build pkg-config \
+            libgl1-mesa-dev libvulkan-dev libx11-dev libxtst-dev \
+            libpipewire-0.3-dev libxkbcommon-dev libxcb-cursor0
+
+      - uses: lukka/get-cmake@v4.5.1
+
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4.5.0
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: ${{ matrix.qt_host }}
+          target: desktop
+          arch: ${{ matrix.qt_arch }}
+          modules: ${{ env.QT_MODULES }}
+          cache: true
+
+      - name: Configure
+        run: cmake --preset linux-clang-Release -DCMAKE_PREFIX_PATH="$QT_ROOT_DIR"
+
+      - name: Build
+        run: cmake --build --preset linux-clang-Release
+
+      # Tar keeps the executable bit, which artifact zips would drop
+      - name: Package
+        run: |
+          mv out/build/linux-clang-Release/deploy/Release "out/${{ steps.ver.outputs.name }}"
+          tar -C out -czf "out/${{ steps.ver.outputs.name }}.tar.gz" "${{ steps.ver.outputs.name }}"
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ steps.ver.outputs.name }}
+          path: out/${{ steps.ver.outputs.name }}.tar.gz
+          if-no-files-found: error
+
+  # Pushing a tag like v6.2.4 creates a draft release with all builds attached
+  release:
+    name: Draft release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [format, windows, linux]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist
+
+      - name: Prepare release files
+        run: |
+          mkdir release
+          cd dist
+          for d in *; do
+            if [[ "$d" == *-windows-* ]]; then
+              zip -qr "../release/$d.zip" "$d"
+            else
+              cp "$d"/*.tar.gz ../release/
+            fi
+          done
+          ls -l ../release
+
+      - uses: softprops/action-gh-release@v3.0.5
+        with:
+          draft: true
+          generate_release_notes: true
+          files: release/*
