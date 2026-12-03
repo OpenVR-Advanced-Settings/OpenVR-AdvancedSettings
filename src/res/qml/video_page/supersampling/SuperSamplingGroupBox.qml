@@ -21,10 +21,13 @@ SettingsGroupBox {
             MyToggleButton {
                 id: videoAllowSupersampleOverrideToggle
                 text: qsTr("Override")
-                onCheckedChanged: {
+                onToggled: {
                     VideoTabController.setAllowSupersampleOverride(this.checked, false)
                     VideoTabController.setSuperSampling(videoSupersamplingSlider.value, true)
                     videoSupersamplingText.text = VideoTabController.superSampling.toFixed(2)
+                }
+                // UI state only, also runs when checked is set from code
+                onCheckedChanged: {
                     if(!this.checked){
                         videoSupersamplingText.enabled = false
                         videoSupersamplingSlider.enabled = false

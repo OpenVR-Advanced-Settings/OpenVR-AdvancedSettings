@@ -43,7 +43,7 @@ SettingsGroupBox {
             text: qsTr("Switch to Beginner Mode")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 ChaperoneTabController.chaperoneSwitchToBeginnerEnabled = checked
             }
         }
@@ -55,7 +55,7 @@ SettingsGroupBox {
             text: qsTr("Trigger Haptic Feedback")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 ChaperoneTabController.chaperoneHapticFeedbackEnabled = checked
             }
         }
@@ -67,7 +67,7 @@ SettingsGroupBox {
             text: qsTr("Audio Warning")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 ChaperoneTabController.chaperoneAlarmSoundEnabled = checked
             }
         }
@@ -81,7 +81,7 @@ SettingsGroupBox {
             Layout.fillWidth: true
             Layout.leftMargin: 32
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 ChaperoneTabController.chaperoneAlarmSoundLooping = checked
             }
         }
@@ -95,7 +95,7 @@ SettingsGroupBox {
             Layout.fillWidth: true
             Layout.leftMargin: 32
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 ChaperoneTabController.chaperoneAlarmSoundAdjustVolume = checked
             }
         }
@@ -107,7 +107,7 @@ SettingsGroupBox {
             text: qsTr("Open Dashboard")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 ChaperoneTabController.chaperoneShowDashboardEnabled = checked
             }
         }

@@ -21,7 +21,7 @@ SettingsGroupBox {
             MyToggleButton {
                 id: turnBindLeft
                 text: qsTr("Left Hand")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.turnBindLeft = this.checked
                 }
             }
@@ -29,7 +29,7 @@ SettingsGroupBox {
             MyToggleButton {
                 id: turnBindRight
                 text: qsTr("Right Hand")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.turnBindRight = this.checked
                 }
             }
@@ -69,7 +69,7 @@ SettingsGroupBox {
             MyToggleButton {
                 id: turnBounds
                 text: qsTr("Force Bounds")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.turnBounds = this.checked
                 }
             }

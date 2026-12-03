@@ -526,8 +526,11 @@ MyStackViewPage {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.rightMargin: 0
-                        onCheckedChanged: {
+                        onToggled: {
                             ChaperoneTabController.setDisableChaperone(this.checked, false)
+                        }
+                        // UI state only, also runs when checked is set from code
+                        onCheckedChanged: {
                             if(this.checked || ChaperoneTabController.chaperoneDimHeight > 0.0){
                                 chaperoneFadeDistanceMinus.enabled = false;
                                 chaperoneFadeDistancePlus.enabled = false;
@@ -550,7 +553,7 @@ MyStackViewPage {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.rightMargin: 0
-                        onCheckedChanged: {
+                        onToggled: {
                             ChaperoneTabController.setForceBounds(this.checked, false)
                         }
                     }
@@ -567,7 +570,7 @@ MyStackViewPage {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.rightMargin: 0
-                        onCheckedChanged: {
+                        onToggled: {
                             ChaperoneTabController.setPlaySpaceMarker(this.checked, false)
                         }
                     }
@@ -579,7 +582,7 @@ MyStackViewPage {
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
                         Layout.rightMargin: 0
-                        onCheckedChanged: {
+                        onToggled: {
                             ChaperoneTabController.setCenterMarkerNew(this.checked, false)
                         }
                     }

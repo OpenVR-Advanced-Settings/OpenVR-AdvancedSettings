@@ -21,7 +21,7 @@ SettingsGroupBox {
             MyToggleButton {
                 id: heightToggleButton
                 text: qsTr("On/Off")
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.heightToggle = this.checked
                 }
             }

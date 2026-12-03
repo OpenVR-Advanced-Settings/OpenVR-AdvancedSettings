@@ -20,7 +20,7 @@ SettingsGroupBox {
             text: qsTr("Timing Overlay")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setPerformanceGraph(this.checked, false)
             }
         }
@@ -32,7 +32,7 @@ SettingsGroupBox {
             text: qsTr("Require HMD")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setNoHMD(this.checked, false)
             }
         }
@@ -44,7 +44,7 @@ SettingsGroupBox {
             text: qsTr("No Fade to Grid")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setNoFadeToGrid(this.checked, false)
             }
         }
@@ -56,7 +56,7 @@ SettingsGroupBox {
             text: qsTr("Allow Multiple Drivers")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setMultipleDriver(this.checked, false)
             }
         }
@@ -68,7 +68,7 @@ SettingsGroupBox {
             text: qsTr("System Button Binding")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setSystemButton(this.checked, false)
             }
         }
@@ -80,7 +80,7 @@ SettingsGroupBox {
             text: qsTr("Disable Notifications")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setDND(this.checked, false)
             }
         }
@@ -92,7 +92,7 @@ SettingsGroupBox {
             text: qsTr("Controller Power Turns on SteamVR")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 SteamVRTabController.setControllerPower(this.checked, false)
             }
         }

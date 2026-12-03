@@ -44,7 +44,7 @@ ColumnLayout {
         Layout.fillWidth: true
         Layout.leftMargin: 32
         Layout.rightMargin: 0
-        onCheckedChanged: {
+        onToggled: {
             AudioTabController.setPttShowNotification(checked, false)
         }
     }

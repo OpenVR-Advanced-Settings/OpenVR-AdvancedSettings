@@ -29,7 +29,7 @@ SettingsGroupBox {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.rightMargin: 0
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.orientShortcutLeft = this.checked
                 }
             }
@@ -73,7 +73,7 @@ SettingsGroupBox {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.rightMargin: 0
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.orientShortcutRight = this.checked
                 }
             }
@@ -117,7 +117,7 @@ SettingsGroupBox {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.rightMargin: 0
-                onCheckedChanged: {
+                onToggled: {
                     MoveCenterTabController.orientShortcutCustom = this.checked
                 }
             }

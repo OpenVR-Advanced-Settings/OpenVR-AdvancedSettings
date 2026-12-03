@@ -21,7 +21,7 @@ SettingsGroupBox {
             MyToggleButton {
                 id: alarmClockToggle
                 text: qsTr("On/Off")
-                onCheckedChanged: {
+                onToggled: {
                     VrAlarm.alarmEnabled = checked
                 }
             }

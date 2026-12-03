@@ -55,7 +55,7 @@ void SteamVRTabController::synchSteamVR()
     // Un-comment these if other Apps make heavy use OR ADDED to STEAMVR
     // officially
     setPerformanceGraph( performanceGraph() );
-    // setSystemButton(systemButton());
+    setSystemButton(systemButton());
     setMultipleDriver( multipleDriver() );
     setDND( dnd() );
     setNoFadeToGrid( noFadeToGrid() );

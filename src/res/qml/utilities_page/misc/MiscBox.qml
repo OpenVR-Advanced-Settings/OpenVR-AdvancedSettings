@@ -20,7 +20,7 @@ SettingsGroupBox {
             text: qsTr("Show Tracker Batteries")
             Layout.fillWidth: true
             Layout.rightMargin: 0
-            onCheckedChanged: {
+            onToggled: {
                 UtilitiesTabController.setTrackerOvlEnabled(this.checked, false)
             }
         }

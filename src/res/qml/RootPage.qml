@@ -241,7 +241,7 @@ MyStackViewPage {
                             sourceSize.height: 26
                             fillMode: Image.PreserveAspectFit
                         }
-                        onCheckedChanged: {
+                        onToggled: {
                             AudioTabController.setMicMuted(checked)
                         }
                     }

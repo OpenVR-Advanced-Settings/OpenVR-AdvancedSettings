@@ -22,7 +22,7 @@ SettingsGroupBox {
                 id: redirectedModeToggle
                 text: qsTr("On/Off")
                 Layout.fillWidth: true
-                onCheckedChanged: {
+                onToggled: {
                     RotationTabController.setVestibularMotionEnabled(this.checked, true);
                 }
             }
