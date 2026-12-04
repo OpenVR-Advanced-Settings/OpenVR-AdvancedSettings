@@ -64,12 +64,6 @@ jobs:
           cache: true
           stripdown: true
 
-      # install-qt-action's own setup-python picks the newest Python (3.15),
-      # which aqtinstall's dependencies fail to install with on Windows
-      - uses: actions/setup-python@v6.3.0
-        with:
-          python-version: '3.13'
-
       - name: Install Qt
         uses: jurplel/install-qt-action@v4.5.0
         with:
@@ -79,7 +73,11 @@ jobs:
           arch: win64_msvc2022_64
           modules: ${{ env.QT_MODULES }}
           cache: true
-          setup-python: false
+          # Qt 6.11+ moved the Windows repo to per-compiler folders, which
+          # aqtinstall 3.3.0 (latest release) can't read. Pinned to an
+          # unreleased commit with the fix (PRs #1000, #1048); drop this once
+          # a release after 3.3.0 is out.
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
 
       - name: Configure
         shell: bash
