@@ -72,7 +72,8 @@ void mainQtMessageHandler( QtMsgType type,
         = QString( "[%1] %2 %3" ).arg( severityTag( type ), timestamp, msg );
     if ( f )
     {
-        fprintf( f, "%s\n", qPrintable( line ) );
+        // Always UTF-8 for localization
+        fprintf( f, "%s\n", line.toUtf8().constData() );
         fflush( f );
     }
 }
@@ -372,7 +373,12 @@ void setUpLogging()
         = QFileInfo( settings::getQSettings().fileName() ).absolutePath()
           + "/AdvancedSettings.log";
     trimLogFile( logPath );
-    f = fopen( logPath.toStdString().c_str(), "a" );
+#ifdef _WIN32
+    //This is to prevent issues with JP/CN etc.
+    f = _wfopen( logPath.toStdWString().c_str(), L"a" );
+#else
+    f = fopen( QFile::encodeName( logPath ).constData(), "a" );
+#endif
     qInstallMessageHandler( mainQtMessageHandler );
     // The app usually leaves through exit(), so close the log from atexit
     std::atexit(
