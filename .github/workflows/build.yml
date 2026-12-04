@@ -64,6 +64,12 @@ jobs:
           cache: true
           stripdown: true
 
+      # install-qt-action's own setup-python picks the newest Python (3.15),
+      # which aqtinstall's dependencies fail to install with on Windows
+      - uses: actions/setup-python@v6.3.0
+        with:
+          python-version: '3.13'
+
       - name: Install Qt
         uses: jurplel/install-qt-action@v4.5.0
         with:
@@ -73,6 +79,7 @@ jobs:
           arch: win64_msvc2022_64
           modules: ${{ env.QT_MODULES }}
           cache: true
+          setup-python: false
 
       - name: Configure
         shell: bash
@@ -124,7 +131,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             clang lld ninja-build pkg-config \
-            libgl1-mesa-dev libvulkan-dev libx11-dev libxtst-dev \
+            libgl1-mesa-dev libvulkan-dev libx11-dev libxt-dev libxtst-dev \
             libpipewire-0.3-dev libxkbcommon-dev libxcb-cursor0
 
       - uses: lukka/get-cmake@v4.5.1

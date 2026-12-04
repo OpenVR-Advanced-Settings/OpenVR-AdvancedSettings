@@ -63,7 +63,7 @@ assumed to be present, as it is on Windows 10 and later.
 - **Vulkan** headers and loader
 - **OpenGL** development headers, which Qt Gui needs
 - **pkg-config**
-- **X11** and **Xtst**, for sending keyboard input. Optional: see `noX11`.
+- **X11**, **Xt** and **Xtst**, for sending keyboard input. Optional: see `noX11`.
 - **PipeWire** (`libpipewire-0.3`), for the Audio tab. The build falls back to
   **PulseAudio** (`libpulse`) if PipeWire isn't found. Optional: see `noPulse`
   and `usePulse`.
@@ -72,7 +72,7 @@ On Debian or Ubuntu:
 
 ```bash
 sudo apt install build-essential clang lld ninja-build pkg-config git \
-    libgl1-mesa-dev libvulkan-dev libx11-dev libxtst-dev \
+    libgl1-mesa-dev libvulkan-dev libx11-dev libxt-dev libxtst-dev \
     libpipewire-0.3-dev libxkbcommon-dev libxcb-cursor0
 ```
 
@@ -177,7 +177,7 @@ Steps:
    sudo apt update
    sudo apt install g++-aarch64-linux-gnu lld \
        libgl1-mesa-dev:arm64 libvulkan-dev:arm64 libx11-dev:arm64 \
-       libxtst-dev:arm64 libpipewire-0.3-dev:arm64 libxkbcommon-dev:arm64
+       libxt-dev:arm64 libxtst-dev:arm64 libpipewire-0.3-dev:arm64 libxkbcommon-dev:arm64
    ```
 
 2. Point the presets at both Qt kits:
