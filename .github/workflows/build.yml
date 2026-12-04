@@ -86,11 +86,20 @@ jobs:
       - name: Build
         run: cmake --build --preset x64-Release
 
+      # The install puts the exe and DLLs in bin/ and Qt's plugins/ and qml/
+      # beside it. Flatten it to the same layout as the local Release/ folder
+      # (plus the MSVC runtime DLLs); qt.conf only exists to point at ../ and
+      # isn't needed once everything sits next to the exe.
       - name: Install
         shell: bash
         run: |
           cmake --install out/build/x64-Release --prefix out/pkg
-          mv out/pkg/bin "out/${{ steps.ver.outputs.name }}"
+          dest="out/${{ steps.ver.outputs.name }}"
+          mkdir -p "$dest"
+          cp -r out/pkg/bin/. "$dest/"
+          cp -r out/pkg/plugins/. "$dest/"
+          cp -r out/pkg/qml "$dest/"
+          rm "$dest/qt.conf"
 
       - uses: actions/upload-artifact@v7.0.2
         with:
