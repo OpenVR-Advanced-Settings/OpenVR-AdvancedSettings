@@ -161,7 +161,8 @@ int main( int argc, char* argv[] )
     }
     catch ( const std::exception& e )
     {
-        qFatal() << e.what();
+        // qFatal() would abort() here, crashing instead of exiting cleanly.
+        qCritical() << "Fatal error:" << e.what();
         return ReturnErrorCode::GENERAL_FAILURE;
     }
 }

@@ -5,12 +5,31 @@
 #include <QMetaObject>
 #include "../AudioTabController.h"
 
-#include <locale>
-#include <codecvt>
+#include <QString>
 
 // application namespace
 namespace advsettings
 {
+namespace
+{
+    // Qt's conversions replace invalid UTF-16/UTF-8 (e.g. a lone surrogate in a
+    // device name) instead of throwing like std::wstring_convert did. An
+    // exception escaping a COM notification callback terminates the process.
+    std::string wideToUtf8( const wchar_t* str )
+    {
+        if ( !str )
+        {
+            return "";
+        }
+        return QString::fromWCharArray( str ).toStdString();
+    }
+
+    std::wstring utf8ToWide( const std::string& str )
+    {
+        return QString::fromStdString( str ).toStdWString();
+    }
+} // namespace
+
 AudioManagerWindows::~AudioManagerWindows()
 {
     std::lock_guard<std::recursive_mutex> lock( _mutex );
@@ -466,8 +485,7 @@ IMMDevice*
     AudioManagerWindows::getDevice( IMMDeviceEnumerator* deviceEnumerator,
                                     const std::string& id )
 {
-    std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-    std::wstring wid = converter.from_bytes( id );
+    const std::wstring wid = utf8ToWide( id );
     return getDevice( deviceEnumerator, wid.c_str() );
 }
 
@@ -516,8 +534,7 @@ std::string AudioManagerWindows::getDeviceName( IMMDevice* device )
         }
         else
         {
-            std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-            name = converter.to_bytes( varString.pwszVal );
+            name = wideToUtf8( varString.pwszVal );
         }
         PropVariantClear( &varString );
     }
@@ -535,8 +552,7 @@ std::string AudioManagerWindows::getDeviceId( IMMDevice* device )
             return "INVALID-ID";
         }
 
-        std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-        std::string id = converter.to_bytes( ppstrId );
+        std::string id = wideToUtf8( ppstrId );
         CoTaskMemFree( ppstrId );
         return id;
     }
@@ -680,10 +696,8 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
                 }
                 else
                 {
-                    std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>>
-                        converter;
-                    std::string name
-                        = converter.to_bytes( pwstrDefaultDeviceId );
+                    const std::string name
+                        = wideToUtf8( pwstrDefaultDeviceId );
                     qWarning() << "Could not find recording device \"" << name
                                << "\".";
                 }
@@ -723,10 +737,8 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
                 }
                 else if ( !playbackAudioDevice )
                 {
-                    std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>>
-                        converter;
-                    std::string name
-                        = converter.to_bytes( pwstrDefaultDeviceId );
+                    const std::string name
+                        = wideToUtf8( pwstrDefaultDeviceId );
                     qWarning()
                         << "Could not find playback device \"" << name << "\".";
                 }
