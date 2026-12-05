@@ -346,7 +346,7 @@ add_custom_command(TARGET AdvancedSettings POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_SOURCE_DIR}/LICENSE" "${COPY_DEST_DIR}/LICENSE"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_SOURCE_DIR}/third-party/openvr/LICENSE-VALVE" "${COPY_DEST_DIR}/LICENSE-VALVE"
+        "${CMAKE_SOURCE_DIR}/third-party/openvr/LICENSE" "${COPY_DEST_DIR}/LICENSE-VALVE"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_SOURCE_DIR}/third-party/material-symbols/LICENSE-MATERIAL-SYMBOLS" "${COPY_DEST_DIR}/LICENSE-MATERIAL-SYMBOLS"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
@@ -602,7 +602,7 @@ else ()
 endif ()
 install(FILES
         "${CMAKE_SOURCE_DIR}/LICENSE"
-        "${CMAKE_SOURCE_DIR}/third-party/openvr/LICENSE-VALVE"
+        "${CMAKE_SOURCE_DIR}/third-party/openvr/LICENSE"
         "${CMAKE_SOURCE_DIR}/third-party/material-symbols/LICENSE-MATERIAL-SYMBOLS"
         "${CMAKE_SOURCE_DIR}/third-party/noto-sans-cjk/LICENSE-NOTO-SANS-CJK"
         DESTINATION ${LICENSE_INSTALL_DIR}

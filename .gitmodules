@@ -1,0 +1,4 @@
+[submodule "third-party/openvr"]
+	path = third-party/openvr
+	url = https://github.com/ValveSoftware/openvr.git
+	shallow = true

@@ -41,6 +41,8 @@ jobs:
     runs-on: windows-2025-vs2026
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Read version
         id: ver
@@ -125,6 +127,8 @@ jobs:
             qt_arch: linux_gcc_arm64
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Read version
         id: ver
