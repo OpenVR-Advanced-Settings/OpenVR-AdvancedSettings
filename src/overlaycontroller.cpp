@@ -631,8 +631,9 @@ void OverlayController::SetWidget( QQuickItem* quickItem,
             m_chaperoneTabController.applyChaperoneProfile( chapindex.second );
             // This should be the way to stop room-setup from starting... as it
             // sends steamvr a signal that it is completed
+            //TODO change for relocalization
             vr::VRChaperoneSetup()->CommitWorkingCopy(
-                vr::EChaperoneConfigFile_Live );
+                vr::EChaperoneConfigFile_Live, true );
             //return;
         }
         qWarning() << "Profile Not Found for Auto Apply Chaperone!";
@@ -1654,6 +1655,7 @@ void OverlayController::RotateUniverseCenter(
         newPos.m[2][3] = curPos.m[2][3];
         if ( universe == vr::TrackingUniverseStanding )
         {
+            //TODO needs attention setworkingsetupstanding
             vr::VRChaperoneSetup()->SetWorkingStandingZeroPoseToRawTrackingPose(
                 &newPos );
         }
@@ -1668,8 +1670,9 @@ void OverlayController::RotateUniverseCenter(
         }
         if ( commit )
         {
+            //TODO change for relocalization
             vr::VRChaperoneSetup()->CommitWorkingCopy(
-                vr::EChaperoneConfigFile_Live );
+                vr::EChaperoneConfigFile_Live, true );
         }
     }
 }
@@ -1729,8 +1732,9 @@ void OverlayController::AddOffsetToCollisionBounds( float offset[3],
     }
     if ( commit && collisionBoundsCount > 0 )
     {
+        //TODO change for relocalization
         vr::VRChaperoneSetup()->CommitWorkingCopy(
-            vr::EChaperoneConfigFile_Live );
+            vr::EChaperoneConfigFile_Live, true );
     }
 }
 
@@ -1769,8 +1773,9 @@ void OverlayController::RotateCollisionBounds( float angle, bool commit )
     }
     if ( commit && collisionBoundsCount > 0 )
     {
+        //TODO change for relocalization
         vr::VRChaperoneSetup()->CommitWorkingCopy(
-            vr::EChaperoneConfigFile_Live );
+            vr::EChaperoneConfigFile_Live, true );
     }
 }
 
