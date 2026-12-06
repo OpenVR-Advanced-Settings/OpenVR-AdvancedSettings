@@ -1762,8 +1762,8 @@ void MoveCenterTabController::clampVelocity( double* velocity )
 void MoveCenterTabController::updateChaperoneResetData()
 {
     //TODO change for relocalization
-    vr::VRChaperoneSetup()->CommitWorkingCopy(
-        vr::EChaperoneConfigFile_Live, true );
+    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live,
+                                               true );
     vr::VRChaperoneSetup()->RevertWorkingCopy();
     unsigned currentQuadCount = 0;
     vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,
@@ -1813,8 +1813,8 @@ void MoveCenterTabController::applyChaperoneResetData()
     //     &m_seatedCenterForReset );
 
     //TODO change for relocalization
-    vr::VRChaperoneSetup()->CommitWorkingCopy(
-        vr::EChaperoneConfigFile_Live, true );
+    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live,
+                                               true );
 
     unsigned checkQuadCount = 0;
     vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,

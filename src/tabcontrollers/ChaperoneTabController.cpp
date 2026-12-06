@@ -1218,8 +1218,8 @@ void ChaperoneTabController::reloadFromDisk()
     parent->m_moveCenterTabController.reset();
     vr::VRChaperoneSetup()->ReloadFromDisk( vr::EChaperoneConfigFile_Live );
     //TODO change for relocalization
-    vr::VRChaperoneSetup()->CommitWorkingCopy(
-        vr::EChaperoneConfigFile_Live, true );
+    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live,
+                                               true );
     parent->m_moveCenterTabController.zeroOffsets();
 }
 

@@ -696,8 +696,7 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
                 }
                 else
                 {
-                    const std::string name
-                        = wideToUtf8( pwstrDefaultDeviceId );
+                    const std::string name = wideToUtf8( pwstrDefaultDeviceId );
                     qWarning() << "Could not find recording device \"" << name
                                << "\".";
                 }
@@ -737,8 +736,7 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
                 }
                 else if ( !playbackAudioDevice )
                 {
-                    const std::string name
-                        = wideToUtf8( pwstrDefaultDeviceId );
+                    const std::string name = wideToUtf8( pwstrDefaultDeviceId );
                     qWarning()
                         << "Could not find playback device \"" << name << "\".";
                 }
