@@ -103,11 +103,30 @@ jobs:
           cp -r out/pkg/qml "$dest/"
           rm "$dest/qt.conf"
 
+      # Fails on missing files or on any DLL the package imports that is
+      # neither shipped nor part of Windows. dumpbin comes from msvc-dev-cmd.
+      - name: Check package
+        shell: bash
+        run: bash .github/scripts/check-package-windows.sh "out/${{ steps.ver.outputs.name }}"
+
+      # PDB for reading crash dumps from this exact build. Kept out of the
+      # user package; a dump only resolves against the PDB of the same build.
+      - name: Install symbols
+        shell: bash
+        run: cmake --install out/build/x64-Release --component symbols --prefix "out/${{ steps.ver.outputs.name }}-symbols"
+
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ steps.ver.outputs.name }}
           path: out/${{ steps.ver.outputs.name }}
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ steps.ver.outputs.name }}-symbols
+          path: out/${{ steps.ver.outputs.name }}-symbols
+          if-no-files-found: error
+          retention-days: 90
 
   linux:
     name: Linux ${{ matrix.arch }}
@@ -163,6 +182,18 @@ jobs:
       - name: Build
         run: cmake --build --preset linux-clang-Release
 
+      # Every shared library the deployed binary needs must resolve, either
+      # from the package (through its RPATH) or from the system.
+      - name: Check package
+        run: |
+          bin=out/build/linux-clang-Release/deploy/Release/bin/AdvancedSettings
+          test -x "$bin"
+          test -d out/build/linux-clang-Release/deploy/Release/qml
+          if ldd "$bin" | grep "not found"; then
+            echo "::error::Unresolved shared libraries (see above)"
+            exit 1
+          fi
+
       # Tar keeps the executable bit, which artifact zips would drop
       - name: Package
         run: |
@@ -201,6 +232,8 @@ jobs:
           done
           ls -l ../release
 
+      # The -symbols zip holds the PDB for this release's crash dumps. Keep
+      # it attached (or saved somewhere) even if it is not advertised.
       - uses: softprops/action-gh-release@v3.0.5
         with:
           draft: true

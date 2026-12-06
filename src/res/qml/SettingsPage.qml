@@ -328,6 +328,15 @@ MyStackViewPage {
                 }
             }
 
+            MyPushButton {
+                id: openLogFolderButton
+                Layout.preferredWidth: 250
+                text: qsTr("Open Log Folder")
+                onClicked: {
+                    OverlayController.openLogFolder()
+                }
+            }
+
             Item {
                 Layout.fillWidth: true
             }

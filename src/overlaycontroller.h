@@ -210,6 +210,8 @@ public:
 
     void Shutdown();
     Q_INVOKABLE void exitApp();
+    // Opens the folder with the log and crash dumps on the desktop.
+    Q_INVOKABLE void openLogFolder();
     Q_INVOKABLE void setAutoChapProfileName( int index );
 
     bool isDashboardVisible()

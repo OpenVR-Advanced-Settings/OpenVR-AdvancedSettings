@@ -12,6 +12,12 @@ constexpr const char* versionCheckUrl
 
 constexpr const char* applicationVersionString = APPLICATION_VERSION;
 
+#ifndef APPLICATION_COMMIT
+#    define APPLICATION_COMMIT "unknown"
+#endif
+// Short git hash of the build, set by CMake at configure time.
+constexpr const char* applicationCommit = APPLICATION_COMMIT;
+
 // Detect if SteamFrame at compile time
 #if defined( __linux__ ) && defined( __aarch64__ )
 constexpr bool k_nativeHeadsetBuild = true;

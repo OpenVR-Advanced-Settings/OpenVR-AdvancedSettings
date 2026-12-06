@@ -30,6 +30,8 @@
 #include "keyboard_input/input_sender.h"
 #include "settings/settings.h"
 #include "utils/translations.h"
+#include "utils/setup.h"
+#include <QDesktopServices>
 #include <qapplication.h>
 #include <qlogging.h>
 #include <qnamespace.h>
@@ -369,6 +371,15 @@ OverlayController::OverlayController( bool desktopMode,
 OverlayController::~OverlayController()
 {
     Shutdown();
+}
+
+void OverlayController::openLogFolder()
+{
+    const auto dir = logDirectory();
+    if ( !QDesktopServices::openUrl( QUrl::fromLocalFile( dir ) ) )
+    {
+        qWarning() << "Could not open log folder" << dir;
+    }
 }
 
 void OverlayController::exitApp()

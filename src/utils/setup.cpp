@@ -1,5 +1,8 @@
 #include "setup.h"
 #include "../settings/internal/settings_internal.h"
+#include "../application_strings.h"
+#include "crash_handler.h"
+#include <QSysInfo>
 #include <QtLogging>
 #include <QtDebug>
 #include <QDateTime>
@@ -75,6 +78,11 @@ void mainQtMessageHandler( QtMsgType type,
         // Always UTF-8 for localization
         fprintf( f, "%s\n", line.toUtf8().constData() );
         fflush( f );
+    }
+    if ( type == QtFatalMsg )
+    {
+        // Qt ends the process right after this returns.
+        crash_handler::reportFatal( "qFatal" );
     }
 }
 
@@ -367,11 +375,14 @@ void forceRemoveApplicationManifest()
 }
 } // namespace manifest
 
+QString logDirectory()
+{
+    return QFileInfo( settings::getQSettings().fileName() ).absolutePath();
+}
+
 void setUpLogging()
 {
-    const auto logPath
-        = QFileInfo( settings::getQSettings().fileName() ).absolutePath()
-          + "/AdvancedSettings.log";
+    const auto logPath = logDirectory() + "/AdvancedSettings.log";
     trimLogFile( logPath );
 #ifdef _WIN32
     //This is to prevent issues with JP/CN etc.
@@ -396,4 +407,18 @@ void setUpLogging()
     //own.
     QLoggingCategory::setFilterRules(
         "qt.multimedia.audiodevice.probes.warning=false" );
+
+    // First line of every run, so a log (or crash dump) can be matched to the
+    // exact build and its symbols.
+    qInfo().noquote() << QString( "===== %1 %2 (commit %3) starting on %4, "
+                                  "Qt %5, %6 =====" )
+                             .arg(
+                                 application_strings::applicationName,
+                                 application_strings::applicationVersionString,
+                                 application_strings::applicationCommit,
+                                 QSysInfo::prettyProductName(),
+                                 qVersion(),
+                                 QSysInfo::currentCpuArchitecture() );
+
+    crash_handler::install( logDirectory(), f );
 }

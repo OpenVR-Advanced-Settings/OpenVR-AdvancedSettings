@@ -60,6 +60,7 @@ set(SRCS
     src/tabcontrollers/UtilitiesTabController.cpp
     src/tabcontrollers/VideoTabController.cpp
     src/utils/ChaperoneUtils.cpp
+    src/utils/crash_handler.cpp
     src/utils/FrameRateUtils.cpp
     src/utils/ImageUtils.cpp
     src/utils/paths.cpp
@@ -109,6 +110,7 @@ set(HEADERS
     src/tabcontrollers/UtilitiesTabController.h
     src/tabcontrollers/VideoTabController.h
     src/utils/ChaperoneUtils.h
+    src/utils/crash_handler.h
     src/utils/FrameRateUtils.h
     src/utils/ImageUtils.h
     src/utils/paths.h
@@ -291,8 +293,28 @@ target_include_directories(AdvancedSettings PUBLIC
     ${Vulkan_INCLUDE_DIR}
 )
 
+# Short commit hash, written to the log so reports can be matched to a build.
+# Read at configure time; pass -DOVRAS_GIT_COMMIT=... to set it explicitly.
+if (NOT DEFINED OVRAS_GIT_COMMIT)
+    find_package(Git QUIET)
+    if (GIT_FOUND)
+        execute_process(
+            COMMAND "${GIT_EXECUTABLE}" rev-parse --short HEAD
+            WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+            OUTPUT_VARIABLE OVRAS_GIT_COMMIT
+            OUTPUT_STRIP_TRAILING_WHITESPACE
+            ERROR_QUIET
+        )
+    endif ()
+    if (NOT OVRAS_GIT_COMMIT)
+        set(OVRAS_GIT_COMMIT unknown)
+    endif ()
+endif ()
+message(STATUS "OVRAS_GIT_COMMIT ${OVRAS_GIT_COMMIT}")
+
 target_compile_definitions(AdvancedSettings PRIVATE
     APPLICATION_VERSION=\"${PROJECT_VERSION}\"
+    APPLICATION_COMMIT=\"${OVRAS_GIT_COMMIT}\"
 )
 
 add_library(openvr_api SHARED IMPORTED)
@@ -452,6 +474,7 @@ if (WIN32)
     target_link_libraries(AdvancedSettings PRIVATE
             ole32
             user32
+            dbghelp
     )
 
     if (MSVC)
@@ -466,6 +489,17 @@ if (WIN32)
         if (warnings_as_errors)
             target_compile_options(AdvancedSettings PRIVATE /WX)
         endif ()
+
+        # Every config gets a PDB so crash dumps from released builds can be
+        # read. /DEBUG would turn off /OPT:REF and /OPT:ICF, so they are put
+        # back for the optimised configs; the exe is the same as without symbols.
+        set_target_properties(AdvancedSettings PROPERTIES
+                MSVC_DEBUG_INFORMATION_FORMAT ProgramDatabase
+        )
+        target_link_options(AdvancedSettings PRIVATE
+                /DEBUG
+                "$<$<NOT:$<CONFIG:Debug>>:/OPT:REF;/OPT:ICF>"
+        )
     endif ()
 elseif (UNIX)
     if (NOT APPLE AND NOT noX11)
@@ -600,9 +634,12 @@ if (UNIX AND NOT APPLE)
 else ()
     set(LICENSE_INSTALL_DIR ${CMAKE_INSTALL_BINDIR})
 endif ()
+install(FILES "${CMAKE_SOURCE_DIR}/third-party/openvr/LICENSE"
+        DESTINATION ${LICENSE_INSTALL_DIR}
+        RENAME LICENSE-VALVE
+)
 install(FILES
         "${CMAKE_SOURCE_DIR}/LICENSE"
-        "${CMAKE_SOURCE_DIR}/third-party/openvr/LICENSE"
         "${CMAKE_SOURCE_DIR}/third-party/material-symbols/LICENSE-MATERIAL-SYMBOLS"
         "${CMAKE_SOURCE_DIR}/third-party/noto-sans-cjk/LICENSE-NOTO-SANS-CJK"
         DESTINATION ${LICENSE_INSTALL_DIR}
@@ -627,9 +664,35 @@ if (WIN32)
 
     # Ship the MSVC runtime DLLs next to the exe instead of windeployqt's
     # vc_redist installer. The UCRT is part of Windows 10+, so it is skipped.
-    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION ${CMAKE_INSTALL_BINDIR})
-    set(CMAKE_INSTALL_UCRT_LIBRARIES FALSE)
-    include(InstallRequiredSystemLibraries)
+    # Not InstallRequiredSystemLibraries: CMake 4.1 looks for VS 2026's DLLs
+    # in Microsoft.VC143.CRT, but they are in Microsoft.VC145.CRT, so it
+    # installed nothing. VCToolsRedistDir is set by vcvars / msvc-dev-cmd.
+    set(MSVC_CRT_DIR "")
+    if (DEFINED ENV{VCToolsRedistDir})
+        file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" MSVC_REDIST_ROOT)
+        file(GLOB MSVC_CRT_DIRS LIST_DIRECTORIES true
+                "${MSVC_REDIST_ROOT}/x64/Microsoft.VC*.CRT")
+        if (MSVC_CRT_DIRS)
+            list(SORT MSVC_CRT_DIRS)
+            list(GET MSVC_CRT_DIRS -1 MSVC_CRT_DIR)
+        endif ()
+    endif ()
+    if (MSVC_CRT_DIR)
+        file(GLOB MSVC_CRT_DLLS "${MSVC_CRT_DIR}/*.dll")
+        message(STATUS "Installing MSVC runtime from ${MSVC_CRT_DIR}")
+        install(PROGRAMS ${MSVC_CRT_DLLS} DESTINATION ${CMAKE_INSTALL_BINDIR})
+    else ()
+        message(WARNING "MSVC runtime DLLs not found (VCToolsRedistDir unset?); "
+                "the installed package will need the VC++ redistributable.")
+    endif ()
+
+    # Symbols are kept out of the user package; CI installs them separately
+    # with: cmake --install <build> --component symbols
+    install(FILES "$<TARGET_PDB_FILE:AdvancedSettings>"
+            DESTINATION symbols
+            COMPONENT symbols
+            EXCLUDE_FROM_ALL
+    )
 endif ()
 
 # Deploys Qt libraries, plugins and QML modules
