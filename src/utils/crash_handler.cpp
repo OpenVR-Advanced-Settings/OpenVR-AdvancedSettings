@@ -5,9 +5,6 @@
 #include <QtLogging>
 #include <QtDebug>
 
-// Everything that runs after a crash avoids Qt and the heap where it can: the
-// process is in an unknown state, so paths are prepared up front by install().
-
 #ifdef _WIN32
 #    include <windows.h>
 #    include <dbghelp.h>
@@ -32,7 +29,6 @@ namespace
 FILE* g_log = nullptr;
 
 #ifdef _WIN32
-// Older dumps beyond this many are deleted on startup.
 constexpr int kMaxDumps = 5;
 constexpr auto kDumpPrefix = "AdvancedSettings-";
 
@@ -49,9 +45,6 @@ struct DumpRequest
     DWORD error = 0;
 };
 
-// Crash-time buffers live here rather than on the stack: after a stack
-// overflow only the reserve from SetThreadStackGuarantee is left. Only the
-// first crashing thread (see g_handling) touches them.
 struct CrashScratch
 {
     char line[2048];
@@ -64,8 +57,7 @@ struct CrashScratch
 };
 CrashScratch g_scratch;
 
-// Writes straight to the log without taking the FILE lock, which a crashing
-// thread may already hold.
+//Forces Writing to the file, regardless of if it's locked by another method.
 void logRaw( const char* text )
 {
     if ( g_log )
@@ -94,8 +86,6 @@ void logCrashLine( const char* message )
     logRaw( line );
 }
 
-// The dump is written from a fresh thread so a stack overflow still leaves
-// enough stack for MiniDumpWriteDump.
 DWORD WINAPI writeDumpThread( LPVOID param )
 {
     auto* req = static_cast<DumpRequest*>( param );
@@ -117,8 +107,6 @@ DWORD WINAPI writeDumpThread( LPVOID param )
     info.ExceptionPointers = req->exception;
     info.ClientPointers = FALSE;
 
-    // Small dump (usually a few MB) with every thread's stack, the memory
-    // those stacks point to, and the open handles.
     const auto type = static_cast<MINIDUMP_TYPE>(
         MiniDumpWithIndirectlyReferencedMemory | MiniDumpWithThreadInfo
         | MiniDumpWithUnloadedModules | MiniDumpWithHandleData );
@@ -145,7 +133,7 @@ DWORD WINAPI writeDumpThread( LPVOID param )
 
 void handleCrash( EXCEPTION_POINTERS* exception, const char* reason )
 {
-    // Only the first crashing thread writes a report.
+
     if ( InterlockedExchange( &g_handling, 1 ) != 0 )
     {
         return;
@@ -156,8 +144,6 @@ void handleCrash( EXCEPTION_POINTERS* exception, const char* reason )
     void* address
         = exception ? exception->ExceptionRecord->ExceptionAddress : nullptr;
 
-    // module+offset of the faulting address, the same thing Event Viewer
-    // reports, so a log alone already says where it happened.
     auto& where = g_scratch.where;
     strcpy_s( where, "unknown module" );
     HMODULE module = nullptr;
