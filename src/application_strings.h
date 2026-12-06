@@ -15,7 +15,7 @@ constexpr const char* applicationVersionString = APPLICATION_VERSION;
 #ifndef APPLICATION_COMMIT
 #    define APPLICATION_COMMIT "unknown"
 #endif
-// Short git hash of the build, set by CMake at configure time.
+//hash of git commit, used to help identify exact build (cmake sets)
 constexpr const char* applicationCommit = APPLICATION_COMMIT;
 
 // Detect if SteamFrame at compile time

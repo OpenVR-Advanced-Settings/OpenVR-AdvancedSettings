@@ -293,8 +293,7 @@ target_include_directories(AdvancedSettings PUBLIC
     ${Vulkan_INCLUDE_DIR}
 )
 
-# Short commit hash, written to the log so reports can be matched to a build.
-# Read at configure time; pass -DOVRAS_GIT_COMMIT=... to set it explicitly.
+#For Troubleshooting purposes
 if (NOT DEFINED OVRAS_GIT_COMMIT)
     find_package(Git QUIET)
     if (GIT_FOUND)
@@ -490,9 +489,7 @@ if (WIN32)
             target_compile_options(AdvancedSettings PRIVATE /WX)
         endif ()
 
-        # Every config gets a PDB so crash dumps from released builds can be
-        # read. /DEBUG would turn off /OPT:REF and /OPT:ICF, so they are put
-        # back for the optimised configs; the exe is the same as without symbols.
+        # PDB for debug
         set_target_properties(AdvancedSettings PROPERTIES
                 MSVC_DEBUG_INFORMATION_FORMAT ProgramDatabase
         )
