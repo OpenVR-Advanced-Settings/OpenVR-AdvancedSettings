@@ -133,7 +133,6 @@ DWORD WINAPI writeDumpThread( LPVOID param )
 
 void handleCrash( EXCEPTION_POINTERS* exception, const char* reason )
 {
-
     if ( InterlockedExchange( &g_handling, 1 ) != 0 )
     {
         return;

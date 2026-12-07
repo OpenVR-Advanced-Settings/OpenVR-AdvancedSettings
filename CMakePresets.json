@@ -244,6 +244,38 @@
       "name": "linux-arm64-clang-Release",
       "displayName": "Linux arm64 Clang Release",
       "configurePreset": "linux-arm64-clang-Release"
+    },
+    {
+      "name": "format",
+      "displayName": "Format sources (clang-format)",
+      "configurePreset": "x64-Debug",
+      "targets": [
+        "format"
+      ]
+    },
+    {
+      "name": "format-check",
+      "displayName": "Check formatting like CI",
+      "configurePreset": "x64-Debug",
+      "targets": [
+        "format-check"
+      ]
+    },
+    {
+      "name": "linux-format",
+      "displayName": "Format sources (clang-format)",
+      "configurePreset": "linux-Debug",
+      "targets": [
+        "format"
+      ]
+    },
+    {
+      "name": "linux-format-check",
+      "displayName": "Check formatting like CI",
+      "configurePreset": "linux-Debug",
+      "targets": [
+        "format-check"
+      ]
     }
   ]
 }
