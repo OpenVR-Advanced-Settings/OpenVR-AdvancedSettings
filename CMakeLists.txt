@@ -440,6 +440,26 @@ if (WIN32)
     )
 endif ()
 
+# cmake --build --preset format / format-check (see cmake/ClangFormat.cmake)
+find_program(CLANG_FORMAT clang-format
+        HINTS "$ENV{ProgramFiles}/LLVM/bin" "C:/Program Files/LLVM/bin")
+if (CLANG_FORMAT)
+    foreach (mode IN ITEMS fix check)
+        if (mode STREQUAL "fix")
+            set(target format)
+        else ()
+            set(target format-check)
+        endif ()
+        add_custom_target(${target}
+                COMMAND ${CMAKE_COMMAND} -DMODE=${mode}
+                -DCLANG_FORMAT=${CLANG_FORMAT}
+                -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ClangFormat.cmake"
+                WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+                VERBATIM
+        )
+    endforeach ()
+endif ()
+
 # Linux equivalent of windeployqt
 if (UNIX AND NOT APPLE)
     set(LINUX_DEPLOY_DIR "${CMAKE_CURRENT_BINARY_DIR}/deploy/$<CONFIG>")
