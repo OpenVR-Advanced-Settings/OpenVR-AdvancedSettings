@@ -1351,14 +1351,19 @@ void ChaperoneTabController::applyChaperoneProfile( unsigned index )
     if ( index < chaperoneProfiles.size() )
     {
         auto& profile = chaperoneProfiles[index];
-        if ( profile.includesChaperoneGeometry )
+        if ( profile.includesChaperoneGeometry
+             && !profile.chaperoneGeometryQuads.empty() )
         {
+            qInfo() << "Applying chaperone profile"
+                    << profile.profileName.c_str() << "with"
+                    << profile.chaperoneGeometryQuads.size() << "quads";
             parent->m_moveCenterTabController.reset();
             vr::VRChaperoneSetup()->HideWorkingSetPreview();
             vr::VRChaperoneSetup()->RevertWorkingCopy();
             vr::VRChaperoneSetup()->SetWorkingCollisionBoundsInfo(
                 profile.chaperoneGeometryQuads.data(),
-                profile.chaperoneGeometryQuadCount );
+                static_cast<uint32_t>(
+                    profile.chaperoneGeometryQuads.size() ) );
             //TODO needs attention setworkingsetupstanding
             vr::VRChaperoneSetup()->SetWorkingStandingZeroPoseToRawTrackingPose(
                 &profile.standingCenter );
