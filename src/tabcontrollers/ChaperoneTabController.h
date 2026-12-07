@@ -2,6 +2,7 @@
 #pragma once
 
 #include <QObject>
+#include <QDebug>
 #include <map>
 #include <memory>
 #include <chrono>
@@ -29,6 +30,10 @@ struct ChaperoneProfile : settings::ISettingsObject
     std::string profileName;
 
     bool includesChaperoneGeometry = false;
+    // Upper bound on saved chaperone quads, This is an insane amount mainly
+    // just exists to trigger a sanity check
+    static constexpr std::size_t k_maxChaperoneQuads = 32768;
+
     unsigned chaperoneGeometryQuadCount = 0;
     std::vector<vr::HmdQuad_t> chaperoneGeometryQuads;
     vr::HmdMatrix34_t standingCenter;
@@ -159,30 +164,59 @@ struct ChaperoneProfile : settings::ISettingsObject
         profileName = obj.getNextValueOrDefault( "" );
 
         includesChaperoneGeometry = obj.getNextValueOrDefault( false );
-        chaperoneGeometryQuadCount
-            = static_cast<unsigned>( obj.getNextValueOrDefault( 0 ) );
+        const int savedQuadCount = obj.getNextValueOrDefault( 0 );
 
         const auto chaperoneGeometryQuadsValid
             = obj.getNextValueOrDefault( false );
+
+        chaperoneGeometryQuads.clear();
+        chaperoneGeometryQuadCount = 0;
+
+        //basic check against data corruption
         if ( chaperoneGeometryQuadsValid )
         {
-            for ( int i = 0; i < static_cast<int>( chaperoneGeometryQuadCount );
-                  ++i )
-            {
-                chaperoneGeometryQuads.emplace_back();
-            }
+            constexpr std::size_t k_doublesPerQuad = 4 * 3;
+            const auto quadsAvailable
+                = obj.remainingValuesOfType<double>() / k_doublesPerQuad;
 
-            for ( auto& arrayMember : chaperoneGeometryQuads )
+            if ( savedQuadCount > 0
+                 && static_cast<std::size_t>( savedQuadCount )
+                        <= k_maxChaperoneQuads
+                 && static_cast<std::size_t>( savedQuadCount )
+                        <= quadsAvailable )
             {
-                for ( auto& corner : arrayMember.vCorners )
+                chaperoneGeometryQuads.resize(
+                    static_cast<std::size_t>( savedQuadCount ) );
+
+                for ( auto& arrayMember : chaperoneGeometryQuads )
                 {
-                    for ( auto& vector : corner.v )
+                    for ( auto& corner : arrayMember.vCorners )
                     {
-                        vector = static_cast<float>(
-                            obj.getNextValueOrDefault( 0.0 ) );
+                        for ( auto& vector : corner.v )
+                        {
+                            vector = static_cast<float>(
+                                obj.getNextValueOrDefault( 0.0 ) );
+                        }
                     }
                 }
+                chaperoneGeometryQuadCount
+                    = static_cast<unsigned>( chaperoneGeometryQuads.size() );
             }
+            else
+            {
+                qWarning() << "Chaperone profile" << profileName.c_str()
+                           << "has invalid geometry: saved quad count"
+                           << savedQuadCount << "(max" << k_maxChaperoneQuads
+                           << ", data for" << quadsAvailable
+                           << "). Geometry will be ignored.";
+            }
+        }
+
+        if ( includesChaperoneGeometry && chaperoneGeometryQuads.empty() )
+        {
+            qWarning() << "Chaperone profile" << profileName.c_str()
+                       << "has no usable geometry; disabling geometry for it.";
+            includesChaperoneGeometry = false;
         }
 
         for ( int i = 0; i < 3; ++i )
