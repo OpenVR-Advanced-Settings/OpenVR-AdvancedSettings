@@ -1499,6 +1499,7 @@ void MoveCenterTabController::moveToOrigin()
     }
 
     vr::HmdMatrix34_t standingZero = m_universeCenterForReset;
+    //TODO needs attention setworkingsetupstanding
     vr::VRChaperoneSetup()->SetWorkingStandingZeroPoseToRawTrackingPose(
         &standingZero );
     if ( m_trackingUniverse == vr::TrackingUniverseSeated
@@ -1760,7 +1761,9 @@ void MoveCenterTabController::clampVelocity( double* velocity )
 
 void MoveCenterTabController::updateChaperoneResetData()
 {
-    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live );
+    //TODO change for relocalization
+    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live,
+                                               true );
     vr::VRChaperoneSetup()->RevertWorkingCopy();
     unsigned currentQuadCount = 0;
     vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,
@@ -1803,12 +1806,15 @@ void MoveCenterTabController::applyChaperoneResetData()
     }
     // zeroOffsets();
     // These commands set play area as centered which is un-desirable
+    //TODO needs attention setworkingsetupstanding
     //  vr::VRChaperoneSetup()->SetWorkingStandingZeroPoseToRawTrackingPose(
     //      &m_universeCenterForReset );
     //  vr::VRChaperoneSetup()->SetWorkingSeatedZeroPoseToRawTrackingPose(
     //     &m_seatedCenterForReset );
 
-    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live );
+    //TODO change for relocalization
+    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live,
+                                               true );
 
     unsigned checkQuadCount = 0;
     vr::VRChaperoneSetup()->GetWorkingCollisionBoundsInfo( nullptr,
@@ -3407,6 +3413,7 @@ void MoveCenterTabController::updateSpace( bool forceUpdate )
     // through the runtime's transforms once the preview is showing
     vr::HmdMatrix34_t standingYawOnly
         = quaternion::yawOnly( offsetUniverseCenter );
+    //TODO needs attention setworkingsetupstanding
     vr::VRChaperoneSetup()->SetWorkingStandingZeroPoseToRawTrackingPose(
         &standingYawOnly );
 

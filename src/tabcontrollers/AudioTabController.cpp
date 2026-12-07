@@ -1253,6 +1253,10 @@ int AudioTabController::getMirrorIndex( std::string str )
 
 void AudioTabController::setDefaultPlayback( int index, bool notify )
 {
+    if ( !indexIsValid( index, m_playbackDevices, "setDefaultPlayback" ) )
+    {
+        return;
+    }
     const auto& device = m_playbackDevices[static_cast<size_t>( index )];
     vr::EVRSettingsError vrSettingsError;
     vr::VRSettings()->SetString( vr::k_pch_audio_Section,
@@ -1286,6 +1290,10 @@ void AudioTabController::setDefaultPlayback( int index, bool notify )
 
 void AudioTabController::setDefaultMic( int index, bool notify )
 {
+    if ( !indexIsValid( index, m_recordingDevices, "setDefaultMic" ) )
+    {
+        return;
+    }
     const auto& device = m_recordingDevices[static_cast<size_t>( index )];
     vr::EVRSettingsError vrSettingsError;
     vr::VRSettings()->SetString( vr::k_pch_audio_Section,

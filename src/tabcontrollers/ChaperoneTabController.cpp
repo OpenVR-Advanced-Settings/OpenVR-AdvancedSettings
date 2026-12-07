@@ -1217,7 +1217,9 @@ void ChaperoneTabController::reloadFromDisk()
 {
     parent->m_moveCenterTabController.reset();
     vr::VRChaperoneSetup()->ReloadFromDisk( vr::EChaperoneConfigFile_Live );
-    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live );
+    //TODO change for relocalization
+    vr::VRChaperoneSetup()->CommitWorkingCopy( vr::EChaperoneConfigFile_Live,
+                                               true );
     parent->m_moveCenterTabController.zeroOffsets();
 }
 
@@ -1357,12 +1359,14 @@ void ChaperoneTabController::applyChaperoneProfile( unsigned index )
             vr::VRChaperoneSetup()->SetWorkingCollisionBoundsInfo(
                 profile.chaperoneGeometryQuads.data(),
                 profile.chaperoneGeometryQuadCount );
+            //TODO needs attention setworkingsetupstanding
             vr::VRChaperoneSetup()->SetWorkingStandingZeroPoseToRawTrackingPose(
                 &profile.standingCenter );
             vr::VRChaperoneSetup()->SetWorkingPlayAreaSize(
                 profile.playSpaceAreaX, profile.playSpaceAreaZ );
+            //TODO change for relocalization
             vr::VRChaperoneSetup()->CommitWorkingCopy(
-                vr::EChaperoneConfigFile_Live );
+                vr::EChaperoneConfigFile_Live, true );
             parent->m_moveCenterTabController.zeroOffsets();
         }
         if ( profile.includesVisibility )

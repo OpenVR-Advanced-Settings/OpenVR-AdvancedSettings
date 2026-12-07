@@ -39,8 +39,13 @@ jobs:
   windows:
     name: Windows x64
     runs-on: windows-2025-vs2026
+    permissions:
+      contents: read
+      id-token: write # OIDC login to Azure for Artifact Signing
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Read version
         id: ver
@@ -101,11 +106,75 @@ jobs:
           cp -r out/pkg/qml "$dest/"
           rm "$dest/qt.conf"
 
+      # Sign only AdvancedSettings.exe; every shipped DLL is already signed by
+      # Qt, Valve or Microsoft. An unsigned exe gets blocked by Windows 11
+      # Smart App Control and warned about by SmartScreen. Skipped on pull
+      # requests (fork PRs get no secrets or OIDC token) and until the
+      # AZURE_SIGNING_ACCOUNT variable is set, so builds still work unsigned.
+      - name: Azure login
+        if: github.event_name != 'pull_request' && vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign exe
+        if: github.event_name != 'pull_request' && vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\out\${{ steps.ver.outputs.name }}\AdvancedSettings.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          # Authenticate only through the az CLI session from azure/login
+          # (OIDC), as docs/OIDC.md in the action's repo recommends
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+
+      - name: Verify signature
+        if: github.event_name != 'pull_request' && vars.AZURE_SIGNING_ACCOUNT != ''
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature "out/${{ steps.ver.outputs.name }}/AdvancedSettings.exe"
+          "{0}  {1}" -f $sig.Status, $sig.SignerCertificate.Subject
+          if ($sig.Status -ne 'Valid') { Write-Error "AdvancedSettings.exe is not validly signed"; exit 1 }
+
+      # Fails on missing files or on any DLL the package imports that is
+      # neither shipped nor part of Windows. dumpbin comes from msvc-dev-cmd.
+      - name: Check package
+        shell: bash
+        run: bash .github/scripts/check-package-windows.sh "out/${{ steps.ver.outputs.name }}"
+
+      # PDB for reading crash dumps from this exact build. Kept out of the
+      # user package; a dump only resolves against the PDB of the same build.
+      - name: Install symbols
+        shell: bash
+        run: cmake --install out/build/x64-Release --component symbols --prefix "out/${{ steps.ver.outputs.name }}-symbols"
+
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: ${{ steps.ver.outputs.name }}
           path: out/${{ steps.ver.outputs.name }}
           if-no-files-found: error
+
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: ${{ steps.ver.outputs.name }}-symbols
+          path: out/${{ steps.ver.outputs.name }}-symbols
+          if-no-files-found: error
+          retention-days: 90
 
   linux:
     name: Linux ${{ matrix.arch }}
@@ -125,6 +194,8 @@ jobs:
             qt_arch: linux_gcc_arm64
     steps:
       - uses: actions/checkout@v7
+        with:
+          submodules: true
 
       - name: Read version
         id: ver
@@ -158,6 +229,18 @@ jobs:
 
       - name: Build
         run: cmake --build --preset linux-clang-Release
+
+      # Every shared library the deployed binary needs must resolve, either
+      # from the package (through its RPATH) or from the system.
+      - name: Check package
+        run: |
+          bin=out/build/linux-clang-Release/deploy/Release/bin/AdvancedSettings
+          test -x "$bin"
+          test -d out/build/linux-clang-Release/deploy/Release/qml
+          if ldd "$bin" | grep "not found"; then
+            echo "::error::Unresolved shared libraries (see above)"
+            exit 1
+          fi
 
       # Tar keeps the executable bit, which artifact zips would drop
       - name: Package
@@ -197,6 +280,8 @@ jobs:
           done
           ls -l ../release
 
+      # The -symbols zip holds the PDB for this release's crash dumps. Keep
+      # it attached (or saved somewhere) even if it is not advertised.
       - uses: softprops/action-gh-release@v3.0.5
         with:
           draft: true

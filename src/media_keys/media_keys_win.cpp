@@ -3,6 +3,7 @@
 #include <Windows.h>
 #include <QtLogging>
 #include <QtDebug>
+#include <QString>
 
 namespace keyboardinput
 {
@@ -35,17 +36,19 @@ void sendKeyboardInputRaw( std::vector<INPUT> inputs )
 
     if ( ( inputs.size() > 0 ) && !success )
     {
-        char* err;
-        auto errCode = GetLastError();
-        if ( !FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER
-                                 | FORMAT_MESSAGE_FROM_SYSTEM,
-                             nullptr,
-                             errCode,
-                             MAKELANGID( LANG_NEUTRAL,
-                                         SUBLANG_DEFAULT ), // default language
-                             reinterpret_cast<LPTSTR>( &err ),
-                             0,
-                             nullptr ) )
+        const auto errCode = GetLastError();
+        // Explicitly the wide version: Windows allocates a UTF-16 buffer that
+        // must be freed with LocalFree. Language 0 uses the user's language.
+        wchar_t* err = nullptr;
+        if ( !FormatMessageW( FORMAT_MESSAGE_ALLOCATE_BUFFER
+                                  | FORMAT_MESSAGE_FROM_SYSTEM
+                                  | FORMAT_MESSAGE_IGNORE_INSERTS,
+                              nullptr,
+                              errCode,
+                              0,
+                              reinterpret_cast<LPWSTR>( &err ),
+                              0,
+                              nullptr ) )
         {
             qCritical()
                 << "Error calling SendInput(): Could not get error message ("
@@ -53,7 +56,10 @@ void sendKeyboardInputRaw( std::vector<INPUT> inputs )
         }
         else
         {
-            qCritical() << "Error calling SendInput(): " << err;
+            qCritical() << "Error calling SendInput():"
+                        << QString::fromWCharArray( err ).trimmed() << "("
+                        << errCode << ")";
+            LocalFree( err );
         }
     }
 }

@@ -127,4 +127,8 @@ void forceRemoveApplicationManifest();
 
 } // namespace manifest
 
+// Folder holding AdvancedSettings.log and crash dumps (next to the settings
+// file).
+QString logDirectory();
+
 void setUpLogging();
