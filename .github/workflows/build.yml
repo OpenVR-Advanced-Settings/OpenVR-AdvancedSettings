@@ -39,6 +39,9 @@ jobs:
   windows:
     name: Windows x64
     runs-on: windows-2025-vs2026
+    permissions:
+      contents: read
+      id-token: write # OIDC login to Azure for Artifact Signing
     steps:
       - uses: actions/checkout@v7
         with:
@@ -102,6 +105,51 @@ jobs:
           cp -r out/pkg/plugins/. "$dest/"
           cp -r out/pkg/qml "$dest/"
           rm "$dest/qt.conf"
+
+      # Sign only AdvancedSettings.exe; every shipped DLL is already signed by
+      # Qt, Valve or Microsoft. An unsigned exe gets blocked by Windows 11
+      # Smart App Control and warned about by SmartScreen. Skipped on pull
+      # requests (fork PRs get no secrets or OIDC token) and until the
+      # AZURE_SIGNING_ACCOUNT variable is set, so builds still work unsigned.
+      - name: Azure login
+        if: github.event_name != 'pull_request' && vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: azure/login@v3
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign exe
+        if: github.event_name != 'pull_request' && vars.AZURE_SIGNING_ACCOUNT != ''
+        uses: azure/artifact-signing-action@v2
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\out\${{ steps.ver.outputs.name }}\AdvancedSettings.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+          # Authenticate only through the az CLI session from azure/login
+          # (OIDC), as docs/OIDC.md in the action's repo recommends
+          exclude-environment-credential: true
+          exclude-workload-identity-credential: true
+          exclude-managed-identity-credential: true
+          exclude-shared-token-cache-credential: true
+          exclude-visual-studio-credential: true
+          exclude-visual-studio-code-credential: true
+          exclude-azure-cli-credential: false
+          exclude-azure-powershell-credential: true
+          exclude-azure-developer-cli-credential: true
+          exclude-interactive-browser-credential: true
+
+      - name: Verify signature
+        if: github.event_name != 'pull_request' && vars.AZURE_SIGNING_ACCOUNT != ''
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature "out/${{ steps.ver.outputs.name }}/AdvancedSettings.exe"
+          "{0}  {1}" -f $sig.Status, $sig.SignerCertificate.Subject
+          if ($sig.Status -ne 'Valid') { Write-Error "AdvancedSettings.exe is not validly signed"; exit 1 }
 
       # Fails on missing files or on any DLL the package imports that is
       # neither shipped nor part of Windows. dumpbin comes from msvc-dev-cmd.
