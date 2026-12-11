@@ -2,6 +2,9 @@
 #include <vector>
 #include <Windows.h>
 #include <cctype>
+#include <QtLogging>
+#include <QtDebug>
+#include <QString>
 
 WORD convertToVirtualKeycode( const Token token )
 {
@@ -30,6 +33,26 @@ WORD convertToVirtualKeycode( const Token token )
         return VK_F8;
     case Token::KEY_F9:
         return VK_F9;
+    case Token::KEY_F10:
+        return VK_F10;
+    case Token::KEY_F11:
+        return VK_F11;
+    case Token::KEY_F12:
+        return VK_F12;
+    case Token::KEY_F13:
+        return VK_F13;
+    case Token::KEY_F14:
+        return VK_F14;
+    case Token::KEY_F15:
+        return VK_F15;
+    case Token::KEY_F16:
+        return VK_F16;
+    case Token::KEY_F17:
+        return VK_F17;
+    case Token::KEY_F18:
+        return VK_F18;
+    case Token::KEY_F19:
+        return VK_F19;
 
     case Token::KEY_BACKSPACE:
         return VK_BACK;
@@ -88,10 +111,21 @@ WORD convertToVirtualKeycode( const Token token )
         return VK_LWIN;
     case Token::MODIFIER_TILDE:
         return VK_OEM_3;
+    case Token::KEY_BACKSLASH:
+        return VK_OEM_5;
 
     default:
         return 0;
     }
+}
+void initOsSystems()
+{
+    // Intentionally blank, no setup needed on Windows
+}
+
+void shutdownOsSystems()
+{
+    // Intentionally blank, no shutdown needed on Windows
 }
 
 INPUT createInputStruct( const WORD virtualKeyCode,
@@ -140,91 +174,37 @@ void sendKeyboardInputRaw( std::vector<INPUT> inputs )
 
     if ( ( inputs.size() > 0 ) && !success )
     {
-        char* err;
-        auto errCode = GetLastError();
-        if ( !FormatMessage( FORMAT_MESSAGE_ALLOCATE_BUFFER
-                                 | FORMAT_MESSAGE_FROM_SYSTEM,
-                             nullptr,
-                             errCode,
-                             MAKELANGID( LANG_NEUTRAL,
-                                         SUBLANG_DEFAULT ), // default language
-                             reinterpret_cast<LPTSTR>( &err ),
-                             0,
-                             nullptr ) )
+        const auto errCode = GetLastError();
+        // Explicitly the wide version: Windows allocates a UTF-16 buffer that
+        // must be freed with LocalFree. Language 0 uses the user's language.
+        wchar_t* err = nullptr;
+        if ( !FormatMessageW( FORMAT_MESSAGE_ALLOCATE_BUFFER
+                                  | FORMAT_MESSAGE_FROM_SYSTEM
+                                  | FORMAT_MESSAGE_IGNORE_INSERTS,
+                              nullptr,
+                              errCode,
+                              0,
+                              reinterpret_cast<LPWSTR>( &err ),
+                              0,
+                              nullptr ) )
         {
-            LOG( ERROR )
+            qCritical()
                 << "Error calling SendInput(): Could not get error message ("
                 << errCode << ")";
         }
         else
         {
-            LOG( ERROR ) << "Error calling SendInput(): " << err;
+            qCritical() << "Error calling SendInput():"
+                        << QString::fromWCharArray( err ).trimmed() << "("
+                        << errCode << ")";
+            LocalFree( err );
         }
     }
 }
 
-void sendTokensAsInput( const std::vector<Token> tokens )
+void sendKeyPress( const Token token, const KeyStatus status )
 {
-    std::vector<INPUT> inputs = {};
-    std::vector<Token> heldInputs = {};
-    bool noKeyUp = false;
-    for ( const auto& token : tokens )
-    {
-        if ( token == Token::TOKEN_NO_KEYUP_NEXT )
-        {
-            noKeyUp = true;
-            continue;
-        }
-
-        if ( isModifier( token ) )
-        {
-            inputs.push_back( createInputStruct(
-                convertToVirtualKeycode( token ), KeyStatus::Down ) );
-            if ( !noKeyUp )
-            {
-                heldInputs.push_back( token );
-            }
-            continue;
-        }
-
-        if ( token == Token::TOKEN_NEW_SEQUENCE )
-        {
-            for ( const auto& h : heldInputs )
-            {
-                inputs.push_back( createInputStruct(
-                    convertToVirtualKeycode( h ), KeyStatus::Up ) );
-            }
-            heldInputs.clear();
-            continue;
-        }
-
-        if ( isLiteral( token ) )
-        {
-            inputs.push_back( createInputStruct(
-                convertToVirtualKeycode( token ), KeyStatus::Down ) );
-            if ( !noKeyUp )
-            {
-                inputs.push_back( createInputStruct(
-                    convertToVirtualKeycode( token ), KeyStatus::Up ) );
-            }
-            continue;
-        }
-        if ( token != Token::TOKEN_NO_KEYUP_NEXT )
-        {
-            noKeyUp = false;
-            continue;
-        }
-    }
-
-    if ( !heldInputs.empty() )
-    {
-        for ( const auto& h : heldInputs )
-        {
-            inputs.push_back( createInputStruct( convertToVirtualKeycode( h ),
-                                                 KeyStatus::Up ) );
-        }
-    }
-
-    sendKeyboardInputRaw( inputs );
-    // send inputs
+    std::vector<INPUT> v
+        = { createInputStruct( convertToVirtualKeycode( token ), status ) };
+    sendKeyboardInputRaw( v );
 }

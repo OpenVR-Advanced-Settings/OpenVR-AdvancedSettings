@@ -99,6 +99,26 @@ unsigned int tokenToKeySym( const Token token )
         return XK_F8;
     case Token::KEY_F9:
         return XK_F9;
+    case Token::KEY_F10:
+        return XK_F10;
+    case Token::KEY_F11:
+        return XK_F11;
+    case Token::KEY_F12:
+        return XK_F12;
+    case Token::KEY_F13:
+        return XK_F13;
+    case Token::KEY_F14:
+        return XK_F14;
+    case Token::KEY_F15:
+        return XK_F15;
+    case Token::KEY_F16:
+        return XK_F16;
+    case Token::KEY_F17:
+        return XK_F17;
+    case Token::KEY_F18:
+        return XK_F18;
+    case Token::KEY_F19:
+        return XK_F19;
 
     case Token::KEY_BACKSPACE:
         return XK_BackSpace;
@@ -144,6 +164,8 @@ unsigned int tokenToKeySym( const Token token )
         return XK_KP_Add;
     case Token::KEY_ENTER:
         return XK_Return;
+    case Token::KEY_BACKSLASH:
+        return XK_backslash;
 
     case Token::MODIFIER_CTRL:
         return XK_Control_L;
@@ -163,9 +185,24 @@ unsigned int tokenToKeySym( const Token token )
     }
 }
 
-void sendKeyPress( const Token token,
-                   const KeyStatus status,
-                   Display* const display )
+Display* getDisplay()
+{
+    static Display* display = XOpenDisplay( nullptr );
+    return display;
+}
+
+void initOsSystems()
+{
+    XTestGrabControl( getDisplay(), True );
+}
+
+void shutdownOsSystems()
+{
+    XSync( getDisplay(), False );
+    XTestGrabControl( getDisplay(), False );
+}
+
+void sendKeyPress( const Token token, const KeyStatus status )
 {
     bool keyDown = false;
 
@@ -174,72 +211,8 @@ void sendKeyPress( const Token token,
         keyDown = true;
     }
 
-    XTestFakeKeyEvent( display,
-                       XKeysymToKeycode( display, tokenToKeySym( token ) ),
+    XTestFakeKeyEvent( getDisplay(),
+                       XKeysymToKeycode( getDisplay(), tokenToKeySym( token ) ),
                        keyDown,
                        0 );
-}
-
-void sendTokensAsInput( const std::vector<Token> tokens )
-{
-    Display* const display = XOpenDisplay( nullptr );
-    XTestGrabControl( display, True );
-
-    std::vector<Token> heldInputs = {};
-    bool noKeyUp = false;
-    for ( const auto& token : tokens )
-    {
-        if ( token == Token::TOKEN_NO_KEYUP_NEXT )
-        {
-            noKeyUp = true;
-            continue;
-        }
-
-        if ( isModifier( token ) )
-        {
-            sendKeyPress( token, KeyStatus::Down, display );
-            if ( noKeyUp )
-            {
-                heldInputs.push_back( token );
-            }
-            continue;
-        }
-
-        if ( token == Token::TOKEN_NEW_SEQUENCE )
-        {
-            for ( const auto& h : heldInputs )
-            {
-                sendKeyPress( h, KeyStatus::Up, display );
-            }
-            heldInputs.clear();
-            continue;
-        }
-
-        if ( isLiteral( token ) )
-        {
-            sendKeyPress( token, KeyStatus::Down, display );
-            if ( noKeyUp )
-            {
-                sendKeyPress( token, KeyStatus::Up, display );
-            }
-            continue;
-        }
-
-        if ( token != Token::TOKEN_NO_KEYUP_NEXT )
-        {
-            noKeyUp = false;
-            continue;
-        }
-    }
-
-    if ( !heldInputs.empty() )
-    {
-        for ( const auto& h : heldInputs )
-        {
-            sendKeyPress( h, KeyStatus::Up, display );
-        }
-    }
-
-    XSync( display, False );
-    XTestGrabControl( display, False );
 }

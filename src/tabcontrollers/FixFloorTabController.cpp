@@ -1,10 +1,27 @@
 #include "FixFloorTabController.h"
 #include <QQuickWindow>
+#include <QtLogging>
+#include <QtDebug>
+#include "../openvr/ivr_chaperone_internal.h"
+#include "../openvr/ivr_mailbox.h"
 #include "../overlaycontroller.h"
+#include "../application_strings.h"
+#include "../settings/settings.h"
 
 // application namespace
 namespace advsettings
 {
+namespace
+{
+    // mode 2 is FloorAdjustExisting
+    constexpr const char* k_openFloorAdjustMessage
+        = "{\"type\":\"vrlink_room_setup\",\"mode\":2}";
+    // Undocumented HMD property, true when the HMD supports in-headset room
+    // setup
+    constexpr auto k_propRoomSetupRequestsBool
+        = static_cast<vr::ETrackedDeviceProperty>( 11004 );
+} // namespace
+
 void FixFloorTabController::initStage2( OverlayController* var_parent )
 {
     this->parent = var_parent;
@@ -153,7 +170,7 @@ void FixFloorTabController::dashboardLoopTick(
 
                         /*
                         floorOffsetY = static_cast<float>(tempOffsetY);
-                        LOG(INFO) << "Offset For Knuckles up is: " <<
+                        qInfo() << "Offset For Knuckles up is: " <<
                         floorOffsetY;
                         */
                     }
@@ -183,7 +200,7 @@ void FixFloorTabController::dashboardLoopTick(
 
                         /*
                         floorOffsetY = static_cast<float>(tempOffsetY);
-                        LOG(INFO) << "Offset For Knuckles up is: " <<
+                        qInfo() << "Offset For Knuckles up is: " <<
                         floorOffsetY;
                         */
                     }
@@ -196,10 +213,9 @@ void FixFloorTabController::dashboardLoopTick(
                 floorOffsetX = static_cast<float>( tempOffsetX );
                 floorOffsetZ = static_cast<float>( tempOffsetZ );
 
-                LOG( INFO )
-                    << "Fix Floor and adjust space center: Floor Offset = ["
-                    << floorOffsetX << ", " << floorOffsetY << ", "
-                    << floorOffsetZ << "]";
+                qInfo() << "Fix Floor and adjust space center: Floor Offset = ["
+                        << floorOffsetX << ", " << floorOffsetY << ", "
+                        << floorOffsetZ << "]";
                 float offset[3] = { 0, 0, 0 };
                 offset[1] = floorOffsetY;
                 if ( state == 2 )
@@ -207,8 +223,7 @@ void FixFloorTabController::dashboardLoopTick(
                     offset[0] = floorOffsetX;
                     offset[2] = floorOffsetZ;
                 }
-                parent->AddOffsetToUniverseCenter(
-                    vr::TrackingUniverseStanding, offset, true );
+                parent->m_moveCenterTabController.addOffset( offset );
                 statusMessage
                     = ( state == 2 ) ? "Recentering ... Ok" : "Fixing ... OK";
                 statusMessageTimeout = 1.0;
@@ -244,12 +259,12 @@ int FixFloorTabController::getControllerType(
         &error );
     if ( error != vr::TrackedProp_Success )
     {
-        LOG( ERROR ) << "Error With Controller Type: "
-                     << vr::VRSystem()->GetPropErrorNameFromEnum( error );
+        qCritical() << "Error With Controller Type: "
+                    << vr::VRSystem()->GetPropErrorNameFromEnum( error );
     }
     else if ( stringLength == 0 )
     {
-        LOG( ERROR ) << "Device Index not valid";
+        qCritical() << "Device Index not valid";
     }
     else if ( strcmp( controllerTypeString, "knuckles" ) == 0 )
     {
@@ -291,6 +306,16 @@ void FixFloorTabController::setCanUndo( bool value, bool notify )
 
 void FixFloorTabController::fixFloorClicked()
 {
+    //aftter using frame's "fix floor" our fix floor no longer works.....
+    //but since It's forced on users to fix localization issues....
+    // we will use native instead of ours.....
+    if ( !application_strings::k_nativeHeadsetBuild
+         && parent->m_moveCenterTabController.isFrameHmd() )
+    {
+        adjustFloorHeight();
+        return;
+    }
+
     parent->m_moveCenterTabController.reset();
     statusMessage = "Fixing ...";
     statusMessageTimeout = 1.0;
@@ -302,26 +327,129 @@ void FixFloorTabController::fixFloorClicked()
 
 void FixFloorTabController::recenterClicked()
 {
-    parent->m_moveCenterTabController.reset();
-    statusMessage = "Fixing ...";
-    statusMessageTimeout = 1.0;
+    parent->m_moveCenterTabController.sendSeatedRecenter();
+}
+
+void FixFloorTabController::adjustFloorHeight()
+{
+    qInfo() << "adjust floor FN called to prevent resets on Frame";
+
+    //Desktop Option, forces open panel
+    if constexpr ( !application_strings::k_nativeHeadsetBuild )
+    {
+        openFloorAdjustPanel();
+        return;
+    }
+
+    vr::EVRInitError initError = vr::VRInitError_None;
+    auto* chaperoneInternal
+        = static_cast<vr::IVRChaperoneInternal*>( vr::VR_GetGenericInterface(
+            vr::IVRChaperoneInternal_Version, &initError ) );
+    if ( chaperoneInternal == nullptr || initError != vr::VRInitError_None )
+    {
+        qWarning() << "Could not get" << vr::IVRChaperoneInternal_Version
+                   << "error:"
+                   << vr::VR_GetVRInitErrorAsEnglishDescription( initError );
+        return;
+    }
+    chaperoneInternal->SetUpRoomSetupTransform();
+
+    //This should Be the same as the "adjust floor" option on frame, without UI
+    //overhead and 0 offset.
+    sendFloorHeightMessage(
+        "vrcompositor_systemlayer",
+        "{\"type\":\"reset_playspace_floorheight\",\"value_source\":0}" );
+    sendFloorHeightMessage( "vrcompositor_systemlayer",
+                            "{\"type\":\"commit_playspace_floorheight\"}" );
+}
+
+bool FixFloorTabController::frameFloorPanelForced() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::PLAYSPACE_frameFloorPanelForced );
+}
+
+void FixFloorTabController::setFrameFloorPanelForced( bool value, bool notify )
+{
+    settings::setSetting(
+        settings::BoolSetting::PLAYSPACE_frameFloorPanelForced, value );
+
+    if ( notify )
+    {
+        emit frameFloorPanelForcedChanged( value );
+    }
+}
+
+void FixFloorTabController::openFloorAdjustPanel()
+{
+    if ( !frameFloorPanelForced() )
+    {
+        qInfo() << "Forced floor adjust panel disabled";
+        return;
+    }
+
+    //this forces the Floor Adjust feature native to frame to apply
+    //This fixes alot of the relocalization issues.
+    vr::ETrackedPropertyError propError = vr::TrackedProp_Success;
+    const bool hmdSupported = vr::VRSystem()->GetBoolTrackedDeviceProperty(
+        vr::k_unTrackedDeviceIndex_Hmd,
+        k_propRoomSetupRequestsBool,
+        &propError );
+    vr::EVRSettingsError settingsError = vr::VRSettingsError_None;
+    const bool debugEnabled = vr::VRSettings()->GetBool(
+        vr::k_pch_SteamVR_Section, "inHMDRoomSetupDebug", &settingsError );
+    if ( !hmdSupported && !debugEnabled )
+    {
+        //This should never trigger, but is another sanitycheck
+        qWarning() << "Adjust floor panel not supported by this headset";
+        return;
+    }
+
+    // The vrlink_room_setup handler is registered on the dashboard store
+    // mailbox, systemui logs it as unhandled
+    sendFloorHeightMessage( "vrwebui_dashboardstore",
+                            k_openFloorAdjustMessage );
+}
+
+//Will set for the fixfloor group box
+void FixFloorTabController::setStatusMessage( const QString& message,
+                                              float timeout )
+{
+    statusMessage = message;
+    statusMessageTimeout = timeout;
     emit statusMessageSignal();
-    emit measureStartSignal();
-    measurementCount = 0;
-    state = 2;
+}
+
+void FixFloorTabController::sendFloorHeightMessage( const char* recipient,
+                                                    const char* message )
+{
+    vr::EVRInitError initError = vr::VRInitError_None;
+    auto* mailbox = static_cast<vr::IVRMailbox*>(
+        vr::VR_GetGenericInterface( vr::IVRMailbox_Version, &initError ) );
+    if ( mailbox == nullptr || initError != vr::VRInitError_None )
+    {
+        qWarning() << "Could not get" << vr::IVRMailbox_Version << "error:"
+                   << vr::VR_GetVRInitErrorAsEnglishDescription( initError );
+        setStatusMessage( "Could not reach SteamVR.", 2.0f );
+        return;
+    }
+
+    const vr::EVRMailboxError error
+        = mailbox->DeliverMessage( 0, recipient, message );
+    if ( error != vr::VRMailboxError_None )
+    {
+        qWarning() << "Mailbox message to" << recipient
+                   << "failed, error:" << static_cast<int>( error );
+        setStatusMessage( "Could not reach SteamVR.", 2.0f );
+    }
 }
 
 void FixFloorTabController::undoFixFloorClicked()
 {
-    parent->m_moveCenterTabController.reset();
-    parent->AddOffsetToUniverseCenter(
-        vr::TrackingUniverseStanding, 0, -floorOffsetX, false );
-    parent->AddOffsetToUniverseCenter(
-        vr::TrackingUniverseStanding, 1, -floorOffsetY, false );
-    parent->AddOffsetToUniverseCenter(
-        vr::TrackingUniverseStanding, 2, -floorOffsetZ, false );
-    LOG( INFO ) << "Fix Floor: Undo Floor Offset = [" << -floorOffsetX << ", "
-                << -floorOffsetY << ", " << -floorOffsetZ << "]";
+    float off[3] = { -floorOffsetX, -floorOffsetY, -floorOffsetZ };
+    parent->m_moveCenterTabController.addOffset( off );
+    qInfo() << "Fix Floor: Undo Floor Offset = [" << -floorOffsetX << ", "
+            << -floorOffsetY << ", " << -floorOffsetZ << "]";
     floorOffsetY = 0.0f;
     statusMessage = "Undo ... OK";
     statusMessageTimeout = 1.0;

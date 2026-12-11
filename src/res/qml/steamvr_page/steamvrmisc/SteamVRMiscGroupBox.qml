@@ -1,103 +1,101 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-GroupBox {
+SettingsGroupBox {
     id: steamVRMiscGroupBox
     Layout.fillWidth: true
 
-    label: MyText {
-        leftPadding: 10
-        text: "Misc:"
-        bottomPadding: -10
-    }
-    background: Rectangle {
-        color: "transparent"
-        border.color: "#ffffff"
-        radius: 8
-    }
+    title: qsTr("General")
 
     ColumnLayout {
         anchors.fill: parent
+        spacing: 0
 
-        Rectangle {
-            color: "#ffffff"
-            height: 1
+        MyToggleButton {
+            id: steamvrPerformanceGraphToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("Timing Overlay")
             Layout.fillWidth: true
-            Layout.bottomMargin: 5
-        }
-
-        RowLayout {
-            spacing: 16
-
-            MyToggleButton {
-                id: steamvrPerformanceGraphToggle
-                text: "Enable Timing Overlay"
-                Layout.preferredWidth: 400
-                onCheckedChanged: {
-                    SteamVRTabController.setPerformanceGraph(this.checked, false)
-                }
-            }
-            MyText {
-                Layout.preferredWidth: 20
-                text: " "
-            }
-
-            MyToggleButton {
-                id: steamvrSystemButtonToggle
-                Layout.fillWidth: true
-                text: "Enable System Button Binding"
-                onCheckedChanged: {
-                    SteamVRTabController.setSystemButton(this.checked, false)
-                }
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setPerformanceGraph(this.checked, false)
             }
         }
-        RowLayout {
-            spacing: 16
-
-            MyToggleButton {
-                id: steamvrMultipleDriverToggle
-                Layout.preferredWidth: 400
-                text: "Allow Multiple Drivers"
-                onCheckedChanged: {
-                    SteamVRTabController.setMultipleDriver(this.checked, false)
-                }
-            }
-            MyText {
-                Layout.preferredWidth: 20
-                text: " "
-            }
-
-            MyToggleButton {
-                id: steamvrNoFadeToGridToggle
-                Layout.fillWidth: true
-                text: "No Fade to Grid"
-                onCheckedChanged: {
-                    SteamVRTabController.setNoFadeToGrid(this.checked, false)
-                }
+        LineSeparator {
+        }
+        MyToggleButton {
+            id: steamvrNoHMDToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("Require HMD")
+            Layout.fillWidth: true
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setNoHMD(this.checked, false)
             }
         }
-
-        RowLayout {
-            spacing: 16
-
-            MyToggleButton {
-                id: steamvrNotificationToggle
-                text: "Disable Notifications"
-                 Layout.preferredWidth: 400
-                onCheckedChanged: {
-                    SteamVRTabController.setDND(this.checked, false)
-                }
-            }
-            MyText {
-                Layout.preferredWidth: 20
-                text: " "
-            }
-
+        LineSeparator {
         }
-
+        MyToggleButton {
+            id: steamvrNoFadeToGridToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("No Fade to Grid")
+            Layout.fillWidth: true
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setNoFadeToGrid(this.checked, false)
+            }
+        }
+        LineSeparator {
+        }
+        MyToggleButton {
+            id: steamvrMultipleDriverToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("Allow Multiple Drivers")
+            Layout.fillWidth: true
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setMultipleDriver(this.checked, false)
+            }
+        }
+        LineSeparator {
+        }
+        MyToggleButton {
+            id: steamvrSystemButtonToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("System Button Binding")
+            Layout.fillWidth: true
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setSystemButton(this.checked, false)
+            }
+        }
+        LineSeparator {
+        }
+        MyToggleButton {
+            id: steamvrNotificationToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("Disable Notifications")
+            Layout.fillWidth: true
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setDND(this.checked, false)
+            }
+        }
+        LineSeparator {
+        }
+        MyToggleButton {
+            id: steamvrControllerPowerToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("Controller Power Turns on SteamVR")
+            Layout.fillWidth: true
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setControllerPower(this.checked, false)
+            }
+        }
     }
 
     Component.onCompleted: {
@@ -106,24 +104,32 @@ GroupBox {
         steamvrMultipleDriverToggle.checked = SteamVRTabController.multipleDriver
         steamvrNoFadeToGridToggle.checked = SteamVRTabController.noFadeToGrid
         steamvrNotificationToggle.checked = SteamVRTabController.dnd
+        steamvrControllerPowerToggle.checked = SteamVRTabController.controllerPower
+        steamvrNoHMDToggle.checked = SteamVRTabController.noHMD
     }
 
     Connections {
         target: SteamVRTabController
-        onPerformanceGraphChanged:{
+        function onPerformanceGraphChanged(){
             steamvrPerformanceGraphToggle.checked = SteamVRTabController.performanceGraph
         }
-        onSystemButtonChanged:{
+        function onSystemButtonChanged(){
             steamvrSystemButtonToggle.checked = SteamVRTabController.systemButton
         }
-        onMultipleDriverChanged:{
+        function onMultipleDriverChanged(){
             steamvrMultipleDriverToggle.checked = SteamVRTabController.multipleDriver
         }
-        onNoFadeToGridChanged:{
+        function onNoFadeToGridChanged(){
             steamvrNoFadeToGridToggle.checked = SteamVRTabController.noFadeToGrid
         }
-        onDNDChanged:{
+        function onDNDChanged(){
             steamvrNotificationToggle.checked = SteamVRTabController.dnd
+        }
+        function onNoHMDChanged(){
+            steamvrNoHMDToggle.checked = SteamVRTabController.noHMD
+        }
+        function onControllerPowerChanged(){
+            steamvrControllerPowerToggle.checked = SteamVRTabController.controllerPower
         }
 
     }

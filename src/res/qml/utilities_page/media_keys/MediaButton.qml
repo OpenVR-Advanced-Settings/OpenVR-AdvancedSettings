@@ -1,5 +1,5 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
@@ -13,7 +13,7 @@ MyPushButton2 {
     property string imagePath: ""
 
     // Private properties
-    Layout.preferredHeight: 48
+    Layout.fillHeight: true
     Layout.preferredWidth: 48
     contentItem: Image {
         source: parent.imagePath
@@ -30,7 +30,7 @@ MyPushButton2 {
     background: Rectangle {
         // Provides feedback for mousing over and clicking buttons.
         opacity: parent.down ? 1.0 : (parent.activeFocus ? 0.5 : 0.0)
-        color: "#406288"
+        color: "#4b5361"
         radius: 4
         anchors.fill: parent
     }

@@ -1,7 +1,10 @@
 #include "RotationTabController.h"
 #include <QQuickWindow>
+#include <QtLogging>
+#include <QtDebug>
 #include "../overlaycontroller.h"
 #include "../settings/settings.h"
+#include "../utils/ImageUtils.h"
 #include "../utils/Matrix.h"
 #include "../quaternion/quaternion.h"
 #include <cmath>
@@ -18,6 +21,54 @@ void RotationTabController::initStage1()
 void RotationTabController::initStage2( OverlayController* var_parent )
 {
     this->parent = var_parent;
+
+    const auto autoturnOverlayKey
+        = std::string( application_strings::applicationKey )
+          + ".autoturnnotification";
+
+    const auto overlayError
+        = vr::VROverlay()->CreateOverlay( autoturnOverlayKey.c_str(),
+                                          autoturnOverlayKey.c_str(),
+                                          &m_autoturnValues.overlayHandle );
+    if ( overlayError != vr::VROverlayError_None )
+    {
+        qCritical() << "Could not create autoturn notification overlay: "
+                    << vr::VROverlay()->GetOverlayErrorNameFromEnum(
+                           overlayError );
+
+        emit defaultProfileDisplay();
+
+        return;
+    }
+    // Build the notification icons from SVGs: the rotation tab icon, and the
+    // same icon with a "block" symbol drawn on top for autoturn disabled.
+    constexpr QSize k_autoturnIconSize( 64, 64 );
+    m_autoturnValues.autoturnImg.reset( new QImage( utils::renderSvgToImage(
+        QStringLiteral( ":/qt/qml/AdvancedSettings/img/main_menu_icons/"
+                        "rotation_tab_icon.svg" ),
+        k_autoturnIconSize ) ) );
+
+    m_autoturnValues.noautoturnImg.reset(
+        new QImage( *m_autoturnValues.autoturnImg ) );
+    utils::renderSvgOntoImage(
+        *m_autoturnValues.noautoturnImg,
+        QStringLiteral( ":/qt/qml/AdvancedSettings/img/rotation/block.svg" ) );
+
+    ovr_overlay_wrapper::setOverlayFromQImage( m_autoturnValues.overlayHandle,
+                                               *m_autoturnValues.autoturnImg );
+
+    vr::VROverlay()->SetOverlayWidthInMeters( m_autoturnValues.overlayHandle,
+                                              0.02f );
+    vr::HmdMatrix34_t notificationTransform
+        = { { { 1.0f, 0.0f, 0.0f, 0.12f },
+              { 0.0f, 1.0f, 0.0f, 0.08f },
+              { 0.0f, 0.0f, 1.0f, -0.3f } } };
+    vr::VROverlay()->SetOverlayTransformTrackedDeviceRelative(
+        m_autoturnValues.overlayHandle,
+        vr::k_unTrackedDeviceIndex_Hmd,
+        &notificationTransform );
+
+    emit defaultProfileDisplay();
 }
 
 void RotationTabController::eventLoopTick(
@@ -40,7 +91,6 @@ void RotationTabController::eventLoopTick(
         {
             m_isHMDActive = true;
         }
-        // TODO: this doesn't need to run if both are off
         if ( poseHmd.bPoseIsValid && poseHmd.bDeviceIsConnected
              && poseHmd.eTrackingResult == vr::TrackingResult_Running_OK )
         {
@@ -62,8 +112,116 @@ void RotationTabController::eventLoopTick(
                 doVestibularMotion( poseHmd, chaperoneDistances );
             }
 
+            if ( RotationTabController::viewRatchettingEnabled() )
+            {
+                doViewRatchetting( poseHmd, chaperoneDistances );
+            }
+
+            m_autoTurnLastHmdUpdate = poseHmd.mDeviceToAbsoluteTracking;
             m_autoTurnChaperoneDistancesLast = std::move( chaperoneDistances );
         }
+    }
+    if ( m_autoTurnNotificationTimestamp )
+    {
+        auto count = std::chrono::duration_cast<std::chrono::milliseconds>(
+                         std::chrono::steady_clock::now()
+                         - *m_autoTurnNotificationTimestamp )
+                         .count();
+        if ( count > 1500 )
+        {
+            m_autoTurnNotificationTimestamp.reset();
+            if ( getNotificationOverlayHandle()
+                 != vr::k_ulOverlayHandleInvalid )
+            {
+                vr::VROverlay()->HideOverlay( getNotificationOverlayHandle() );
+            }
+        }
+        else
+        {
+            float pct
+                = std::min( 1.0f, 3.0f - static_cast<float>( count ) / 500.0f );
+            vr::VROverlay()->SetOverlayAlpha( getNotificationOverlayHandle(),
+                                              pct );
+        }
+    }
+}
+
+void RotationTabController::doViewRatchetting(
+    const vr::TrackedDevicePose_t& poseHmd,
+    const std::vector<utils::ChaperoneQuadData>& chaperoneDistances )
+{
+    if ( m_isHMDActive && poseHmd.bPoseIsValid && poseHmd.bDeviceIsConnected
+         && poseHmd.eTrackingResult == vr::TrackingResult_Running_OK
+         && !chaperoneDistances.empty() )
+    {
+        if ( chaperoneDistances.size()
+             != m_autoTurnChaperoneDistancesLast.size() )
+        {
+            m_autoTurnChaperoneDistancesLast = chaperoneDistances;
+            m_autoTurnLastHmdUpdate = poseHmd.mDeviceToAbsoluteTracking;
+        }
+
+        // Find the (index of the) nearest wall
+        size_t nearestWallIdx = 0;
+        for ( size_t i = 0; i < chaperoneDistances.size(); i++ )
+        {
+            if ( chaperoneDistances[i].distance
+                 < chaperoneDistances[nearestWallIdx].distance )
+            {
+                nearestWallIdx = i;
+            }
+        }
+        const auto& nearestWall = chaperoneDistances[nearestWallIdx];
+
+        // Convert pose matrix to quaternion
+        auto hmdQuaternion
+            = quaternion::fromHmdMatrix34( poseHmd.mDeviceToAbsoluteTracking );
+
+        // Get HMD raw yaw
+        double hmdYaw = quaternion::getYaw( hmdQuaternion );
+
+        // Get angle between HMD position and nearest point on
+        // wall
+        double hmdPositionToWallYaw = static_cast<double>(
+            std::atan2( nearestWall.nearestPoint.v[0]
+                            - poseHmd.mDeviceToAbsoluteTracking.m[0][3],
+                        nearestWall.nearestPoint.v[2]
+                            - poseHmd.mDeviceToAbsoluteTracking.m[2][3] ) );
+
+        // Get angle between HMD and wall
+        double hmdToWallYaw
+            = reduceAngle<>( hmdYaw - hmdPositionToWallYaw, -M_PI, M_PI );
+
+        do
+        {
+            // if we change walls, ignore
+            if ( nearestWallIdx != m_ratchettingLastWall )
+            {
+                break;
+            }
+
+            // Facing away from the wall is 0, |facing towards the wall| is M_PI
+            // Ignore turning towards the wall (e.g. change in magnitude is
+            // greater than 0)
+            if ( std::abs( hmdToWallYaw )
+                     - std::abs( m_ratchettingLastHmdRotation )
+                 > 0.0 )
+            {
+                break;
+            }
+            // Magnify that change
+            double delta_degrees
+                = reduceAngle<>(
+                      hmdToWallYaw - m_ratchettingLastHmdRotation, -M_PI, M_PI )
+                  * viewRatchettingPercent();
+
+            parent->m_moveCenterTabController.setRotation(
+                parent->m_moveCenterTabController.rotation()
+                + static_cast<int>( delta_degrees * k_radiansToCentidegrees ) );
+        } while ( false );
+
+        m_ratchettingLastHmdRotation = hmdToWallYaw;
+        m_ratchettingLastWall = nearestWallIdx;
     }
 }
 
@@ -81,37 +239,19 @@ void RotationTabController::doVestibularMotion(
             m_autoTurnChaperoneDistancesLast = chaperoneDistances;
             m_autoTurnLastHmdUpdate = poseHmd.mDeviceToAbsoluteTracking;
         }
-        // Find the nearest wall we're moving TOWARDS and rotate
-        // away from it Rotate dist/(2*pi*r) where r is
+        // Rotate dist/(2*pi*r) where r is
         // m_autoTurnVestibularMotionRadius, as if we had walked
         // however many inches along a circle and the world was
         // turning to compensate
 
         do
         {
-            // find nearest wall we're moving towards
-            auto nearestWall = chaperoneDistances.end();
-            auto itrLast = m_autoTurnChaperoneDistancesLast.begin();
-            for ( auto itr = chaperoneDistances.begin();
-                  itr != chaperoneDistances.end();
-                  itr++ )
-            {
-                itrLast++;
-                if ( itr->distance > itrLast->distance )
-                {
-                    continue;
-                }
-
-                if ( nearestWall == chaperoneDistances.end()
-                     || itr->distance < nearestWall->distance )
-                {
-                    nearestWall = itr;
-                }
-            }
-            if ( nearestWall == chaperoneDistances.end() )
-            {
-                break;
-            }
+            // Find the nearest wall
+            const auto& nearestWall = std::min_element(
+                chaperoneDistances.begin(),
+                chaperoneDistances.end(),
+                []( const auto& quadA, const auto& quadB )
+                { return quadA.distance < quadB.distance; } );
 
             // Convert pose matrix to quaternion
             auto hmdQuaternion = quaternion::fromHmdMatrix34(
@@ -133,35 +273,48 @@ void RotationTabController::doVestibularMotion(
                 = reduceAngle<>( hmdYaw - hmdPositionToWallYaw, -M_PI, M_PI );
             bool turnLeft = hmdToWallYaw > 0.0;
 
+            // Only turn if moving forward
+            double hmdMovementDirection = static_cast<double>(
+                std::atan2( m_autoTurnLastHmdUpdate.m[0][3]
+                                - poseHmd.mDeviceToAbsoluteTracking.m[0][3],
+                            m_autoTurnLastHmdUpdate.m[2][3]
+                                - poseHmd.mDeviceToAbsoluteTracking.m[2][3] ) );
+            if ( std::abs( hmdYaw - hmdMovementDirection )
+                     * k_radiansToCentidegrees
+                 >= 7000 )
+            {
+                break;
+            }
+
             // Get the distance between previous and current
             // position
-            double distanceChange = std::sqrt(
-                std::pow( poseHmd.mDeviceToAbsoluteTracking.m[0][3]
-                              - m_autoTurnLastHmdUpdate.m[0][3],
-                          2.0 )
-                + std::pow( poseHmd.mDeviceToAbsoluteTracking.m[0][3]
+            double distanceChange = static_cast<double>(
+                std::hypot( poseHmd.mDeviceToAbsoluteTracking.m[0][3]
                                 - m_autoTurnLastHmdUpdate.m[0][3],
-                            2.0 ) );
+                            poseHmd.mDeviceToAbsoluteTracking.m[2][3]
+                                - m_autoTurnLastHmdUpdate.m[2][3] ) );
 
-            double rotationAmount
-                = ( distanceChange
-                    / ( 2.0 * M_PI
-                        * RotationTabController::vestibularMotionRadius() ) )
-                  * ( turnLeft ? 1 : -1 );
+            // Get the arc length between the previous point and current point
+            // 2 sin-1( (d/2)/r ) (in radians)
+            double arcLength = 2
+                               * std::asin( ( distanceChange / 2 )
+                                            / vestibularMotionRadius() );
+            if ( std::isnan( arcLength ) )
+            {
+                break;
+            }
 
-            double newRotationAngleDeg
-                = std::fmod( parent->m_moveCenterTabController.rotation()
-                                 + ( rotationAmount * k_radiansToCentidegrees )
-                                 + m_autoTurnRoundingError,
-                             360000.0 );
-            int newRotationAngleInt = static_cast<int>( newRotationAngleDeg );
-            m_autoTurnRoundingError = newRotationAngleDeg - newRotationAngleInt;
+            double rotationAmount = arcLength * ( turnLeft ? 1 : -1 );
+            int newRotationAngle = reduceAngle<>(
+                parent->m_moveCenterTabController.rotation()
+                    + static_cast<int>( rotationAmount
+                                        * k_radiansToCentidegrees ),
+                0,
+                36000 );
 
-            parent->m_moveCenterTabController.setRotation(
-                newRotationAngleInt );
+            parent->m_moveCenterTabController.setRotation( newRotationAngle );
 
         } while ( false );
-        m_autoTurnLastHmdUpdate = poseHmd.mDeviceToAbsoluteTracking;
     }
 }
 
@@ -191,26 +344,22 @@ void RotationTabController::doAutoTurn(
                  == AutoTurnModes::LINEAR_SMOOTH_TURN
              && m_autoTurnLinearSmoothTurnRemaining != 0 )
         {
-            // TODO: implement angular acceleration max?
-            auto deltaMillis
-                = std::chrono::duration_cast<std::chrono::milliseconds>(
-                      currentTime - m_autoTurnLastUpdate )
-                      .count();
+            double deltaSeconds
+                = FrameRates::toDoubleSeconds( m_estimatedFrameRate );
             auto miniDeltaAngle = static_cast<int>(
                 std::abs(
-                    ( deltaMillis * RotationTabController::autoTurnSpeed() )
-                    / 1000 )
+                    ( deltaSeconds * RotationTabController::autoTurnSpeed() ) )
                 * ( m_autoTurnLinearSmoothTurnRemaining < 0 ? -1 : 1 ) );
             if ( std::abs( m_autoTurnLinearSmoothTurnRemaining )
                  < std::abs( miniDeltaAngle ) )
             {
                 miniDeltaAngle = m_autoTurnLinearSmoothTurnRemaining;
             }
-            int newRotationAngleDeg = reduceAngle<>(
-                static_cast<int>( parent->m_moveCenterTabController.rotation()
-                                  + miniDeltaAngle ),
-                0,
-                36000 );
+            int newRotationAngleDeg
+                = reduceAngle<>( parent->m_moveCenterTabController.rotation()
+                                     + static_cast<int>( miniDeltaAngle ),
+                                 0,
+                                 36000 );
 
             parent->m_moveCenterTabController.setRotation(
                 newRotationAngleDeg );
@@ -248,9 +397,9 @@ void RotationTabController::doAutoTurn(
                     // Ignore if the wall we encountered is behind us
                     if ( std::abs( hmdToWallYaw ) >= M_PI / 2 )
                     {
-                        LOG( DEBUG ) << "Ignoring turn in opposite "
-                                        "direction (angle "
-                                     << std::abs( hmdToWallYaw ) << ")";
+                        qDebug() << "Ignoring turn in opposite "
+                                    "direction (angle "
+                                 << std::abs( hmdToWallYaw ) << ")";
                         break;
                     }
 
@@ -273,7 +422,7 @@ void RotationTabController::doAutoTurn(
                         // previous wall than the left.
                         turnLeft = m_autoTurnWallActive[circularIndex(
                             i, false, chaperoneDistances.size() )];
-                        LOG( DEBUG ) << "turning away from shared corner";
+                        qDebug() << "turning away from shared corner";
                     }
                     // If within m_cordDetanglingAngle degrees of
                     // 'straight at a wall', start in whatever direction
@@ -287,19 +436,19 @@ void RotationTabController::doAutoTurn(
                         turnLeft = ( parent->m_moveCenterTabController
                                          .getHmdYawTotal()
                                      < 0.0 );
-                        LOG( DEBUG ) << "turning to detangle cord";
+                        qDebug() << "turning to detangle cord";
                     }
                     // Turn the closest angle to the wall
                     else
                     {
                         turnLeft = hmdToWallYaw > 0.0;
-                        LOG( DEBUG ) << "turning closest angle to wall";
+                        qDebug() << "turning closest angle to wall";
                     }
 
-                    LOG( DEBUG ) << "hmd yaw " << hmdYaw
-                                 << ", hmd position to wall angle "
-                                 << hmdPositionToWallYaw;
-                    LOG( DEBUG ) << "hmd to wall angle " << hmdToWallYaw;
+                    qDebug() << "hmd yaw " << hmdYaw
+                             << ", hmd position to wall angle "
+                             << hmdPositionToWallYaw;
+                    qDebug() << "hmd to wall angle " << hmdToWallYaw;
                     // Positive hmd-to-wall is facing left, negative is
                     // facing right (relative to the wall)
                     double delta_degrees
@@ -335,24 +484,23 @@ void RotationTabController::doAutoTurn(
                             = static_cast<double>( std::atan2(
                                 middleCorner.v[0] - touchingWallCorner.v[0],
                                 middleCorner.v[2] - touchingWallCorner.v[2] ) );
-                        LOG( DEBUG ) << "twa: " << touchingWallAngle
-                                     << ", nwa: " << newWallAngle << ", diff: "
-                                     << ( newWallAngle - touchingWallAngle );
+                        qDebug() << "twa: " << touchingWallAngle
+                                 << ", nwa: " << newWallAngle << ", diff: "
+                                 << ( newWallAngle - touchingWallAngle );
                         delta_degrees = ( newWallAngle - touchingWallAngle
                                           + ( turnLeft ? M_PI : -M_PI ) )
                                         * k_radiansToCentidegrees;
                         delta_degrees
                             = reduceAngle<>( delta_degrees, -18000.0, 18000.0 );
                     }
-                    LOG( DEBUG ) << "rotating space " << ( delta_degrees / 100 )
-                                 << " degrees";
+                    qDebug() << "rotating space " << ( delta_degrees / 100 )
+                             << " degrees";
                     switch ( RotationTabController::autoTurnModeType() )
                     {
                     case AutoTurnModes::SNAP:
                         parent->m_moveCenterTabController.setRotation(
-                            static_cast<int>(
-                                parent->m_moveCenterTabController.rotation()
-                                + delta_degrees ) );
+                            parent->m_moveCenterTabController.rotation()
+                            + static_cast<int>( delta_degrees ) );
                         break;
                     case AutoTurnModes::LINEAR_SMOOTH_TURN:
                         m_autoTurnLinearSmoothTurnRemaining
@@ -362,6 +510,52 @@ void RotationTabController::doAutoTurn(
                 } while ( false );
 
                 m_autoTurnWallActive[i] = true;
+                auto delta = currentTime - m_autoTurnLastUpdate;
+                if ( delta
+                     < ( FrameRates::RATE_144HZ + FrameRates::RATE_120HZ ) / 2 )
+                {
+                    m_estimatedFrameRate = FrameRates::RATE_144HZ;
+                }
+                else if ( ( delta >= ( FrameRates::RATE_144HZ
+                                       + FrameRates::RATE_120HZ )
+                                         / 2 )
+                          && ( delta < ( FrameRates::RATE_120HZ
+                                         + FrameRates::RATE_90HZ )
+                                           / 2 ) )
+                {
+                    m_estimatedFrameRate = FrameRates::RATE_120HZ;
+                }
+                else if ( ( delta >= ( FrameRates::RATE_120HZ
+                                       + FrameRates::RATE_90HZ )
+                                         / 2 )
+                          && ( delta < ( FrameRates::RATE_90HZ
+                                         + FrameRates::RATE_72HZ )
+                                           / 2 ) )
+                {
+                    m_estimatedFrameRate = FrameRates::RATE_90HZ;
+                }
+                else if ( ( delta
+                            >= ( FrameRates::RATE_90HZ + FrameRates::RATE_72HZ )
+                                   / 2 )
+                          && ( delta < ( FrameRates::RATE_72HZ
+                                         + FrameRates::RATE_60HZ )
+                                           / 2 ) )
+                {
+                    m_estimatedFrameRate = FrameRates::RATE_72HZ;
+                }
+                else if ( ( delta
+                            >= ( FrameRates::RATE_72HZ + FrameRates::RATE_60HZ )
+                                   / 2 )
+                          && ( delta < ( FrameRates::RATE_60HZ
+                                         + FrameRates::RATE_45HZ )
+                                           / 2 ) )
+                {
+                    m_estimatedFrameRate = FrameRates::RATE_60HZ;
+                }
+                else
+                {
+                    m_estimatedFrameRate = FrameRates::RATE_45HZ;
+                }
             }
             else if ( ( chaperoneQuad.distance
                         > ( RotationTabController::autoTurnActivationDistance()
@@ -406,6 +600,12 @@ bool RotationTabController::autoTurnUseCornerAngle() const
         settings::BoolSetting::ROTATION_autoturnUseCornerAngle );
 }
 
+bool RotationTabController::autoTurnShowNotification() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::ROTATION_autoturnShowNotification );
+}
+
 double RotationTabController::cordDetangleAngle() const
 {
     return settings::getSetting(
@@ -447,6 +647,18 @@ double RotationTabController::vestibularMotionRadius() const
         settings::DoubleSetting::ROTATION_autoturnVestibularMotionRadius );
 }
 
+bool RotationTabController::viewRatchettingEnabled() const
+{
+    return settings::getSetting(
+        settings::BoolSetting::ROTATION_autoturnViewRatchettingEnabled );
+}
+
+double RotationTabController::viewRatchettingPercent() const
+{
+    return settings::getSetting(
+        settings::DoubleSetting::ROTATION_autoturnViewRatchettingPercent );
+}
+
 // Setters
 
 void RotationTabController::setAutoTurnEnabled( bool value, bool notify )
@@ -457,6 +669,38 @@ void RotationTabController::setAutoTurnEnabled( bool value, bool notify )
     if ( notify )
     {
         emit autoTurnEnabledChanged( value );
+    }
+
+    if ( autoTurnShowNotification()
+         && getNotificationOverlayHandle() != vr::k_ulOverlayHandleInvalid )
+    {
+        if ( !value )
+        {
+            ovr_overlay_wrapper::setOverlayFromQImage(
+                m_autoturnValues.overlayHandle,
+                *m_autoturnValues.noautoturnImg );
+        }
+        else
+        {
+            ovr_overlay_wrapper::setOverlayFromQImage(
+                m_autoturnValues.overlayHandle, *m_autoturnValues.autoturnImg );
+        }
+
+        vr::VROverlay()->SetOverlayAlpha( getNotificationOverlayHandle(),
+                                          1.0f );
+        vr::VROverlay()->ShowOverlay( getNotificationOverlayHandle() );
+        m_autoTurnNotificationTimestamp.emplace(
+            std::chrono::steady_clock::now() );
+    }
+}
+void RotationTabController::setAutoTurnShowNotification( bool value,
+                                                         bool notify )
+{
+    settings::setSetting(
+        settings::BoolSetting::ROTATION_autoturnShowNotification, value );
+    if ( notify )
+    {
+        emit autoTurnShowNotificationChanged( value );
     }
 }
 void RotationTabController::setAutoTurnActivationDistance( float value,
@@ -546,6 +790,26 @@ void RotationTabController::setVestibularMotionRadius( double value,
     if ( notify )
     {
         emit vestibularMotionRadiusChanged( value );
+    }
+}
+void RotationTabController::setViewRatchettingEnabled( bool value, bool notify )
+{
+    settings::setSetting(
+        settings::BoolSetting::ROTATION_autoturnViewRatchettingEnabled, value );
+    if ( notify )
+    {
+        emit viewRatchettingEnabledChanged( value );
+    }
+}
+void RotationTabController::setViewRatchettingPercent( double value,
+                                                       bool notify )
+{
+    settings::setSetting(
+        settings::DoubleSetting::ROTATION_autoturnViewRatchettingPercent,
+        value );
+    if ( notify )
+    {
+        emit viewRatchettingPercentChanged( value );
     }
 }
 

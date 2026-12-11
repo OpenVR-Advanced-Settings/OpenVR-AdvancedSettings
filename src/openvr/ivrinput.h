@@ -6,6 +6,7 @@
 #include "ivrinput_action_set.h"
 #include "ivrinput_input_source.h"
 #include <array>
+#include <atomic>
 
 namespace input
 {
@@ -37,9 +38,16 @@ namespace action_keys
         = "/actions/motion/in/SwapSpaceDragToLeftHandOverride";
     constexpr auto swapSpaceDragToRightHandOverride
         = "/actions/motion/in/SwapSpaceDragToRightHandOverride";
+    constexpr auto customSpaceDrag = "/actions/motion/in/CustomSpaceDrag";
+    constexpr auto leftHandSpaceOrient
+        = "/actions/motion/in/LeftHandSpaceOrient";
+    constexpr auto rightHandSpaceOrient
+        = "/actions/motion/in/RightHandSpaceOrient";
+    constexpr auto customSpaceOrient = "/actions/motion/in/CustomSpaceOrient";
     constexpr auto gravityToggle = "/actions/motion/in/GravityToggle";
     constexpr auto gravityReverse = "/actions/motion/in/GravityReverse";
     constexpr auto resetOffsets = "/actions/motion/in/ResetOffsets";
+    constexpr auto applyOffsets = "/actions/motion/in/ApplyOffsets";
     constexpr auto heightToggle = "/actions/motion/in/HeightToggle";
     constexpr auto snapTurnLeft = "/actions/motion/in/SnapTurnLeft";
     constexpr auto snapTurnRight = "/actions/motion/in/SnapTurnRight";
@@ -55,6 +63,11 @@ namespace action_keys
     constexpr auto keyboardOne = "/actions/misc/in/KeyboardOne";
     constexpr auto keyboardTwo = "/actions/misc/in/KeyboardTwo";
     constexpr auto keyboardThree = "/actions/misc/in/KeyboardThree";
+    constexpr auto keyPressMisc = "/actions/misc/in/KeyPressMisc";
+    constexpr auto keyPressSystem = "/actions/system/in/KeyPressSystem";
+
+    constexpr auto exclusiveInputToggle
+        = "/actions/system/in/ExclusiveInputToggle";
 
     constexpr auto hapticsLeft = "/actions/haptic/out/HapticsLeft";
     constexpr auto hapticsRight = "/actions/haptic/out/HapticsRight";
@@ -136,10 +149,15 @@ public:
     bool optionalOverrideRightHandSpaceDrag();
     bool swapSpaceDragToLeftHandOverride();
     bool swapSpaceDragToRightHandOverride();
+    bool customSpaceDrag();
+    bool leftHandSpaceOrient();
+    bool rightHandSpaceOrient();
+    bool customSpaceOrient();
     bool gravityToggle();
     bool gravityReverse();
     bool heightToggle();
     bool resetOffsets();
+    bool applyOffsets();
     bool snapTurnLeft();
     bool snapTurnRight();
     bool smoothTurnLeft();
@@ -155,9 +173,19 @@ public:
 
     bool pushToTalk();
 
+    bool exclusiveInputToggle();
+
     bool keyboardOne();
     bool keyboardTwo();
     bool keyboardThree();
+    bool keyPressMisc();
+    bool keyPressSystem();
+
+    void systemActionSetOnlyEnabled( bool value );
+    void actionSetPriorityToggle( bool value );
+
+    // false is all Sets, True IS System + haptics
+    std::atomic<bool> m_exclusiveInputSetToggle = false;
 
     vr::VRActionHandle_t leftHapticActionHandle();
     vr::VRActionHandle_t rightHapticActionHandle();
@@ -208,10 +236,15 @@ private:
     DigitalAction m_optionalOverrideRightHandSpaceDrag;
     DigitalAction m_swapSpaceDragToLeftHandOverride;
     DigitalAction m_swapSpaceDragToRightHandOverride;
+    DigitalAction m_customSpaceDrag;
+    DigitalAction m_leftHandSpaceOrient;
+    DigitalAction m_rightHandSpaceOrient;
+    DigitalAction m_customSpaceOrient;
     DigitalAction m_gravityToggle;
     DigitalAction m_gravityReverse;
     DigitalAction m_heightToggle;
     DigitalAction m_resetOffsets;
+    DigitalAction m_applyOffsets;
     DigitalAction m_snapTurnLeft;
     DigitalAction m_snapTurnRight;
     DigitalAction m_smoothTurnLeft;
@@ -225,12 +258,17 @@ private:
     DigitalAction m_keyboardOne;
     DigitalAction m_keyboardTwo;
     DigitalAction m_keyboardThree;
+    DigitalAction m_keyPressMisc;
+    DigitalAction m_keyPressSystem;
 
     // Misc Bindings
     DigitalAction m_chaperoneToggle;
 
     // Push To Talk
     DigitalAction m_pushToTalk;
+
+    // Exclusive Input Toggle
+    DigitalAction m_exclusiveInputToggle;
 
     // haptic bindings
     DigitalAction m_leftHaptic;
@@ -247,6 +285,7 @@ private:
 
     // Initialize the set of actions after everything else.
     ActiveActionSets m_sets;
+    ActiveActionSets m_systemActionSets;
 };
 
 } // namespace input

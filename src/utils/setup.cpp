@@ -1,39 +1,88 @@
 #include "setup.h"
+#include "../settings/internal/settings_internal.h"
+#include "../application_strings.h"
+#include "crash_handler.h"
+#include <QSysInfo>
+#include <QtLogging>
+#include <QtDebug>
+#include <QDateTime>
+#include <QFile>
+#include <QFileInfo>
+#include <QLoggingCategory>
+#include <cstdlib>
 #ifdef ENABLE_DEBUG_LOGGING
 constexpr auto debugLoggingEnabled = true;
 #else
 constexpr auto debugLoggingEnabled = false;
 #endif
 
-// The default Qt message handler prints to stdout on X11 and to the debugger on
-// Windows. That is borderline useless for us, therefore we create our own
-// message handler.
+static FILE* f;
+
+// On startup, a log over kMaxLogSize has its oldest lines dropped until it is
+// at most kTrimmedLogSize. No trimming happens while the program is running.
+constexpr qint64 kMaxLogSize = 8 * 1024 * 1024;
+constexpr qint64 kTrimmedLogSize = 5 * 1024 * 1024;
+
+static void trimLogFile( const QString& logPath )
+{
+    QFile file( logPath );
+    if ( !file.open( QIODevice::ReadOnly ) || file.size() <= kMaxLogSize )
+        return;
+    file.seek( file.size() - kTrimmedLogSize );
+    QByteArray tail = file.readAll();
+    file.close();
+    // Drop the partial line at the cut point.
+    const auto newline = tail.indexOf( '\n' );
+    if ( newline >= 0 )
+        tail.remove( 0, newline + 1 );
+    if ( file.open( QIODevice::WriteOnly | QIODevice::Truncate ) )
+        file.write( tail );
+}
+
+// Maps a QtMsgType to its single-letter tag (D/I/W/C/F) so we can format the
+// leading bracket in mainQtMessageHandler.
+static QString severityTag( QtMsgType type )
+{
+    switch ( type )
+    {
+    case QtDebugMsg:
+        return "D";
+    case QtInfoMsg:
+        return "I";
+    case QtWarningMsg:
+        return "W";
+    case QtCriticalMsg:
+        return "C";
+    case QtFatalMsg:
+        return "F";
+    default:
+        return "?";
+    }
+}
+
 void mainQtMessageHandler( QtMsgType type,
                            const QMessageLogContext& context,
                            const QString& msg )
 {
-    // context contains null pointers on release builds. Cast to get rid of
-    // unreferenced formal parameter warnings.
-    static_cast<void>( context );
-
-    QByteArray localMsg = msg.toLocal8Bit();
-    switch ( type )
+    Q_UNUSED( context );
+    // qDebug() output is only logged when built with debugSymbolsAndLogs.
+    if ( type == QtDebugMsg && !debugLoggingEnabled )
+        return;
+    const QString timestamp
+        = QDateTime::currentDateTime().toString( "yyyy-MM-dd hh:mm:ss.zzz" );
+    // Format: [Level] yyyy-MM-dd hh:mm:ss.zzz message
+    const QString line
+        = QString( "[%1] %2 %3" ).arg( severityTag( type ), timestamp, msg );
+    if ( f )
     {
-    case QtDebugMsg:
-        LOG( DEBUG ) << "QTMSGH: " << localMsg.constData();
-        break;
-    case QtInfoMsg:
-        LOG( INFO ) << "QTMSGH: " << localMsg.constData();
-        break;
-    case QtWarningMsg:
-        LOG( WARNING ) << "QTMSGH: " << localMsg.constData();
-        break;
-    case QtCriticalMsg:
-        LOG( ERROR ) << "QTMSGH: " << localMsg.constData();
-        break;
-    case QtFatalMsg:
-        LOG( FATAL ) << "QTMSGH: " << localMsg.constData();
-        break;
+        // Always UTF-8 for localization
+        fprintf( f, "%s\n", line.toUtf8().constData() );
+        fflush( f );
+    }
+    if ( type == QtFatalMsg )
+    {
+        // Qt ends the process right after this returns.
+        crash_handler::reportFatal( "qFatal" );
     }
 }
 
@@ -67,34 +116,69 @@ CommandLineOptions returnCommandLineParser( const MyQApplication& application )
                                             k_forceRemoveManifestDescription );
     parser.addOption( forceRemoveManifest );
 
+    QCommandLineOption resetSettings( k_resetSettings,
+                                      k_resetSettingsDescription );
+    parser.addOption( resetSettings );
+
+    QCommandLineOption graphicsApi(
+        k_graphicsApi, k_graphicsApiDescription, k_graphicsApiValueName );
+    parser.addOption( graphicsApi );
+
     parser.process( application );
 
     const bool desktopModeEnabled = parser.isSet( desktopMode );
-    LOG_IF( desktopModeEnabled, INFO ) << "Desktop mode enabled.";
+    if ( desktopModeEnabled )
+        qInfo() << "Desktop mode enabled.";
 
     const bool forceNoSoundEnabled = parser.isSet( forceNoSound );
-    LOG_IF( forceNoSoundEnabled, INFO ) << "Sound effects disabled.";
+    if ( forceNoSoundEnabled )
+        qInfo() << "Sound effects disabled.";
 
     const bool forceNoManifestEnabled = parser.isSet( forceNoManifest );
-    LOG_IF( forceNoManifestEnabled, INFO )
-        << "Running without applications manifest.";
+    if ( forceNoManifestEnabled )
+        qInfo() << "Running without applications manifest.";
 
     const bool forceInstallManifestEnabled
         = parser.isSet( forceInstallManifest );
-    LOG_IF( forceInstallManifestEnabled, INFO )
-        << "Forcing install of applications manifest.";
+    if ( forceInstallManifestEnabled )
+        qInfo() << "Forcing install of applications manifest.";
 
     const bool forceRemoveManifestEnabled = parser.isSet( forceRemoveManifest );
-    LOG_IF( forceRemoveManifestEnabled, INFO )
-        << "Forcing removal of applications manifest.";
+    if ( forceRemoveManifestEnabled )
+        qInfo() << "Forcing removal of applications manifest.";
+    const bool resetSettingsEnabled = parser.isSet( resetSettings );
+    if ( resetSettingsEnabled )
+        qInfo() << "Reset SteamVR Settings.";
+
+    std::optional<QSGRendererInterface::GraphicsApi> graphicsApiValue;
+    if ( parser.isSet( graphicsApi ) )
+    {
+        const QString value = parser.value( graphicsApi ).toLower();
+        if ( value == "vulkan" )
+            graphicsApiValue = QSGRendererInterface::Vulkan;
+        if ( value == "opengl" )
+            graphicsApiValue = QSGRendererInterface::OpenGL;
+#ifdef _WIN32
+        if ( value == "d3d11" )
+            graphicsApiValue = QSGRendererInterface::Direct3D11;
+#endif
+
+        if ( graphicsApiValue )
+            qInfo() << "Graphics API override:" << value;
+        else
+            qCritical() << "Unknown graphics API" << value
+                        << ", using Qt's default.";
+    }
 
     const CommandLineOptions commandLineArgs{ desktopModeEnabled,
                                               forceNoSoundEnabled,
                                               forceNoManifestEnabled,
                                               forceInstallManifestEnabled,
-                                              forceRemoveManifestEnabled };
+                                              forceRemoveManifestEnabled,
+                                              resetSettingsEnabled,
+                                              graphicsApiValue };
 
-    LOG( INFO ) << "Command line arguments processed.";
+    qInfo() << "Command line arguments processed.";
 
     return commandLineArgs;
 }
@@ -125,14 +209,14 @@ void installApplicationManifest( const std::string manifestPath )
     if ( vr::VRApplications()->IsApplicationInstalled(
              application_strings::applicationKey ) )
     {
-        LOG( INFO ) << "Manifest Is already Installed for Key "
-                    << application_strings::applicationKey;
+        qInfo() << "Manifest Is already Installed for Key "
+                << application_strings::applicationKey;
     }
     else
     {
         const auto app_error = vr::VRApplications()->AddApplicationManifest(
             manifestPath.c_str() );
-        LOG( INFO ) << "Manifest Installed at: " << manifestPath;
+        qInfo() << "Manifest Installed at: " << manifestPath;
         if ( app_error != vr::VRApplicationError_None )
         {
             throw std::runtime_error(
@@ -151,18 +235,18 @@ void removeApplicationManifest( const std::string manifestPath )
              application_strings::applicationKey ) )
     {
         vr::VRApplications()->RemoveApplicationManifest( manifestPath.c_str() );
-        LOG( INFO ) << "Attempting to Remove Manifest At:  " << manifestPath;
+        qInfo() << "Attempting to Remove Manifest At:  " << manifestPath;
     }
     if ( vr::VRApplications()->IsApplicationInstalled(
              application_strings::applicationKey ) )
     {
-        LOG( ERROR ) << "Removal Failed, run Advanced Settings from previous "
-                        "install directory OR manually delete it in Steam "
-                        "install at Steam\\config\\appconfig.json";
+        qCritical() << "Removal Failed, run Advanced Settings from previous "
+                       "install directory OR manually delete it in Steam "
+                       "install at Steam\\config\\appconfig.json";
     }
     else
     {
-        LOG( INFO ) << "Manifest Removed Successfully";
+        qInfo() << "Manifest Removed Successfully";
     }
 }
 
@@ -172,7 +256,7 @@ void reinstallApplicationManifest( const std::string manifestPath )
     if ( vr::VRApplications()->IsApplicationInstalled(
              application_strings::applicationKey ) )
     {
-        LOG( INFO ) << "Manifest Previously Installed";
+        qInfo() << "Manifest Previously Installed";
         // String size was arbitrarily chosen by original author.
         constexpr auto kStringSize = 1024;
         char oldApplicationWorkingDir[kStringSize] = { 0 };
@@ -240,7 +324,7 @@ void forceRemoveApplicationManifest()
     }
     else
     {
-        LOG( INFO ) << "No Manifest Installed";
+        qInfo() << "No Manifest Installed";
     }
 }
 
@@ -272,18 +356,18 @@ void forceRemoveApplicationManifest()
         {
             reinstallApplicationManifest( *manifestPath );
             enableApplicationAutostart();
-            LOG( INFO ) << "Manifest reinstalled.";
+            qInfo() << "Manifest reinstalled.";
         }
         else if ( removeManifest )
         {
             forceRemoveApplicationManifest();
-            LOG( INFO ) << "Manifest removed.";
+            qInfo() << "Manifest removed.";
         }
     }
     catch ( std::exception& e )
     {
         exit_code = ReturnErrorCode::GENERAL_FAILURE;
-        LOG( ERROR ) << e.what();
+        qCritical() << e.what();
     }
 
     vr::VR_Shutdown();
@@ -291,59 +375,50 @@ void forceRemoveApplicationManifest()
 }
 } // namespace manifest
 
+QString logDirectory()
+{
+    return QFileInfo( settings::getQSettings().fileName() ).absolutePath();
+}
+
 void setUpLogging()
 {
-    el::Loggers::addFlag( el::LoggingFlag::DisableApplicationAbortOnFatalLog );
+    const auto logPath = logDirectory() + "/AdvancedSettings.log";
+    trimLogFile( logPath );
+#ifdef _WIN32
+    //This is to prevent issues with JP/CN etc.
+    f = _wfopen( logPath.toStdWString().c_str(), L"a" );
+#else
+    f = fopen( QFile::encodeName( logPath ).constData(), "a" );
+#endif
+    qInstallMessageHandler( mainQtMessageHandler );
+    // The app usually leaves through exit(), so close the log from atexit
+    std::atexit(
+        []()
+        {
+            qInstallMessageHandler( nullptr );
+            if ( f )
+            {
+                fclose( f );
+                f = nullptr;
+            }
+        } );
 
-    el::Configurations conf;
-    conf.setToDefault();
+    //We dont' want internal errors about QT audio since we wrap it a bit on our
+    //own.
+    QLoggingCategory::setFilterRules(
+        "qt.multimedia.audiodevice.probes.warning=false" );
 
-    using el::ConfigurationType;
-    using el::Level;
+    // First line of every run, so a log (or crash dump) can be matched to the
+    // exact build and its symbols.
+    qInfo().noquote() << QString( "===== %1 %2 (commit %3) starting on %4, "
+                                  "Qt %5, %6 =====" )
+                             .arg(
+                                 application_strings::applicationName,
+                                 application_strings::applicationVersionString,
+                                 application_strings::applicationCommit,
+                                 QSysInfo::prettyProductName(),
+                                 qVersion(),
+                                 QSysInfo::currentCpuArchitecture() );
 
-    conf.set( Level::Global,
-              ConfigurationType::Format,
-              "[%level] %datetime{%Y-%M-%d %H:%m:%s}: %msg" );
-    constexpr auto logFileName = "AdvancedSettings.log";
-    conf.set( Level::Global, ConfigurationType::Filename, logFileName );
-
-    constexpr auto confEnabled = "true";
-    conf.set( Level::Global, ConfigurationType::Enabled, confEnabled );
-    conf.set( Level::Global, ConfigurationType::ToFile, confEnabled );
-    conf.set( Level::Global, ConfigurationType::ToStandardOutput, confEnabled );
-
-    constexpr auto TwoMegabytesInBytes = "2097152";
-    conf.set(
-        Level::Global, ConfigurationType::MaxLogFileSize, TwoMegabytesInBytes );
-
-    constexpr auto confDisabled = "false";
-    conf.set( Level::Trace, ConfigurationType::Enabled, confDisabled );
-
-    if constexpr ( debugLoggingEnabled )
-    {
-        conf.set( Level::Debug, ConfigurationType::Enabled, confEnabled );
-    }
-    else
-    {
-        conf.set( Level::Debug, ConfigurationType::Enabled, confDisabled );
-    }
-
-    const auto appDataLocation
-        = std::string( "/" ) + application_strings::applicationOrganizationName
-          + "/";
-    const auto logFilePath
-        = QDir( QString::fromStdString( *paths::settingsDirectory() )
-                + appDataLocation.c_str() )
-              .absoluteFilePath( logFileName );
-    conf.set( el::Level::Global,
-              el::ConfigurationType::Filename,
-              QDir::toNativeSeparators( logFilePath ).toStdString() );
-
-    conf.setRemainingToDefault();
-
-    el::Loggers::reconfigureAllLoggers( conf );
-
-    LOG( INFO ) << "Application started (Version "
-                << application_strings::applicationVersionString << ")";
-    LOG( INFO ) << "Log File: " << logFilePath;
+    crash_handler::install( logDirectory(), f );
 }

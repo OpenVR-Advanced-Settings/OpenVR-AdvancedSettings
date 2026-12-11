@@ -1,6 +1,5 @@
 #pragma once
 #include <list>
-#include <easylogging++.h>
 
 namespace settings
 {
@@ -40,6 +39,11 @@ public:
         auto& list = getListObject<Value>();
 
         return !list.empty();
+    }
+
+    template <typename Value> std::size_t remainingValuesOfType()
+    {
+        return getListObject<Value>().size();
     }
 
     template <typename Value> void consumeDeprecatedValue()

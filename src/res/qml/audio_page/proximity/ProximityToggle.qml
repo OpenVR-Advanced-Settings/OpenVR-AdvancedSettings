@@ -1,13 +1,14 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
 MyToggleButton {
     id: audioMuteProximitySensorToggle
+    Layout.preferredHeight: 48
     Layout.preferredWidth: 600
-    text: "Proximity Sensor Mutes/Unmutes Microphone"
+    text: qsTr("Proximity Sensor Mutes/Unmutes Microphone")
     onClicked: {
         AudioTabController.setMicProximitySensorCanMute(checked, false)
     }
@@ -21,7 +22,7 @@ MyToggleButton {
     }
     Connections {
         target: AudioTabController
-        onMicProximitySensorCanMuteChanged: {
+        function onMicProximitySensorCanMuteChanged() {
             audioMuteProximitySensorToggle.checked = AudioTabController.micProximitySensorCanMute
         }
     }

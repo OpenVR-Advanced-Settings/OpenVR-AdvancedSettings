@@ -5,6 +5,7 @@
 
 #include "audiomanager/AudioManager.h"
 #include <memory>
+#include <QImage>
 #include "../utils/FrameRateUtils.h"
 #include "../settings/settings_object.h"
 
@@ -111,11 +112,12 @@ class AudioTabController : public QObject
                     setPttShowNotification NOTIFY pttShowNotificationChanged )
 
 private:
+    OverlayController* parent;
     struct
     {
         vr::VROverlayHandle_t overlayHandle = vr::k_ulOverlayHandleInvalid;
-        std::string pushToTalkPath;
-        std::string pushToMutePath;
+        std::unique_ptr<QImage> pushToTalkImg;
+        std::unique_ptr<QImage> pushToMuteImg;
     } m_pushToTalkValues;
 
     int m_playbackDeviceIndex = -1;
@@ -130,8 +132,6 @@ private:
     bool m_isDefaultAudioProfile = false;
     bool m_isPlaybackOverride = false;
     bool m_isRecordingOverride = false;
-
-    unsigned int m_audioSettingsUpdateCounter = 90;
 
     int m_defaultProfileIndex = -1;
 
@@ -150,6 +150,7 @@ private:
     void onPttStop();
     void onPttEnabled();
     void onPttDisabled();
+    void updatePttNotificationImage( bool reversePtt );
 
     virtual vr::VROverlayHandle_t getNotificationOverlayHandle()
     {
@@ -172,6 +173,7 @@ private:
 
     void setDefaultPlayback( int index, bool notify = true );
     void setDefaultMirror( int index, bool notify = true );
+    void setSteamVRMirrorEnabled( bool enabled );
     void setDefaultMic( int index, bool notify = true );
 
     void initOverride();
@@ -180,7 +182,7 @@ private:
 
 public:
     void initStage1();
-    void initStage2();
+    void initStage2( OverlayController* var_parent );
 
     void reloadAudioSettings();
 
@@ -249,6 +251,8 @@ public slots:
 
     void setPlaybackOverride( bool value, bool notify = true );
     void setRecordingOverride( bool value, bool notify = true );
+    void setPlaybackOverrideDevice( int index );
+    void setRecordingOverrideDevice( int index );
 
     void setAudioProfileDefault( bool value, bool notify = true );
 

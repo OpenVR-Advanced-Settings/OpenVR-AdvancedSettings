@@ -1,12 +1,19 @@
 #include "AudioTabController.h"
 #include <QQuickWindow>
 #include <QApplication>
+#include <QtLogging>
+#include <QtDebug>
 #include "../overlaycontroller.h"
 #include "../settings/settings.h"
 #include "../settings/settings_object.h"
+#include "../utils/update_rate.h"
+#include "../utils/ImageUtils.h"
+#include "../openvr/ovr_overlay_wrapper.h"
 #ifdef _WIN32
 #    include "audiomanager/AudioManagerWindows.h"
-#elif __linux__
+#elif defined( AUDIO_PIPEWIRE )
+#    include "audiomanager/AudioManagerPipewire.h"
+#elif defined( AUDIO_PULSE )
 #    include "audiomanager/AudioManagerPulse.h"
 #else
 #    include "audiomanager/AudioManagerDummy.h"
@@ -15,19 +22,121 @@
 // application namespace
 namespace advsettings
 {
+namespace
+{
+    std::string getHmdStringProperty( vr::TrackedDeviceProperty property )
+    {
+        char buffer[vr::k_unMaxPropertyStringSize];
+        vr::ETrackedPropertyError error = vr::TrackedProp_Success;
+        vr::VRSystem()->GetStringTrackedDeviceProperty(
+            vr::k_unTrackedDeviceIndex_Hmd,
+            property,
+            buffer,
+            vr::k_unMaxPropertyStringSize,
+            &error );
+        return error == vr::TrackedProp_Success ? buffer : "";
+    }
+    //For w/e reason valve thought it was a good idea to make this per headset
+    //they use the key and append hmd_name + model
+    std::string getHmdAudioSettingKey( const char* setting )
+    {
+        const auto manufacturer
+            = getHmdStringProperty( vr::Prop_ManufacturerName_String );
+        const auto model = getHmdStringProperty( vr::Prop_ModelNumber_String );
+        if ( manufacturer.empty() || model.empty() )
+        {
+            return "";
+        }
+        return std::string( setting ) + "_" + manufacturer + "_" + model;
+    }
+
+    void setHmdAudioString( const char* setting, const char* value )
+    {
+        const auto key = getHmdAudioSettingKey( setting );
+        if ( key.empty() )
+        {
+            return;
+        }
+        vr::EVRSettingsError vrSettingsError;
+        vr::VRSettings()->SetString(
+            vr::k_pch_audio_Section, key.c_str(), value, &vrSettingsError );
+        if ( vrSettingsError != vr::VRSettingsError_None )
+        {
+            qWarning() << "Could not write \"" << key << "\" setting: "
+                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                              vrSettingsError );
+        }
+    }
+
+    // Returns false if there is no HMD or no per-headset copy of the setting.
+    bool getHmdAudioBool( const char* setting, bool& value )
+    {
+        const auto key = getHmdAudioSettingKey( setting );
+        if ( key.empty() )
+        {
+            return false;
+        }
+        vr::EVRSettingsError vrSettingsError;
+        const auto result = vr::VRSettings()->GetBool(
+            vr::k_pch_audio_Section, key.c_str(), &vrSettingsError );
+        if ( vrSettingsError != vr::VRSettingsError_None )
+        {
+            return false;
+        }
+        value = result;
+        return true;
+    }
+
+    void setHmdAudioBool( const char* setting, const bool value )
+    {
+        const auto key = getHmdAudioSettingKey( setting );
+        if ( key.empty() )
+        {
+            return;
+        }
+        vr::EVRSettingsError vrSettingsError;
+        vr::VRSettings()->SetBool(
+            vr::k_pch_audio_Section, key.c_str(), value, &vrSettingsError );
+        if ( vrSettingsError != vr::VRSettingsError_None )
+        {
+            qWarning() << "Could not write \"" << key << "\" setting: "
+                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                              vrSettingsError );
+        }
+    }
+
+    void removeHmdAudioKey( const char* setting )
+    {
+        const auto key = getHmdAudioSettingKey( setting );
+        if ( key.empty() )
+        {
+            return;
+        }
+        vr::EVRSettingsError vrSettingsError;
+        vr::VRSettings()->RemoveKeyInSection(
+            vr::k_pch_audio_Section, key.c_str(), &vrSettingsError );
+        if ( vrSettingsError != vr::VRSettingsError_None )
+        {
+            qWarning() << "Could not remove \"" << key << "\" setting: "
+                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                              vrSettingsError );
+        }
+    }
+} // namespace
+
 void AudioTabController::initStage1()
 {
     vr::EVRSettingsError vrSettingsError;
 #ifdef _WIN32
     audioManager.reset( new AudioManagerWindows() );
-#elif __linux__
+#elif defined( AUDIO_PIPEWIRE )
+    audioManager.reset( new AudioManagerPipewire() );
+#elif defined( AUDIO_PULSE )
     audioManager.reset( new AudioManagerPulse() );
 #else
     audioManager.reset( new AudioManagerDummy() );
 #endif
     audioManager->init( this );
-    m_audioSettingsUpdateCounter
-        = utils::adjustUpdateRate( k_audioSettingsUpdateCounter );
     initOverride();
     m_playbackDevices = audioManager->getPlaybackDevices();
     m_recordingDevices = audioManager->getRecordingDevices();
@@ -40,11 +149,11 @@ void AudioTabController::initStage1()
                                  &vrSettingsError );
     if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        LOG( WARNING ) << "Could not read \""
-                       << vr::k_pch_audio_PlaybackMirrorDevice_String
-                       << "\" setting: "
-                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                              vrSettingsError );
+        qWarning() << "Could not read \""
+                   << vr::k_pch_audio_PlaybackMirrorDevice_String
+                   << "\" setting: "
+                   << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                          vrSettingsError );
     }
     else
     {
@@ -64,20 +173,9 @@ void AudioTabController::initStage1()
     eventLoopTick();
 }
 
-std::optional<std::string> verifyIconFilePath( std::string filename )
+void AudioTabController::initStage2( OverlayController* var_parent )
 {
-    const auto notifIconPath = paths::binaryDirectoryFindFile( filename );
-    if ( !notifIconPath.has_value() )
-    {
-        LOG( ERROR ) << "Could not find push to talk icon \"" << filename
-                     << "\"";
-    }
-
-    return notifIconPath;
-}
-
-void AudioTabController::initStage2()
-{
+    this->parent = var_parent;
     const auto pushToTalkOverlayKey
         = std::string( application_strings::applicationKey )
           + ".pptnotification";
@@ -88,43 +186,27 @@ void AudioTabController::initStage2()
                                           &m_pushToTalkValues.overlayHandle );
     if ( overlayError != vr::VROverlayError_None )
     {
-        LOG( ERROR ) << "Could not create ptt notification overlay: "
-                     << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                            overlayError );
+        qCritical() << "Could not create ptt notification overlay: "
+                    << vr::VROverlay()->GetOverlayErrorNameFromEnum(
+                           overlayError );
 
         emit defaultProfileDisplay();
 
         return;
     }
 
-    constexpr auto pushToTalkIconFilepath
-        = "/res/img/audio/microphone/ptt_notification.png";
-    constexpr auto pushToMuteIconFilepath
-        = "/res/img/audio/microphone/ptm_notification.png";
+    constexpr QSize k_pttIconSize( 64, 64 );
+    m_pushToTalkValues.pushToTalkImg = std::make_unique<QImage>(
+        utils::renderSvgToImage( ":/qt/qml/AdvancedSettings/img/audio/"
+                                 "microphone/mic_on.svg",
+                                 k_pttIconSize ) );
+    m_pushToTalkValues.pushToMuteImg = std::make_unique<QImage>(
+        utils::renderSvgToImage( ":/qt/qml/AdvancedSettings/img/audio/"
+                                 "microphone/mic_off.svg",
+                                 k_pttIconSize ) );
 
-    const auto pushToTalkIconFilePath
-        = verifyIconFilePath( pushToTalkIconFilepath );
-    const auto pushToMuteIconFilePath
-        = verifyIconFilePath( pushToMuteIconFilepath );
-
-    if ( !pushToTalkIconFilePath.has_value()
-         || !pushToMuteIconFilePath.has_value() )
-    {
-        emit defaultProfileDisplay();
-        return;
-    }
-
-    m_pushToTalkValues.pushToTalkPath = *pushToTalkIconFilePath;
-    m_pushToTalkValues.pushToMutePath = *pushToMuteIconFilePath;
-
-    auto pushToPath = m_pushToTalkValues.pushToTalkPath.c_str();
-    if ( settings::getSetting( settings::BoolSetting::AUDIO_micReversePtt ) )
-    {
-        pushToPath = m_pushToTalkValues.pushToMutePath.c_str();
-    }
-
-    vr::VROverlay()->SetOverlayFromFile( m_pushToTalkValues.overlayHandle,
-                                         pushToPath );
+    updatePttNotificationImage(
+        settings::getSetting( settings::BoolSetting::AUDIO_micReversePtt ) );
     vr::VROverlay()->SetOverlayWidthInMeters( m_pushToTalkValues.overlayHandle,
                                               0.02f );
     vr::HmdMatrix34_t notificationTransform
@@ -190,51 +272,48 @@ bool AudioTabController::audioProfileDefault() const
 
 void AudioTabController::eventLoopTick()
 {
+    if ( updateRate.shouldSubjectNotRun( UpdateSubject::AudioTabController ) )
+    {
+        return;
+    }
+
     if ( !eventLoopMutex.try_lock() )
     {
         return;
     }
 
-    if ( settingsUpdateCounter >= m_audioSettingsUpdateCounter )
+    vr::EVRSettingsError vrSettingsError;
+    char mirrorDeviceId[1024];
+    vr::VRSettings()->GetString( vr::k_pch_audio_Section,
+                                 vr::k_pch_audio_PlaybackMirrorDevice_String,
+                                 mirrorDeviceId,
+                                 1024,
+                                 &vrSettingsError );
+    if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        vr::EVRSettingsError vrSettingsError;
-        char mirrorDeviceId[1024];
-        vr::VRSettings()->GetString(
-            vr::k_pch_audio_Section,
-            vr::k_pch_audio_PlaybackMirrorDevice_String,
-            mirrorDeviceId,
-            1024,
-            &vrSettingsError );
-        if ( vrSettingsError != vr::VRSettingsError_None )
-        {
-            LOG( WARNING ) << "Could not read \""
-                           << vr::k_pch_audio_PlaybackMirrorDevice_String
-                           << "\" setting: "
-                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                  vrSettingsError );
-        }
-        if ( lastMirrorDevId.compare( mirrorDeviceId ) != 0 )
-        {
-            audioManager->setMirrorDevice( mirrorDeviceId );
-            findMirrorDeviceIndex( audioManager->getMirrorDevId() );
-            lastMirrorDevId = mirrorDeviceId;
-        }
-        if ( m_mirrorDeviceIndex >= 0 )
-        {
-            setMirrorVolume( audioManager->getMirrorVolume() );
-            setMirrorMuted( audioManager->getMirrorMuted() );
-        }
-        if ( m_recordingDeviceIndex >= 0 )
-        {
-            setMicVolume( audioManager->getMicVolume() );
-            setMicMuted( audioManager->getMicMuted() );
-        }
-        settingsUpdateCounter = 0;
+        qWarning() << "Could not read \""
+                   << vr::k_pch_audio_PlaybackMirrorDevice_String
+                   << "\" setting: "
+                   << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                          vrSettingsError );
     }
-    else
+    if ( lastMirrorDevId.compare( mirrorDeviceId ) != 0 )
     {
-        settingsUpdateCounter++;
+        audioManager->setMirrorDevice( mirrorDeviceId );
+        findMirrorDeviceIndex( audioManager->getMirrorDevId() );
+        lastMirrorDevId = mirrorDeviceId;
     }
+    if ( m_mirrorDeviceIndex >= 0 )
+    {
+        setMirrorVolume( audioManager->getMirrorVolume() );
+        setMirrorMuted( audioManager->getMirrorMuted() );
+    }
+    if ( m_recordingDeviceIndex >= 0 )
+    {
+        setMicVolume( audioManager->getMicVolume() );
+        setMicMuted( audioManager->getMicMuted() );
+    }
+
     eventLoopMutex.unlock();
 }
 
@@ -372,18 +451,7 @@ void AudioTabController::setMicReversePtt( bool value, bool notify )
 
     settings::setSetting( settings::BoolSetting::AUDIO_micReversePtt, value );
 
-    if ( value )
-    {
-        vr::VROverlay()->SetOverlayFromFile(
-            m_pushToTalkValues.overlayHandle,
-            m_pushToTalkValues.pushToMutePath.c_str() );
-    }
-    else
-    {
-        vr::VROverlay()->SetOverlayFromFile(
-            m_pushToTalkValues.overlayHandle,
-            m_pushToTalkValues.pushToTalkPath.c_str() );
-    }
+    updatePttNotificationImage( value );
 
     if ( pttEnabled() )
     {
@@ -400,6 +468,24 @@ void AudioTabController::setMicReversePtt( bool value, bool notify )
     {
         emit micReversePttChanged( value );
     }
+}
+
+void AudioTabController::updatePttNotificationImage( bool reversePtt )
+{
+    if ( m_pushToTalkValues.overlayHandle == vr::k_ulOverlayHandleInvalid )
+    {
+        return;
+    }
+
+    auto* image = reversePtt ? m_pushToTalkValues.pushToMuteImg.get()
+                             : m_pushToTalkValues.pushToTalkImg.get();
+    if ( image == nullptr || image->isNull() )
+    {
+        return;
+    }
+
+    ovr_overlay_wrapper::setOverlayFromQImage( m_pushToTalkValues.overlayHandle,
+                                               *image );
 }
 
 void AudioTabController::setAudioProfileDefault( bool value, bool notify )
@@ -463,17 +549,17 @@ bool indexIsValid( const int index,
 {
     if ( index < 0 )
     {
-        LOG( ERROR ) << functionName
-                     << " called with index below zero: " << index;
+        qCritical() << functionName
+                    << " called with index below zero: " << index;
         return false;
     }
 
     if ( static_cast<size_t>( index ) >= devices.size() )
     {
-        LOG( ERROR ) << functionName
-                     << " called with index greater than size of "
-                        "devices '"
-                     << devices.size() << "', index '" << index << "'.";
+        qCritical() << functionName
+                    << " called with index greater than size of "
+                       "devices '"
+                    << devices.size() << "', index '" << index << "'.";
         return false;
     }
 
@@ -587,15 +673,15 @@ void AudioTabController::setMirrorDeviceIndex( int index, bool notify )
                 &vrSettingsError );
             if ( vrSettingsError != vr::VRSettingsError_None )
             {
-                LOG( WARNING )
-                    << "Could not remove \""
-                    << vr::k_pch_audio_PlaybackMirrorDevice_String
-                    << "\" setting: "
-                    << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                           vrSettingsError );
+                qWarning() << "Could not remove \""
+                           << vr::k_pch_audio_PlaybackMirrorDevice_String
+                           << "\" setting: "
+                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                                  vrSettingsError );
             }
             else
             {
+                setSteamVRMirrorEnabled( false );
                 audioManager->setMirrorDevice( "", notify );
             }
         }
@@ -612,15 +698,15 @@ void AudioTabController::setMirrorDeviceIndex( int index, bool notify )
                 &vrSettingsError );
             if ( vrSettingsError != vr::VRSettingsError_None )
             {
-                LOG( WARNING )
-                    << "Could not write \""
-                    << vr::k_pch_audio_PlaybackMirrorDevice_String
-                    << "\" setting: "
-                    << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                           vrSettingsError );
+                qWarning() << "Could not write \""
+                           << vr::k_pch_audio_PlaybackMirrorDevice_String
+                           << "\" setting: "
+                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                                  vrSettingsError );
             }
             else
             {
+                setSteamVRMirrorEnabled( true );
                 audioManager->setMirrorDevice(
                     m_playbackDevices[static_cast<size_t>( index )].id(),
                     notify );
@@ -899,13 +985,14 @@ void AudioTabController::deleteAudioProfile( unsigned index )
                 &vrSettingsError );
             if ( vrSettingsError != vr::VRSettingsError_None )
             {
-                LOG( WARNING )
-                    << "Could not remove \""
-                    << vr::k_pch_audio_PlaybackDeviceOverrideName_String
-                    << "\" setting: "
-                    << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                           vrSettingsError );
+                qWarning() << "Could not remove \""
+                           << vr::k_pch_audio_PlaybackDeviceOverrideName_String
+                           << "\" setting: "
+                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                                  vrSettingsError );
             }
+            removeHmdAudioKey(
+                vr::k_pch_audio_PlaybackDeviceOverrideName_String );
 
             vr::VRSettings()->RemoveKeyInSection(
                 vr::k_pch_audio_Section,
@@ -913,13 +1000,14 @@ void AudioTabController::deleteAudioProfile( unsigned index )
                 &vrSettingsError );
             if ( vrSettingsError != vr::VRSettingsError_None )
             {
-                LOG( WARNING )
-                    << "Could not remove \""
-                    << vr::k_pch_audio_RecordingDeviceOverrideName_String
-                    << "\" setting: "
-                    << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                           vrSettingsError );
+                qWarning() << "Could not remove \""
+                           << vr::k_pch_audio_RecordingDeviceOverrideName_String
+                           << "\" setting: "
+                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                                  vrSettingsError );
             }
+            removeHmdAudioKey(
+                vr::k_pch_audio_RecordingDeviceOverrideName_String );
         }
         audioProfiles.erase( pos );
         saveAudioProfiles();
@@ -952,10 +1040,12 @@ void AudioTabController::setPlaybackOverride( bool value, bool notify )
             &vrSettingsError );
         if ( vrSettingsError != vr::VRSettingsError_None )
         {
-            LOG( ERROR ) << "Could not set playback override setting: "
-                         << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                vrSettingsError );
+            qCritical() << "Could not set playback override setting: "
+                        << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                               vrSettingsError );
         }
+        setHmdAudioBool( vr::k_pch_audio_EnablePlaybackDeviceOverride_Bool,
+                         m_isPlaybackOverride );
         if ( notify )
         {
             emit playbackOverrideChanged();
@@ -975,51 +1065,115 @@ void AudioTabController::setRecordingOverride( bool value, bool notify )
             &vrSettingsError );
         if ( vrSettingsError != vr::VRSettingsError_None )
         {
-            LOG( ERROR ) << "Could not set recording override setting: "
-                         << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                vrSettingsError );
+            qCritical() << "Could not set recording override setting: "
+                        << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                               vrSettingsError );
         }
+        setHmdAudioBool( vr::k_pch_audio_EnableRecordingDeviceOverride_Bool,
+                         m_isRecordingOverride );
         if ( notify )
         {
-            emit playbackOverrideChanged();
+            emit recordingOverrideChanged();
         }
+    }
+}
+
+/*
+ Name: setPlaybackOverrideDevice/setRecordingOverrideDevice
+
+ input int index = index of m_playbackDevices/m_recordingDevices to set,
+ -1 to disable the SteamVR override and let SteamVR pick the device
+
+ description: Switches to the device and makes it the SteamVR override device
+*/
+void AudioTabController::setPlaybackOverrideDevice( int index )
+{
+    if ( index < 0 )
+    {
+        setPlaybackOverride( false );
+    }
+    else if ( static_cast<size_t>( index ) < m_playbackDevices.size()
+              && index != m_mirrorDeviceIndex )
+    {
+        setDefaultPlayback( index );
+    }
+    else
+    {
+        // Rejected, reset the shown device.
+        emit playbackDeviceIndexChanged( m_playbackDeviceIndex );
+    }
+}
+
+void AudioTabController::setRecordingOverrideDevice( int index )
+{
+    if ( index < 0 )
+    {
+        setRecordingOverride( false );
+    }
+    else if ( static_cast<size_t>( index ) < m_recordingDevices.size() )
+    {
+        setDefaultMic( index );
+    }
+    else
+    {
+        // Rejected, reset the shown device.
+        emit micDeviceIndexChanged( m_recordingDeviceIndex );
     }
 }
 
 void AudioTabController::initOverride()
 {
+    // The current headset's own setting wins, the global one is the fallback.
+    bool hmdValue = false;
     vr::EVRSettingsError vrSettingsError;
-    auto temp = vr::VRSettings()->GetBool(
-        vr::k_pch_audio_Section,
-        vr::k_pch_audio_EnableRecordingDeviceOverride_Bool,
-        &vrSettingsError );
-    if ( vrSettingsError != vr::VRSettingsError_None )
+    if ( getHmdAudioBool( vr::k_pch_audio_EnableRecordingDeviceOverride_Bool,
+                          hmdValue ) )
     {
-        LOG( ERROR ) << "Could not get recording override setting: "
-                     << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                            vrSettingsError );
-        LOG( INFO ) << "Setting recording override to false";
-        setRecordingOverride( false );
+        setRecordingOverride( hmdValue );
     }
     else
     {
-        setRecordingOverride( temp );
+        const auto temp = vr::VRSettings()->GetBool(
+            vr::k_pch_audio_Section,
+            vr::k_pch_audio_EnableRecordingDeviceOverride_Bool,
+            &vrSettingsError );
+        if ( vrSettingsError != vr::VRSettingsError_None )
+        {
+            qCritical() << "Could not get recording override setting: "
+                        << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                               vrSettingsError );
+            qInfo() << "Setting recording override to false";
+            setRecordingOverride( false );
+        }
+        else
+        {
+            setRecordingOverride( temp );
+        }
     }
-    temp = vr::VRSettings()->GetBool(
-        vr::k_pch_audio_Section,
-        vr::k_pch_audio_EnablePlaybackDeviceOverride_Bool,
-        &vrSettingsError );
-    if ( vrSettingsError != vr::VRSettingsError_None )
+
+    if ( getHmdAudioBool( vr::k_pch_audio_EnablePlaybackDeviceOverride_Bool,
+                          hmdValue ) )
     {
-        LOG( ERROR ) << "Could not get playback override setting: "
-                     << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                            vrSettingsError );
-        LOG( INFO ) << "Setting playback override to false";
-        setPlaybackOverride( false );
+        setPlaybackOverride( hmdValue );
     }
     else
     {
-        setPlaybackOverride( temp );
+        const auto temp = vr::VRSettings()->GetBool(
+            vr::k_pch_audio_Section,
+            vr::k_pch_audio_EnablePlaybackDeviceOverride_Bool,
+            &vrSettingsError );
+        if ( vrSettingsError != vr::VRSettingsError_None )
+        {
+            qCritical() << "Could not get playback override setting: "
+                        << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                               vrSettingsError );
+            qInfo() << "Setting playback override to false";
+            setPlaybackOverride( false );
+        }
+        else
+        {
+            setPlaybackOverride( temp );
+        }
     }
 }
 //********************
@@ -1099,47 +1253,76 @@ int AudioTabController::getMirrorIndex( std::string str )
 
 void AudioTabController::setDefaultPlayback( int index, bool notify )
 {
+    if ( !indexIsValid( index, m_playbackDevices, "setDefaultPlayback" ) )
+    {
+        return;
+    }
+    const auto& device = m_playbackDevices[static_cast<size_t>( index )];
     vr::EVRSettingsError vrSettingsError;
-    vr::VRSettings()->SetString(
-        vr::k_pch_audio_Section,
-        vr::k_pch_audio_PlaybackDeviceOverrideName_String,
-        m_playbackDevices[static_cast<size_t>( index )].id().c_str(),
-        &vrSettingsError );
+    vr::VRSettings()->SetString( vr::k_pch_audio_Section,
+                                 vr::k_pch_audio_PlaybackDeviceOverride_String,
+                                 device.id().c_str(),
+                                 &vrSettingsError );
     if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        LOG( WARNING ) << "Could not write \""
-                       << vr::k_pch_audio_PlaybackDeviceOverrideName_String
-                       << "\" setting: "
-                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                              vrSettingsError );
+        qWarning() << "Could not write \""
+                   << vr::k_pch_audio_PlaybackDeviceOverride_String
+                   << "\" setting: "
+                   << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                          vrSettingsError );
     }
     else
     {
-        audioManager->setPlaybackDevice(
-            m_playbackDevices[static_cast<size_t>( index )].id(), notify );
+        vr::VRSettings()->SetString(
+            vr::k_pch_audio_Section,
+            vr::k_pch_audio_PlaybackDeviceOverrideName_String,
+            device.name().c_str(),
+            &vrSettingsError );
+        setHmdAudioString( vr::k_pch_audio_PlaybackDeviceOverride_String,
+                           device.id().c_str() );
+        setHmdAudioString( vr::k_pch_audio_PlaybackDeviceOverrideName_String,
+                           device.name().c_str() );
+        // SteamVR ignores the override device unless the override is enabled
+        setPlaybackOverride( true );
+        audioManager->setPlaybackDevice( device.id(), notify );
     }
 }
 
 void AudioTabController::setDefaultMic( int index, bool notify )
 {
+    if ( !indexIsValid( index, m_recordingDevices, "setDefaultMic" ) )
+    {
+        return;
+    }
+    const auto& device = m_recordingDevices[static_cast<size_t>( index )];
     vr::EVRSettingsError vrSettingsError;
-    vr::VRSettings()->SetString(
-        vr::k_pch_audio_Section,
-        vr::k_pch_audio_RecordingDeviceOverrideName_String,
-        m_recordingDevices[static_cast<size_t>( index )].id().c_str(),
-        &vrSettingsError );
+    vr::VRSettings()->SetString( vr::k_pch_audio_Section,
+                                 vr::k_pch_audio_RecordingDeviceOverride_String,
+                                 device.id().c_str(),
+                                 &vrSettingsError );
     if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        LOG( WARNING ) << "Could not write \""
-                       << vr::k_pch_audio_RecordingDeviceOverrideName_String
-                       << "\" setting: "
-                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                              vrSettingsError );
+        qWarning() << "Could not write \""
+                   << vr::k_pch_audio_RecordingDeviceOverride_String
+                   << "\" setting: "
+                   << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                          vrSettingsError );
     }
     else
     {
-        audioManager->setMicDevice(
-            m_recordingDevices[static_cast<size_t>( index )].id(), notify );
+        vr::VRSettings()->SetString(
+            vr::k_pch_audio_Section,
+            vr::k_pch_audio_RecordingDeviceOverrideName_String,
+            device.name().c_str(),
+            &vrSettingsError );
+        setHmdAudioString( vr::k_pch_audio_RecordingDeviceOverride_String,
+                           device.id().c_str() );
+        setHmdAudioString( vr::k_pch_audio_RecordingDeviceOverrideName_String,
+                           device.name().c_str() );
+        // SteamVR ignores the override device unless the override is enabled
+        setRecordingOverride( true );
+        // Goes through setMicDeviceIndex so the old mic is un-muted first.
+        setMicDeviceIndex( index, notify );
     }
 }
 
@@ -1154,14 +1337,15 @@ void AudioTabController::setDefaultMirror( int index, bool notify )
             &vrSettingsError );
         if ( vrSettingsError != vr::VRSettingsError_None )
         {
-            LOG( WARNING ) << "Could not remove \""
-                           << vr::k_pch_audio_PlaybackMirrorDevice_String
-                           << "\" setting: "
-                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                  vrSettingsError );
+            qWarning() << "Could not remove \""
+                       << vr::k_pch_audio_PlaybackMirrorDevice_String
+                       << "\" setting: "
+                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                              vrSettingsError );
         }
         else
         {
+            setSteamVRMirrorEnabled( false );
             audioManager->setMirrorDevice( "", notify );
         }
     }
@@ -1175,17 +1359,54 @@ void AudioTabController::setDefaultMirror( int index, bool notify )
             &vrSettingsError );
         if ( vrSettingsError != vr::VRSettingsError_None )
         {
-            LOG( WARNING ) << "Could not write \""
-                           << vr::k_pch_audio_PlaybackMirrorDevice_String
-                           << "\" setting: "
-                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                  vrSettingsError );
+            qWarning() << "Could not write \""
+                       << vr::k_pch_audio_PlaybackMirrorDevice_String
+                       << "\" setting: "
+                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                              vrSettingsError );
         }
         else
         {
+            setSteamVRMirrorEnabled( true );
             audioManager->setMirrorDevice(
                 m_playbackDevices[static_cast<size_t>( index )].id(), notify );
         }
+    }
+}
+
+// SteamVR only mirrors when enablePlaybackMirror is set; the device id alone
+// is not enough.
+void AudioTabController::setSteamVRMirrorEnabled( bool enabled )
+{
+    vr::EVRSettingsError vrSettingsError;
+    vr::VRSettings()->SetBool( vr::k_pch_audio_Section,
+                               vr::k_pch_audio_EnablePlaybackMirror_Bool,
+                               enabled,
+                               &vrSettingsError );
+    if ( vrSettingsError != vr::VRSettingsError_None )
+    {
+        qWarning() << "Could not write \""
+                   << vr::k_pch_audio_EnablePlaybackMirror_Bool
+                   << "\" setting: "
+                   << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                          vrSettingsError );
+    }
+    if ( !enabled )
+    {
+        return;
+    }
+    vr::VRSettings()->SetBool(
+        vr::k_pch_audio_Section,
+        vr::k_pch_audio_EnablePlaybackMirrorIndependentVolume_Bool,
+        true,
+        &vrSettingsError );
+    if ( vrSettingsError != vr::VRSettingsError_None )
+    {
+        qWarning() << "Could not write \""
+                   << vr::k_pch_audio_EnablePlaybackMirrorIndependentVolume_Bool
+                   << "\" setting: "
+                   << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                          vrSettingsError );
     }
 }
 
@@ -1274,7 +1495,7 @@ void AudioTabController::shutdown()
     {
         setMirrorDeviceIndex( -1 );
     }
-    LOG( INFO ) << "Audio Tab Controller Has Shut Down";
+    qInfo() << "Audio Tab Controller Has Shut Down";
 }
 
 bool AudioTabController::pttEnabled() const

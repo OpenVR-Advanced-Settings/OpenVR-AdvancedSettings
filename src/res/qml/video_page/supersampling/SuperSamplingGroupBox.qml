@@ -1,44 +1,33 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-GroupBox {
+SettingsGroupBox {
     id: brightnessGroupBox
     Layout.fillWidth: true
 
-    label: MyText {
-        leftPadding: 10
-        text: "SuperSampling: (may require refresh of dashboard or restart of SteamVR)"
-        bottomPadding: -10
-    }
-    background: Rectangle {
-        color: "transparent"
-        border.color: "#ffffff"
-        radius: 8
-    }
+    title: qsTr("SuperSampling: (may require refresh of dashboard or restart of SteamVR)")
 
     ColumnLayout {
+        spacing: 0
         anchors.fill: parent
 
-        Rectangle {
-            color: "#ffffff"
-            height: 1
-            Layout.fillWidth: true
-            Layout.bottomMargin: 5
-        }
-
         RowLayout {
+            Layout.preferredHeight: rowHeight
             spacing: 16
 
             MyToggleButton {
                 id: videoAllowSupersampleOverrideToggle
-                text: "Toggle Override"
-                onCheckedChanged: {
+                text: qsTr("Override")
+                onToggled: {
                     VideoTabController.setAllowSupersampleOverride(this.checked, false)
                     VideoTabController.setSuperSampling(videoSupersamplingSlider.value, true)
-                    videoSupersamplingText.text = VideoTabController.superSampling.toFixed(1)
+                    videoSupersamplingText.text = VideoTabController.superSampling.toFixed(2)
+                }
+                // UI state only, also runs when checked is set from code
+                onCheckedChanged: {
                     if(!this.checked){
                         videoSupersamplingText.enabled = false
                         videoSupersamplingSlider.enabled = false
@@ -73,8 +62,8 @@ GroupBox {
                 Layout.fillWidth: true
                 onValueChanged: {
                     var val = this.value
-                    videoSupersamplingText.text = val.toFixed(1)
-                    VideoTabController.setSuperSampling(this.value.toFixed(1), true)
+                    videoSupersamplingText.text = val.toFixed(2)
+                    VideoTabController.setSuperSampling(this.value, true)
                 }
             }
 
@@ -100,14 +89,14 @@ GroupBox {
                         if (val < 0.1) {
                             val = 0.1
                         }
-                        var v = val.toFixed(1)
+                        var v = val
                         if (v <= videoSupersamplingSlider.to) {
                             videoSupersamplingSlider.value = v
                         } else {
                             VideoTabController.setSuperSampling(v, false)
                         }
                     }
-                    text = VideoTabController.superSampling.toFixed(1)
+                    text = VideoTabController.superSampling.toFixed(2)
                 }
             }
         }
@@ -117,7 +106,7 @@ GroupBox {
     }
 
     Component.onCompleted: {
-        var s1 = VideoTabController.superSampling.toFixed(1)
+        var s1 = VideoTabController.superSampling
         if (s1 <= videoSupersamplingSlider.to) {
             videoSupersamplingSlider.value = s1
         }
@@ -133,16 +122,16 @@ GroupBox {
     Connections {
         target: VideoTabController
 
-        onSuperSamplingChanged: {
-            var s1 = VideoTabController.superSampling.toFixed(1)
+        function onSuperSamplingChanged() {
+            var s1 = VideoTabController.superSampling
             videoSupersamplingSlider.value = s1
-            videoSupersamplingText.text = s1
+            videoSupersamplingText.text = s1.toFixed(2)
         }
-        onAllowSupersampleOverrideChanged: {
+        function onAllowSupersampleOverrideChanged() {
             videoAllowSupersampleOverrideToggle.checked = VideoTabController.allowSupersampleOverride
-            var s1 = VideoTabController.superSampling.toFixed(1)
+            var s1 = VideoTabController.superSampling
             videoSupersamplingSlider.value = s1
-            videoSupersamplingText.text = s1
+            videoSupersamplingText.text = s1.toFixed(2)
         }
 
     }

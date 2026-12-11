@@ -2,6 +2,8 @@
 #pragma once
 
 #include <QObject>
+#include <QDebug>
+#include <map>
 #include <memory>
 #include <chrono>
 #include <thread>
@@ -11,9 +13,13 @@
 #include "../utils/ChaperoneUtils.h"
 #include "../settings/settings_object.h"
 #include "MoveCenterTabController.h"
+#include "../openvr/ovr_overlay_wrapper.h"
+#include "../openvr/ovr_settings_wrapper.h"
+#include <utility>
 
 class QQuickWindow;
 // application namespace
+
 namespace advsettings
 {
 // forward declaration
@@ -24,12 +30,15 @@ struct ChaperoneProfile : settings::ISettingsObject
     std::string profileName;
 
     bool includesChaperoneGeometry = false;
+    // Upper bound on saved chaperone quads, This is an insane amount mainly
+    // just exists to trigger a sanity check
+    static constexpr std::size_t k_maxChaperoneQuads = 32768;
+
     unsigned chaperoneGeometryQuadCount = 0;
     std::vector<vr::HmdQuad_t> chaperoneGeometryQuads;
     vr::HmdMatrix34_t standingCenter;
     float playSpaceAreaX = 0.0f;
     float playSpaceAreaZ = 0.0f;
-
     bool includesVisibility = false;
     float visibility = 0.6f;
 
@@ -65,6 +74,8 @@ struct ChaperoneProfile : settings::ISettingsObject
     float chaperoneAlarmSoundDistance = 0.0f;
     bool enableChaperoneShowDashboard = false;
     float chaperoneShowDashboardDistance = 0.0f;
+    bool centerMarkerNew = false;
+    float chaperoneDimHeight = 0.0f;
 
     virtual settings::SettingsObjectData saveSettings() const override
     {
@@ -75,7 +86,10 @@ struct ChaperoneProfile : settings::ISettingsObject
         o.addValue( includesChaperoneGeometry );
         o.addValue( static_cast<int>( chaperoneGeometryQuadCount ) );
 
-        if ( chaperoneGeometryQuadCount > 0 )
+        const auto chaperoneGeometryQuadsValid = chaperoneGeometryQuadCount > 0;
+        o.addValue( chaperoneGeometryQuadsValid );
+
+        if ( chaperoneGeometryQuadsValid )
         {
             for ( auto& arrayMember : chaperoneGeometryQuads )
             {
@@ -139,6 +153,8 @@ struct ChaperoneProfile : settings::ISettingsObject
         o.addValue( static_cast<double>( chaperoneAlarmSoundDistance ) );
         o.addValue( enableChaperoneShowDashboard );
         o.addValue( static_cast<double>( chaperoneShowDashboardDistance ) );
+        o.addValue( centerMarkerNew );
+        o.addValue( static_cast<double>( chaperoneDimHeight ) );
 
         return o;
     }
@@ -148,31 +164,59 @@ struct ChaperoneProfile : settings::ISettingsObject
         profileName = obj.getNextValueOrDefault( "" );
 
         includesChaperoneGeometry = obj.getNextValueOrDefault( false );
-        chaperoneGeometryQuadCount
-            = static_cast<unsigned>( obj.getNextValueOrDefault( 0 ) );
+        const int savedQuadCount = obj.getNextValueOrDefault( 0 );
 
-        // chaperoneGeometryQuads = nullptr;
         const auto chaperoneGeometryQuadsValid
             = obj.getNextValueOrDefault( false );
+
+        chaperoneGeometryQuads.clear();
+        chaperoneGeometryQuadCount = 0;
+
+        //basic check against data corruption
         if ( chaperoneGeometryQuadsValid )
         {
-            for ( int i = 0; i < static_cast<int>( chaperoneGeometryQuadCount );
-                  ++i )
-            {
-                chaperoneGeometryQuads.emplace_back();
-            }
+            constexpr std::size_t k_doublesPerQuad = 4 * 3;
+            const auto quadsAvailable
+                = obj.remainingValuesOfType<double>() / k_doublesPerQuad;
 
-            for ( auto& arrayMember : chaperoneGeometryQuads )
+            if ( savedQuadCount > 0
+                 && static_cast<std::size_t>( savedQuadCount )
+                        <= k_maxChaperoneQuads
+                 && static_cast<std::size_t>( savedQuadCount )
+                        <= quadsAvailable )
             {
-                for ( auto& corner : arrayMember.vCorners )
+                chaperoneGeometryQuads.resize(
+                    static_cast<std::size_t>( savedQuadCount ) );
+
+                for ( auto& arrayMember : chaperoneGeometryQuads )
                 {
-                    for ( auto& vector : corner.v )
+                    for ( auto& corner : arrayMember.vCorners )
                     {
-                        vector = static_cast<float>(
-                            obj.getNextValueOrDefault( 0.0 ) );
+                        for ( auto& vector : corner.v )
+                        {
+                            vector = static_cast<float>(
+                                obj.getNextValueOrDefault( 0.0 ) );
+                        }
                     }
                 }
+                chaperoneGeometryQuadCount
+                    = static_cast<unsigned>( chaperoneGeometryQuads.size() );
             }
+            else
+            {
+                qWarning() << "Chaperone profile" << profileName.c_str()
+                           << "has invalid geometry: saved quad count"
+                           << savedQuadCount << "(max" << k_maxChaperoneQuads
+                           << ", data for" << quadsAvailable
+                           << "). Geometry will be ignored.";
+            }
+        }
+
+        if ( includesChaperoneGeometry && chaperoneGeometryQuads.empty() )
+        {
+            qWarning() << "Chaperone profile" << profileName.c_str()
+                       << "has no usable geometry; disabling geometry for it.";
+            includesChaperoneGeometry = false;
         }
 
         for ( int i = 0; i < 3; ++i )
@@ -229,6 +273,9 @@ struct ChaperoneProfile : settings::ISettingsObject
             = static_cast<float>( obj.getNextValueOrDefault( 0.0 ) );
         enableChaperoneShowDashboard = obj.getNextValueOrDefault( false );
         chaperoneShowDashboardDistance
+            = static_cast<float>( obj.getNextValueOrDefault( 0.0 ) );
+        centerMarkerNew = obj.getNextValueOrDefault( false );
+        chaperoneDimHeight
             = static_cast<float>( obj.getNextValueOrDefault( 0.0 ) );
     }
 
@@ -290,6 +337,9 @@ class ChaperoneTabController : public QObject
             setChaperoneAlarmSoundDistance NOTIFY
                 chaperoneAlarmSoundDistanceChanged )
 
+    Q_PROPERTY( float chaperoneDimHeight READ chaperoneDimHeight WRITE
+                    setChaperoneDimHeight NOTIFY chaperoneDimHeightChanged )
+
     Q_PROPERTY(
         bool chaperoneShowDashboardEnabled READ isChaperoneShowDashboardEnabled
             WRITE setChaperoneShowDashboardEnabled NOTIFY
@@ -298,11 +348,23 @@ class ChaperoneTabController : public QObject
         float chaperoneShowDashboardDistance READ chaperoneShowDashboardDistance
             WRITE setChaperoneShowDashboardDistance NOTIFY
                 chaperoneShowDashboardDistanceChanged )
-
+    Q_PROPERTY( int chaperoneColorR READ chaperoneColorR WRITE
+                    setChaperoneColorR NOTIFY chaperoneColorRChanged )
+    Q_PROPERTY( int chaperoneColorG READ chaperoneColorG WRITE
+                    setChaperoneColorG NOTIFY chaperoneColorGChanged )
+    Q_PROPERTY( int chaperoneColorB READ chaperoneColorB WRITE
+                    setChaperoneColorB NOTIFY chaperoneColorBChanged )
+    Q_PROPERTY( int chaperoneColorA READ chaperoneColorA WRITE
+                    setChaperoneColorA NOTIFY chaperoneColorAChanged )
+    Q_PROPERTY( int collisionBoundStyle READ collisionBoundStyle WRITE
+                    setCollisionBoundStyle NOTIFY collisionBoundStyleChanged )
+    Q_PROPERTY( bool chaperoneFloorToggle READ chaperoneFloorToggle WRITE
+                    setChaperoneFloorToggle NOTIFY chaperoneFloorToggleChanged )
+    Q_PROPERTY( bool centerMarkerNew READ centerMarkerNew WRITE
+                    setCenterMarkerNew NOTIFY centerMarkerNewChanged )
 private:
     OverlayController* parent;
 
-    float m_visibility = 0.6f;
     float m_fadeDistance = 0.7f;
     float m_height = 2.0f;
     bool m_centerMarker = false;
@@ -329,18 +391,43 @@ private:
     bool m_leftHapticClickActivated = false;
     bool m_rightHapticClickActivated = false;
 
+    int m_chaperoneColorR = 0;
+    int m_chaperoneColorG = 255;
+    int m_chaperoneColorB = 255;
+    int m_chaperoneColorA = 153;
+
+    int m_collisionBoundStyle = 0;
+
+    bool m_chaperoneFloorToggle = false;
+
     bool m_autosaveComplete = false;
 
     int m_updateTicksChaperoneReload = 0;
-
-    unsigned int m_chaperoneSettingsUpdateCounter = 101;
 
     vr::VRActionHandle_t m_rightActionHandle;
     vr::VRActionHandle_t m_leftActionHandle;
     vr::VRInputValueHandle_t m_leftInputHandle;
     vr::VRInputValueHandle_t m_rightInputHandle;
 
+    vr::VROverlayHandle_t m_chaperoneFloorOverlayHandle
+        = vr::k_ulOverlayHandleInvalid;
+
     std::vector<ChaperoneProfile> chaperoneProfiles;
+
+    std::map<int, std::unique_ptr<QImage>> m_floorMarkers;
+    void initCenterMarkerOverlay();
+    void updateCenterMarkerOverlayColor();
+    void checkCenterMarkerOverlayRotationCount();
+    int m_rotationUpdateCounter = 0;
+    int m_rotationCurrent = 0;
+    bool m_centerMarkerOverlayIsInit = false;
+
+    bool m_dimmingActive = false;
+    std::optional<std::chrono::steady_clock::time_point>
+        m_dimNotificationTimestamp;
+
+    vr::ETrackingUniverseOrigin m_trackingUniverse
+        = vr::TrackingUniverseRawAndUncalibrated;
 
 public:
     ~ChaperoneTabController();
@@ -348,16 +435,35 @@ public:
     void initStage1();
     void initStage2( OverlayController* parent );
 
-    void eventLoopTick( vr::TrackedDevicePose_t* devicePoses );
+    void eventLoopTick( vr::ETrackingUniverseOrigin universe,
+                        vr::TrackedDevicePose_t* devicePoses );
+    void dashboardLoopTick();
     void handleChaperoneWarnings( float distance );
 
-    float boundsVisibility() const;
-    float fadeDistance() const;
-    float height() const;
-    bool centerMarker() const;
-    bool playSpaceMarker() const;
+    void updateCenterMarkerOverlay( vr::HmdMatrix34_t* centerPlaySpaceMatrix );
+
+    float fadeDistance();
+    float height();
+    bool centerMarker();
+    bool playSpaceMarker();
     bool forceBounds() const;
     bool disableChaperone() const;
+
+    int chaperoneColorR();
+    int chaperoneColorG();
+    int chaperoneColorB();
+    int chaperoneColorA();
+    float boundsVisibility();
+    int getChaperoneProfileIndex();
+
+    bool centerMarkerNew();
+    bool m_centerMarkerOverlayNeedsUpdate = false;
+
+    bool chaperoneFloorToggle();
+
+    int collisionBoundStyle();
+
+    float chaperoneDimHeight() const;
 
     void setRightHapticActionHandle( vr::VRActionHandle_t handle );
     void setLeftHapticActionHandle( vr::VRActionHandle_t handle );
@@ -419,6 +525,20 @@ public slots:
     void setChaperoneShowDashboardEnabled( bool value, bool notify = true );
     void setChaperoneShowDashboardDistance( float value, bool notify = true );
 
+    void setChaperoneDimHeight( float value, bool notify = true );
+
+    void setChaperoneColorR( int value, bool notify = true );
+    void setChaperoneColorG( int value, bool notify = true );
+    void setChaperoneColorB( int value, bool notify = true );
+    void setChaperoneColorA( int value, bool notify = true );
+
+    void setCenterMarkerNew( bool value, bool notify = true );
+
+    void setCollisionBoundStyle( int value,
+                                 bool notify = true,
+                                 bool isTemp = false );
+    void setChaperoneFloorToggle( bool value, bool notify = true );
+
     void flipOrientation( double degrees = 180 );
     void reloadFromDisk();
 
@@ -445,6 +565,7 @@ signals:
     void boundsVisibilityChanged( float value );
     void fadeDistanceChanged( float value );
     void heightChanged( float value );
+    void chaperoneDimHeightChanged( float value );
     void centerMarkerChanged( bool value );
     void playSpaceMarkerChanged( bool value );
     void forceBoundsChanged( bool value );
@@ -463,6 +584,16 @@ signals:
 
     void chaperoneShowDashboardEnabledChanged( bool value );
     void chaperoneShowDashboardDistanceChanged( float value );
+
+    void chaperoneColorRChanged( int value );
+    void chaperoneColorGChanged( int value );
+    void chaperoneColorBChanged( int value );
+    void chaperoneColorAChanged( int value );
+
+    void collisionBoundStyleChanged( int value );
+
+    void chaperoneFloorToggleChanged( bool value );
+    void centerMarkerNewChanged( bool value );
 
     void chaperoneProfilesUpdated();
 };

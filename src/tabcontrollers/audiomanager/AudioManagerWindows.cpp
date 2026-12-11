@@ -1,14 +1,35 @@
 #include "AudioManagerWindows.h"
 #include <exception>
-#include "easylogging++.h"
+#include <QtLogging>
+#include <QtDebug>
+#include <QMetaObject>
 #include "../AudioTabController.h"
 
-#include <locale>
-#include <codecvt>
+#include <QString>
 
 // application namespace
 namespace advsettings
 {
+namespace
+{
+    // Qt's conversions replace invalid UTF-16/UTF-8 (e.g. a lone surrogate in a
+    // device name) instead of throwing like std::wstring_convert did. An
+    // exception escaping a COM notification callback terminates the process.
+    std::string wideToUtf8( const wchar_t* str )
+    {
+        if ( !str )
+        {
+            return "";
+        }
+        return QString::fromWCharArray( str ).toStdString();
+    }
+
+    std::wstring utf8ToWide( const std::string& str )
+    {
+        return QString::fromStdString( str ).toStdWString();
+    }
+} // namespace
+
 AudioManagerWindows::~AudioManagerWindows()
 {
     std::lock_guard<std::recursive_mutex> lock( _mutex );
@@ -34,6 +55,10 @@ AudioManagerWindows::~AudioManagerWindows()
     {
         playbackAudioDevice->Release();
     }
+    if ( policyConfig )
+    {
+        policyConfig->Release();
+    }
     audioDeviceEnumerator->Release();
 }
 
@@ -48,7 +73,7 @@ void AudioManagerWindows::init( AudioTabController* var_controller )
     playbackAudioDevice = getDefaultPlaybackDevice( audioDeviceEnumerator );
     if ( !playbackAudioDevice )
     {
-        LOG( WARNING ) << "Could not find a default recording device.";
+        qWarning() << "Could not find a default recording device.";
     }
     micAudioDevice = getDefaultRecordingDevice( audioDeviceEnumerator );
     if ( micAudioDevice )
@@ -57,7 +82,7 @@ void AudioManagerWindows::init( AudioTabController* var_controller )
     }
     else
     {
-        LOG( WARNING ) << "Could not find a default recording device.";
+        qWarning() << "Could not find a default recording device.";
     }
     this->controller = var_controller;
     audioDeviceEnumerator->RegisterEndpointNotificationCallback(
@@ -65,7 +90,7 @@ void AudioManagerWindows::init( AudioTabController* var_controller )
     policyConfig = getPolicyConfig();
     if ( !policyConfig )
     {
-        LOG( ERROR ) << "Could not find PolicyConfig interface";
+        qCritical() << "Could not find PolicyConfig interface";
     }
 }
 
@@ -78,18 +103,22 @@ void AudioManagerWindows::setPlaybackDevice( const std::string& id,
         auto dev = getDevice( audioDeviceEnumerator, id );
         if ( !dev )
         {
-            LOG( WARNING ) << "Could not find playback device \"" << id
-                           << "\".";
+            qWarning() << "Could not find playback device \"" << id << "\".";
         }
         else
         {
+            if ( playbackAudioDevice )
+            {
+                playbackAudioDevice->Release();
+            }
             playbackAudioDevice = dev;
             if ( policyConfig )
             {
-                LPWSTR devId;
+                LPWSTR devId = nullptr;
                 if ( dev->GetId( &devId ) >= 0 )
                 {
                     policyConfig->SetDefaultEndpoint( devId, eConsole );
+                    CoTaskMemFree( devId );
                 }
             }
         }
@@ -136,13 +165,14 @@ void AudioManagerWindows::setMirrorDevice( const std::string& id, bool notify )
         auto dev = getDevice( audioDeviceEnumerator, id );
         if ( dev )
         {
+            deleteMirrorDevice();
             mirrorAudioDevice = dev;
             mirrorAudioEndpointVolume
                 = getAudioEndpointVolume( mirrorAudioDevice );
         }
         else
         {
-            LOG( WARNING ) << "Could not find mirror device \"" << id << "\".";
+            qWarning() << "Could not find mirror device \"" << id << "\".";
         }
     }
     if ( notify )
@@ -258,18 +288,27 @@ void AudioManagerWindows::setMicDevice( const std::string& id, bool notify )
         auto dev = getDevice( audioDeviceEnumerator, id );
         if ( !dev )
         {
-            LOG( WARNING ) << "Could not find recording device \"" << id
-                           << "\".";
+            qWarning() << "Could not find recording device \"" << id << "\".";
         }
         else
         {
+            if ( micAudioEndpointVolume )
+            {
+                micAudioEndpointVolume->Release();
+            }
+            if ( micAudioDevice )
+            {
+                micAudioDevice->Release();
+            }
             micAudioDevice = dev;
+            micAudioEndpointVolume = getAudioEndpointVolume( micAudioDevice );
             if ( policyConfig )
             {
-                LPWSTR devId;
+                LPWSTR devId = nullptr;
                 if ( dev->GetId( &devId ) >= 0 )
                 {
                     policyConfig->SetDefaultEndpoint( devId, eConsole );
+                    CoTaskMemFree( devId );
                 }
             }
         }
@@ -446,8 +485,7 @@ IMMDevice*
     AudioManagerWindows::getDevice( IMMDeviceEnumerator* deviceEnumerator,
                                     const std::string& id )
 {
-    std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-    std::wstring wid = converter.from_bytes( id );
+    const std::wstring wid = utf8ToWide( id );
     return getDevice( deviceEnumerator, wid.c_str() );
 }
 
@@ -481,25 +519,32 @@ IAudioEndpointVolume*
 std::string AudioManagerWindows::getDeviceName( IMMDevice* device )
 {
     IPropertyStore* pProps = nullptr;
-    PROPVARIANT varString;
-    if ( device->OpenPropertyStore( STGM_READ, &pProps ) >= 0
-         && pProps->GetValue( PKEY_Device_FriendlyName, &varString ) >= 0 )
+    if ( device->OpenPropertyStore( STGM_READ, &pProps ) < 0 )
     {
-        if ( varString.pwszVal == nullptr )
-        {
-            return "INVALID-NAME";
-        }
-
-        std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-        std::string name = converter.to_bytes( varString.pwszVal );
-        return name;
+        return "";
     }
-    return "";
+    std::string name;
+    PROPVARIANT varString;
+    PropVariantInit( &varString );
+    if ( pProps->GetValue( PKEY_Device_FriendlyName, &varString ) >= 0 )
+    {
+        if ( varString.vt != VT_LPWSTR || varString.pwszVal == nullptr )
+        {
+            name = "INVALID-NAME";
+        }
+        else
+        {
+            name = wideToUtf8( varString.pwszVal );
+        }
+        PropVariantClear( &varString );
+    }
+    pProps->Release();
+    return name;
 }
 
 std::string AudioManagerWindows::getDeviceId( IMMDevice* device )
 {
-    LPWSTR ppstrId;
+    LPWSTR ppstrId = nullptr;
     if ( device->GetId( &ppstrId ) >= 0 )
     {
         if ( ppstrId == nullptr )
@@ -507,8 +552,9 @@ std::string AudioManagerWindows::getDeviceId( IMMDevice* device )
             return "INVALID-ID";
         }
 
-        std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> converter;
-        return converter.to_bytes( ppstrId );
+        std::string id = wideToUtf8( ppstrId );
+        CoTaskMemFree( ppstrId );
+        return id;
     }
     return "";
 }
@@ -533,6 +579,7 @@ std::vector<AudioDevice>
             {
                 retval.emplace_back( AudioDevice( getDeviceId( device ),
                                                   getDeviceName( device ) ) );
+                device->Release();
             }
         }
         ppDevices->Release();
@@ -573,21 +620,36 @@ ULONG AudioManagerWindows::Release( void )
 HRESULT AudioManagerWindows::OnDeviceStateChanged( LPCWSTR, DWORD )
 {
     std::lock_guard<std::recursive_mutex> lock( _mutex );
-    controller->onDeviceStateChanged();
+    // COM notifications arrive on a worker thread; marshal to the
+    // controller's thread before touching Qt objects
+    QMetaObject::invokeMethod(
+        controller,
+        [c = controller] { c->onDeviceStateChanged(); },
+        Qt::QueuedConnection );
     return S_OK;
 }
 
 HRESULT AudioManagerWindows::OnDeviceAdded( LPCWSTR )
 {
     std::lock_guard<std::recursive_mutex> lock( _mutex );
-    controller->onDeviceStateChanged();
+    // COM notifications arrive on a worker thread; marshal to the
+    // controller's thread before touching Qt objects
+    QMetaObject::invokeMethod(
+        controller,
+        [c = controller] { c->onDeviceStateChanged(); },
+        Qt::QueuedConnection );
     return S_OK;
 }
 
 HRESULT AudioManagerWindows::OnDeviceRemoved( LPCWSTR )
 {
     std::lock_guard<std::recursive_mutex> lock( _mutex );
-    controller->onDeviceStateChanged();
+    // COM notifications arrive on a worker thread; marshal to the
+    // controller's thread before touching Qt objects
+    QMetaObject::invokeMethod(
+        controller,
+        [c = controller] { c->onDeviceStateChanged(); },
+        Qt::QueuedConnection );
     return S_OK;
 }
 
@@ -603,8 +665,21 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
         {
             auto device
                 = getDevice( audioDeviceEnumerator, pwstrDefaultDeviceId );
-            if ( device != micAudioDevice )
+            if ( device == micAudioDevice )
             {
+                // Same object handed back with an extra reference
+                if ( device )
+                {
+                    device->Release();
+                }
+            }
+            else
+            {
+                if ( micAudioEndpointVolume )
+                {
+                    micAudioEndpointVolume->Release();
+                    micAudioEndpointVolume = nullptr;
+                }
                 if ( micAudioDevice )
                 {
                     micAudioDevice->Release();
@@ -617,18 +692,20 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
                 }
                 else if ( !pwstrDefaultDeviceId )
                 {
-                    LOG( WARNING ) << "No recording device available.";
+                    qWarning() << "No recording device available.";
                 }
                 else
                 {
-                    std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>>
-                        converter;
-                    std::string name
-                        = converter.to_bytes( pwstrDefaultDeviceId );
-                    LOG( WARNING ) << "Could not find recording device \""
-                                   << name << "\".";
+                    const std::string name = wideToUtf8( pwstrDefaultDeviceId );
+                    qWarning() << "Could not find recording device \"" << name
+                               << "\".";
                 }
-                controller->onNewRecordingDevice();
+                // COM notifications arrive on a worker thread; marshal to the
+                // controller's thread before touching Qt objects
+                QMetaObject::invokeMethod(
+                    controller,
+                    [c = controller] { c->onNewRecordingDevice(); },
+                    Qt::QueuedConnection );
             }
         }
     }
@@ -638,7 +715,15 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
         {
             auto device
                 = getDevice( audioDeviceEnumerator, pwstrDefaultDeviceId );
-            if ( device != playbackAudioDevice )
+            if ( device == playbackAudioDevice )
+            {
+                // Same object handed back with an extra reference
+                if ( device )
+                {
+                    device->Release();
+                }
+            }
+            else
             {
                 if ( playbackAudioDevice )
                 {
@@ -647,18 +732,20 @@ AudioManagerWindows::OnDefaultDeviceChanged( EDataFlow flow,
                 playbackAudioDevice = device;
                 if ( !pwstrDefaultDeviceId )
                 {
-                    LOG( WARNING ) << "No playback device available.";
+                    qWarning() << "No playback device available.";
                 }
                 else if ( !playbackAudioDevice )
                 {
-                    std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>>
-                        converter;
-                    std::string name
-                        = converter.to_bytes( pwstrDefaultDeviceId );
-                    LOG( WARNING )
+                    const std::string name = wideToUtf8( pwstrDefaultDeviceId );
+                    qWarning()
                         << "Could not find playback device \"" << name << "\".";
                 }
-                controller->onNewPlaybackDevice();
+                // COM notifications arrive on a worker thread; marshal to the
+                // controller's thread before touching Qt objects
+                QMetaObject::invokeMethod(
+                    controller,
+                    [c = controller] { c->onNewPlaybackDevice(); },
+                    Qt::QueuedConnection );
             }
         }
     }

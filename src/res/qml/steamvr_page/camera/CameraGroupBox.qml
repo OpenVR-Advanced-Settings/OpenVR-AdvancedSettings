@@ -1,116 +1,88 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-GroupBox {
+SettingsGroupBox {
     id: cameraGroupBox
     Layout.fillWidth: true
 
-    label: MyText {
-        leftPadding: 10
-        text: "Camera: (requires SteamVR restart)"
-        bottomPadding: -10
-    }
-    background: Rectangle {
-        color: "transparent"
-        border.color: "#ffffff"
-        radius: 8
-    }
+    title: qsTr("Camera: (requires SteamVR restart)")
 
     ColumnLayout {
         anchors.fill: parent
+        spacing: 0
 
-        Rectangle {
-            color: "#ffffff"
-            height: 1
+        MyToggleButton {
+            id: steamvrCameraActiveToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("Camera")
             Layout.fillWidth: true
-            Layout.bottomMargin: 5
-        }
-
-        RowLayout {
-            spacing: 16
-
-            MyToggleButton {
-                id: steamvrCameraActiveToggle
-                text: "Enable Camera"
-                Layout.preferredWidth: 400
-                onCheckedChanged: {
-                       SteamVRTabController.setCameraActive(this.checked, false)
-                    if(this.checked){
-                        steamvrCameraBoundsToggle.enabled = true
-                        steamvrCameraDashboardToggle.enabled = true
-                        steamvrCameraRoomToggle.enabled = true
-                    }else{
-                        steamvrCameraBoundsToggle.enabled = false
-                        steamvrCameraDashboardToggle.enabled = false
-                        steamvrCameraRoomToggle.enabled = false
-                    }
-                }
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setCameraActive(this.checked, false)
             }
-
-
-        }
-        RowLayout {
-            spacing: 16
-
-            MyToggleButton {
-                id: steamvrCameraBoundsToggle
-                text: "Camera for Bounds"
-                Layout.preferredWidth: 300
-                onCheckedChanged: {
-                       SteamVRTabController.setCameraBounds(this.checked, false)
-                }
-            }
-
-            MyToggleButton {
-                id: steamvrCameraDashboardToggle
-                text: "Camera for Dashboard"
-                Layout.preferredWidth: 300
-                onCheckedChanged: {
-                    SteamVRTabController.setCameraDashboard(this.checked, false)
-                }
-            }
-
-            MyToggleButton {
-                id: steamvrCameraRoomToggle
-                text: "Camera for Room View"
-                onCheckedChanged: {
-                    SteamVRTabController.setCameraRoom(this.checked, false)
+            // UI state only, also runs when checked is set from code
+            onCheckedChanged: {
+                if(this.checked){
+                    steamvrCameraBoundsToggle.enabled = true
+                    steamvrCameraContToggle.enabled = true
+                }else{
+                    steamvrCameraBoundsToggle.enabled = false
+                    steamvrCameraContToggle.enabled = false
                 }
             }
         }
-
+        LineSeparator {
+        }
+        MyToggleButton {
+            id: steamvrCameraBoundsToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("Show camera on bounds collision")
+            Layout.fillWidth: true
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setCameraBounds(this.checked, false)
+            }
+        }
+        LineSeparator {
+        }
+        MyToggleButton {
+            id: steamvrCameraContToggle
+            Layout.preferredHeight: rowHeight
+            text: qsTr("Show camera on controller")
+            Layout.fillWidth: true
+            Layout.rightMargin: 0
+            onToggled: {
+                SteamVRTabController.setCameraCont(this.checked, false)
+            }
+        }
     }
 
     Component.onCompleted: {
         var c1 = SteamVRTabController.cameraActive
         steamvrCameraActiveToggle.checked = c1
         steamvrCameraBoundsToggle.checked = SteamVRTabController.cameraBounds
-        steamvrCameraDashboardToggle.checked = SteamVRTabController.cameraDashboard
-        steamvrCameraRoomToggle.checked = SteamVRTabController.cameraRoom
+        steamvrCameraContToggle.checked = SteamVRTabController.cameraCont
 
         if(!c1){
-            steamvrCameraDashboardToggle.enabled = false;
+
             steamvrCameraBoundsToggle.enabled = false;
-            steamvrCameraRoomToggle.enabled = false;
+            steamvrCameraContToggle.enabled = false;
         }
 
     }
 
     Connections {
         target: SteamVRTabController
-        onCameraActiveChanged: {
+        function onCameraActiveChanged() {
             steamvrCameraActiveToggle.checked = SteamVRTabController.cameraActive
         }
-        onCameraRoomChanged: {
-            steamvrCameraRoomToggle.checked = SteamVRTabController.cameraRoom
+        function onCameraContChanged() {
+            steamvrCameraContToggle.checked = SteamVRTabController.cameraCont
         }
-        onCameraDashboardChanged: {
-            steamvrCameraDashboardToggle.checked = SteamVRTabController.cameraDashboard
-        }
-        onCameraBoundsChanged: {
+        function onCameraBoundsChanged() {
             steamvrCameraBoundsToggle.checked = SteamVRTabController.cameraBounds
         }
 

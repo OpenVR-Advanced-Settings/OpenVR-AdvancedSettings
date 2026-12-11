@@ -1,49 +1,35 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
-GroupBox {
+SettingsGroupBox {
     id: spaceTurnGroupBox
     Layout.fillWidth: true
 
-    label: MyText {
-        leftPadding: 10
-        text: "Space Turn"
-        bottomPadding: -10
-    }
-    background: Rectangle {
-        color: "transparent"
-        border.color: "#ffffff"
-        radius: 8
-    }
+    title: qsTr("Space Turn (for manual redirected walking)")
 
     ColumnLayout {
+        spacing: 0
         anchors.fill: parent
 
-        Rectangle {
-            color: "#ffffff"
-            height: 1
-            Layout.fillWidth: true
-            Layout.bottomMargin: 5
-        }
-
         RowLayout {
+            Layout.preferredHeight: rowHeight
             Layout.fillWidth: true
 
             MyToggleButton {
                 id: turnBindLeft
-                text: "Left Hand"
-                onCheckedChanged: {
+                text: qsTr("Left Hand")
+                onToggled: {
                     MoveCenterTabController.turnBindLeft = this.checked
                 }
             }
 
             MyToggleButton {
                 id: turnBindRight
-                text: "Right Hand"
-                onCheckedChanged: {
+                text: qsTr("Right Hand")
+                onToggled: {
                     MoveCenterTabController.turnBindRight = this.checked
                 }
             }
@@ -53,7 +39,7 @@ GroupBox {
             }
 
             MyText {
-                text: "Comfort Mode:"
+                text: qsTr("Comfort Mode")
                 horizontalAlignment: Text.AlignRight
                 Layout.rightMargin: 10
             }
@@ -82,8 +68,8 @@ GroupBox {
 
             MyToggleButton {
                 id: turnBounds
-                text: "Force Bounds"
-                onCheckedChanged: {
+                text: qsTr("Force Bounds")
+                onToggled: {
                     MoveCenterTabController.turnBounds = this.checked
                 }
             }
@@ -100,16 +86,16 @@ GroupBox {
     Connections {
         target: MoveCenterTabController
 
-        onTurnBindLeftChanged: {
+        function onTurnBindLeftChanged() {
             turnBindLeft.checked = MoveCenterTabController.turnBindLeft
         }
-        onTurnBindRightChanged: {
+        function onTurnBindRightChanged() {
             turnBindRight.checked = MoveCenterTabController.turnBindRight
         }
-        onTurnComfortFactorChanged: {
+        function onTurnComfortFactorChanged() {
             turnComfortSlider.value = MoveCenterTabController.turnComfortFactor
         }
-        onTurnBoundsChanged: {
+        function onTurnBoundsChanged() {
             turnBounds.checked = MoveCenterTabController.turnBounds
         }
     }

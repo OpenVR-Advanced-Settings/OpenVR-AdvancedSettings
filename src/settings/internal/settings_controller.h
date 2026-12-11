@@ -2,7 +2,8 @@
 #include <assert.h>
 #include <array>
 #include <vector>
-#include <easylogging++.h>
+#include <QtLogging>
+#include <QtDebug>
 #include "../settings.h"
 #include "setting_value.h"
 #include "../../utils/setup.h"
@@ -33,12 +34,17 @@ template <int ArraySize, typename Value>
 [[nodiscard]] std::string
     returnSettingsAndValues( std::array<Value, ArraySize> v )
 {
-    std::string s = "default";
+    // A few settings per line keeps the log readable.
+    constexpr int k_settingsPerLine = 4;
+    std::string s;
+    int settingsOnLine = 0;
 
     for ( const auto& setting : v )
     {
+        s += ( settingsOnLine == 0 ) ? "\n" : " | ";
         s += setting.qtInfo().settingName + ": '"
-             + valueToString( setting.value() ) + "' | ";
+             + valueToString( setting.value() ) + "'";
+        settingsOnLine = ( settingsOnLine + 1 ) % k_settingsPerLine;
     }
 
     return s;
@@ -64,12 +70,12 @@ void verifySettings( std::array<Value, ArraySize> v ) noexcept
 
             const auto enumSettingNumber = static_cast<int>( currentSetting );
 
-            LOG( ERROR ) << enumName << ": at index '" << settingIndex
-                         << "' is incorrect. Current value: '"
-                         << enumSettingNumber
-                         << "'. Exiting "
-                            "with error code "
-                         << ReturnErrorCode::SETTING_INCORRECT_INDEX << ".";
+            qCritical() << enumName << ": at index '" << settingIndex
+                        << "' is incorrect. Current value: '"
+                        << enumSettingNumber
+                        << "'. Exiting "
+                           "with error code "
+                        << ReturnErrorCode::SETTING_INCORRECT_INDEX << ".";
             exit( ReturnErrorCode::SETTING_INCORRECT_INDEX );
         }
     }
@@ -121,6 +127,8 @@ public:
         }
 
         m_changedSettings.clear();
+
+        getQSettings().sync();
     }
 
     void saveAllSettings()
@@ -141,6 +149,8 @@ public:
         {
             setting.saveValue();
         }
+
+        getQSettings().sync();
     }
 
     template <typename ReturnType, typename Setting>
@@ -219,6 +229,18 @@ private:
                           SettingCategory::Playspace,
                           QtInfo{ "lockZToggle" },
                           false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_lockRollToggle,
+                          SettingCategory::Playspace,
+                          QtInfo{ "lockRollToggle" },
+                          false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_lockPitchToggle,
+                          SettingCategory::Playspace,
+                          QtInfo{ "lockPitchToggle" },
+                          false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_lockYawToggle,
+                          SettingCategory::Playspace,
+                          QtInfo{ "lockYawToggle" },
+                          false },
         BoolSettingValue{ BoolSetting::PLAYSPACE_momentumSave,
                           SettingCategory::Playspace,
                           QtInfo{ "momentumSave" },
@@ -247,33 +269,43 @@ private:
                           SettingCategory::Playspace,
                           QtInfo{ "dragBounds" },
                           false },
-        BoolSettingValue{ BoolSetting::PLAYSPACE_allowExternalEdits,
-                          SettingCategory::Playspace,
-                          QtInfo{ "allowExternalEdits" },
-                          false },
-        BoolSettingValue{ BoolSetting::PLAYSPACE_oldStyleMotion,
-                          SettingCategory::Playspace,
-                          QtInfo{ "oldStyleMotion" },
-                          false },
         BoolSettingValue{ BoolSetting::PLAYSPACE_universeCenteredRotation,
                           SettingCategory::Playspace,
                           QtInfo{ "universeCenteredRotation" },
                           false },
-        BoolSettingValue{ BoolSetting::PLAYSPACE_enableSeatedMotion,
-                          SettingCategory::Playspace,
-                          QtInfo{ "enableSeatedMotion" },
-                          false },
-        BoolSettingValue{ BoolSetting::PLAYSPACE_adjustChaperone,
-                          SettingCategory::Playspace,
-                          QtInfo{ "adjustChaperone" },
-                          true },
         BoolSettingValue{ BoolSetting::PLAYSPACE_showLogMatricesButton,
                           SettingCategory::Playspace,
                           QtInfo{ "showLogMatricesButton" },
                           false },
-        BoolSettingValue{ BoolSetting::PLAYSPACE_simpleRecenter,
+        // TODO Replace Back to Adjust Chaperone When Breaking Change is done.
+        // Needed New Setting defaulted to off w/ SVR 1.13.x release
+        BoolSettingValue{ BoolSetting::PLAYSPACE_orientShortcutLeft,
                           SettingCategory::Playspace,
-                          QtInfo{ "simpleRecenter" },
+                          QtInfo{ "orientShortcutLeft" },
+                          false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_orientShortcutRight,
+                          SettingCategory::Playspace,
+                          QtInfo{ "orientShortcutRight" },
+                          false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_orientShortcutCustom,
+                          SettingCategory::Playspace,
+                          QtInfo{ "orientShortcutCustom" },
+                          false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_moveShortcutCustom,
+                          SettingCategory::Playspace,
+                          QtInfo{ "moveShortcutCustom" },
+                          false },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_frameDashboardFix,
+                          SettingCategory::Playspace,
+                          QtInfo{ "frameDashboardFix" },
+                          true },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_frameFloorPanelForced,
+                          SettingCategory::Playspace,
+                          QtInfo{ "frameFloorPanelForced" },
+                          true },
+        BoolSettingValue{ BoolSetting::PLAYSPACE_invertSpaceOrient,
+                          SettingCategory::Playspace,
+                          QtInfo{ "invertSpaceOrient" },
                           false },
 
         BoolSettingValue{ BoolSetting::APPLICATION_disableVersionCheck,
@@ -288,13 +320,29 @@ private:
                           SettingCategory::Application,
                           QtInfo{ "vsyncDisabled" },
                           false },
-        BoolSettingValue{ BoolSetting::APPLICATION_crashRecoveryDisabled,
-                          SettingCategory::Application,
-                          QtInfo{ "crashRecoveryDisabled" },
-                          false },
         BoolSettingValue{ BoolSetting::APPLICATION_enableDebug,
                           SettingCategory::Application,
                           QtInfo{ "enableDebug" },
+                          false },
+        BoolSettingValue{ BoolSetting::APPLICATION_enableExclusiveInput,
+                          SettingCategory::Application,
+                          QtInfo{ "enableExclusiveInput" },
+                          false },
+        BoolSettingValue{ BoolSetting::APPLICATION_crashRecoveryDisabled2,
+                          SettingCategory::Application,
+                          QtInfo{ "crashRecoveryDisabled2" },
+                          true },
+        BoolSettingValue{ BoolSetting::APPLICATION_autoApplyChaperone,
+                          SettingCategory::Application,
+                          QtInfo{ "autoApplyChaperoneToggle" },
+                          false },
+        BoolSettingValue{ BoolSetting::APPLICATION_desktopModeToggle,
+                          SettingCategory::Application,
+                          QtInfo{ "desktopModeToggle" },
+                          false },
+        BoolSettingValue{ BoolSetting::APPLICATION_hideSocials,
+                          SettingCategory::Application,
+                          QtInfo{ "hideSocials" },
                           false },
 
         BoolSettingValue{ BoolSetting::AUDIO_pttEnabled,
@@ -318,14 +366,14 @@ private:
                           SettingCategory::Utility,
                           QtInfo{ "alarmEnabled" },
                           false },
-        BoolSettingValue{ BoolSetting::UTILITY_alarmIsModal,
-                          SettingCategory::Utility,
-                          QtInfo{ "alarmIsModal" },
-                          true },
         BoolSettingValue{ BoolSetting::UTILITY_vrcDebug,
                           SettingCategory::Utility,
                           QtInfo{ "vrcDebug" },
                           false },
+        BoolSettingValue{ BoolSetting::UTILITY_trackerOverlayEnabled,
+                          SettingCategory::Utility,
+                          QtInfo{ "trackerOverlayEnabled" },
+                          true },
 
         BoolSettingValue{ BoolSetting::VIDEO_brightnessEnabled,
                           SettingCategory::Video,
@@ -370,6 +418,11 @@ private:
                           SettingCategory::Chaperone,
                           QtInfo{ "disableChaperone" },
                           false },
+        BoolSettingValue{ BoolSetting::CHAPERONE_centerMarkerNew,
+                          SettingCategory::Chaperone,
+                          QtInfo{ "centerMarkerNew" },
+                          false },
+
         BoolSettingValue{ BoolSetting::ROTATION_autoturnEnabled,
                           SettingCategory::Rotation,
                           QtInfo{ "autoturnEnabled" },
@@ -382,6 +435,18 @@ private:
                           SettingCategory::Rotation,
                           QtInfo{ "autoturnVestibularMotionEnabled" },
                           false },
+        BoolSettingValue{ BoolSetting::ROTATION_autoturnViewRatchettingEnabled,
+                          SettingCategory::Rotation,
+                          QtInfo{ "autoturnViewRatchettingEnabled" },
+                          false },
+        BoolSettingValue{ BoolSetting::ROTATION_autoturnShowNotification,
+                          SettingCategory::Rotation,
+                          QtInfo{ "autoturnShowNotification" },
+                          true },
+        BoolSettingValue{ BoolSetting::STEAMVR_perappBindEnabled,
+                          SettingCategory::SteamVR,
+                          QtInfo{ "perappBindEnabled" },
+                          false }
     };
 
     constexpr static auto doubleSettingSize
@@ -399,6 +464,15 @@ private:
                             SettingCategory::Playspace,
                             QtInfo{ "flingStrength" },
                             1.0 },
+        DoubleSettingValue{ DoubleSetting::PLAYSPACE_dragMult,
+                            SettingCategory::Playspace,
+                            QtInfo{ "dragMult" },
+                            1.0 },
+
+        DoubleSettingValue{ DoubleSetting::APPLICATION_appVolume,
+                            SettingCategory::Application,
+                            QtInfo{ "appVolume" },
+                            0.7 },
 
         DoubleSettingValue{ DoubleSetting::VIDEO_brightnessOpacityValue,
                             SettingCategory::Video,
@@ -421,18 +495,26 @@ private:
                             QtInfo{ "colorBlueNew" },
                             1.0 },
 
+        // TODO BUG [breaking change] should be in Chaperone Settings Not Video
+        // fix @ breaking change
         DoubleSettingValue{ DoubleSetting::CHAPERONE_switchToBeginnerDistance,
                             SettingCategory::Video,
                             QtInfo{ "chaperoneSwitchToBeginnerDistance" },
                             0.5 },
+        // TODO BUG [breaking change] should be in Chaperone Settings Not Video
+        // fix @ breaking change
         DoubleSettingValue{ DoubleSetting::CHAPERONE_hapticFeedbackDistance,
                             SettingCategory::Video,
                             QtInfo{ "chaperoneHapticFeedbackDistance" },
                             0.5 },
+        // TODO BUG [breaking change] should be in Chaperone Settings Not Video
+        // fix @ breaking change
         DoubleSettingValue{ DoubleSetting::CHAPERONE_alarmSoundDistance,
                             SettingCategory::Video,
                             QtInfo{ "chaperoneAlarmSoundDistance" },
                             0.5 },
+        // TODO BUG [breaking change] should be in Chaperone Settings Not Video
+        // fix @ breaking change
         DoubleSettingValue{ DoubleSetting::CHAPERONE_showDashboardDistance,
                             SettingCategory::Video,
                             QtInfo{ "chaperoneShowDashboardDistance" },
@@ -441,6 +523,10 @@ private:
                             SettingCategory::Chaperone,
                             QtInfo{ "fadeDistanceRemembered" },
                             0.5 },
+        DoubleSettingValue{ DoubleSetting::CHAPERONE_dimHeight,
+                            SettingCategory::Chaperone,
+                            QtInfo{ "dimHeight" },
+                            0.0 },
         DoubleSettingValue{ DoubleSetting::ROTATION_activationDistance,
                             SettingCategory::Rotation,
                             QtInfo{ "activationDistance" },
@@ -452,7 +538,7 @@ private:
         DoubleSettingValue{ DoubleSetting::ROTATION_cordDetanglingAngle,
                             SettingCategory::Rotation,
                             QtInfo{ "cordDetanglingAngle" },
-                            1000 * advsettings::k_centidegreesToRadians },
+                            1500 * advsettings::k_centidegreesToRadians },
         DoubleSettingValue{ DoubleSetting::ROTATION_autoturnMinCordTangle,
                             SettingCategory::Rotation,
                             QtInfo{ "autoturnMinCordTangle" },
@@ -461,13 +547,19 @@ private:
             DoubleSetting::ROTATION_autoturnVestibularMotionRadius,
             SettingCategory::Rotation,
             QtInfo{ "autoturnVestibularMotionRadius" },
-            11.0 },
-
+            22.0 },
+        DoubleSettingValue{
+            DoubleSetting::ROTATION_autoturnViewRatchettingPercent,
+            SettingCategory::Rotation,
+            QtInfo{ "autoturnViewRatchettingPercent" },
+            0.05 },
     };
 
     constexpr static auto stringSettingsSize
         = static_cast<int>( StringSetting::LAST_ENUMERATOR ) + 1;
     constexpr static auto discordDefaultMuteKeybinding = "^>m";
+    constexpr static auto pressDefault = "F9";
+    constexpr static auto nameDefault = "«none»";
     std::array<StringSettingValue, stringSettingsSize> m_stringSettings{
         StringSettingValue{ StringSetting::KEYBOARDSHORTCUT_keyboardOne,
                             SettingCategory::KeyboardShortcut,
@@ -481,6 +573,50 @@ private:
                             SettingCategory::KeyboardShortcut,
                             QtInfo{ "keyboardThree" },
                             discordDefaultMuteKeybinding },
+        StringSettingValue{ StringSetting::KEYBOARDSHORTCUT_keyPressMisc,
+                            SettingCategory::KeyboardShortcut,
+                            QtInfo{ "keyPressmisc" },
+                            pressDefault },
+        StringSettingValue{ StringSetting::KEYBOARDSHORTCUT_keyPressSystem,
+                            SettingCategory::KeyboardShortcut,
+                            QtInfo{ "keyPressSystem" },
+                            pressDefault },
+        StringSettingValue{ StringSetting::APPLICATION_autoApplyChaperoneName,
+                            SettingCategory::Application,
+                            QtInfo{ "autoApplyChaperoneName" },
+                            nameDefault },
+        // Empty means follow the system locale.
+        StringSettingValue{ StringSetting::APPLICATION_language,
+                            SettingCategory::Application,
+                            QtInfo{ "language" },
+                            "" },
+        // Serial of the custom orient device, empty means not set.
+        StringSettingValue{ StringSetting::PLAYSPACE_customOrientDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "customOrientDevice" },
+                            "" },
+        // Serial of the left/right orient override, empty uses the controller.
+        StringSettingValue{ StringSetting::PLAYSPACE_leftOrientDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "leftOrientDevice" },
+                            "" },
+        StringSettingValue{ StringSetting::PLAYSPACE_rightOrientDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "rightOrientDevice" },
+                            "" },
+        // Serials of the space drag overrides, empty hands use the controller.
+        StringSettingValue{ StringSetting::PLAYSPACE_leftDragDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "leftDragDevice" },
+                            "" },
+        StringSettingValue{ StringSetting::PLAYSPACE_rightDragDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "rightDragDevice" },
+                            "" },
+        StringSettingValue{ StringSetting::PLAYSPACE_customDragDevice,
+                            SettingCategory::Playspace,
+                            QtInfo{ "customDragDevice" },
+                            "" },
     };
 
     constexpr static auto intSettingsSize
@@ -507,10 +643,6 @@ private:
                          QtInfo{ "frictionPercent" },
                          0 },
 
-        IntSettingValue{ IntSetting::APPLICATION_debugState,
-                         SettingCategory::Application,
-                         QtInfo{ "debugState" },
-                         0 },
         IntSettingValue{ IntSetting::APPLICATION_customTickRateMs,
                          SettingCategory::Application,
                          QtInfo{ "customTickRateMs" },
@@ -524,10 +656,14 @@ private:
                          SettingCategory::Utility,
                          QtInfo{ "alarmMinute" },
                          0 },
+        IntSettingValue{ IntSetting::UTILITY_alarmSecond,
+                         SettingCategory::Utility,
+                         QtInfo{ "alarmSecond" },
+                         0 },
         IntSettingValue{ IntSetting::ROTATION_autoturnLinearTurnSpeed,
                          SettingCategory::Rotation,
                          QtInfo{ "autoturnLinearTurnSpeed" },
-                         9000 },
+                         45000 },
         IntSettingValue{ IntSetting::ROTATION_autoturnMode,
                          SettingCategory::Rotation,
                          QtInfo{ "autoturnMode" },

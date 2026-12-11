@@ -8,6 +8,9 @@ enum class BoolSetting
     PLAYSPACE_lockXToggle,
     PLAYSPACE_lockYToggle,
     PLAYSPACE_lockZToggle,
+    PLAYSPACE_lockRollToggle,
+    PLAYSPACE_lockPitchToggle,
+    PLAYSPACE_lockYawToggle,
     PLAYSPACE_momentumSave,
     PLAYSPACE_turnBindLeft,
     PLAYSPACE_turnBindRight,
@@ -15,19 +18,25 @@ enum class BoolSetting
     PLAYSPACE_moveShortcutLeft,
     PLAYSPACE_moveShortcutRight,
     PLAYSPACE_dragBounds,
-    PLAYSPACE_allowExternalEdits,
-    PLAYSPACE_oldStyleMotion,
     PLAYSPACE_universeCenteredRotation,
-    PLAYSPACE_enableSeatedMotion,
-    PLAYSPACE_adjustChaperone,
     PLAYSPACE_showLogMatricesButton,
-    PLAYSPACE_simpleRecenter,
+    PLAYSPACE_orientShortcutLeft,
+    PLAYSPACE_orientShortcutRight,
+    PLAYSPACE_orientShortcutCustom,
+    PLAYSPACE_moveShortcutCustom,
+    PLAYSPACE_frameDashboardFix,
+    PLAYSPACE_frameFloorPanelForced,
+    PLAYSPACE_invertSpaceOrient,
 
     APPLICATION_disableVersionCheck,
     APPLICATION_previousShutdownSafe,
     APPLICATION_vsyncDisabled,
-    APPLICATION_crashRecoveryDisabled,
     APPLICATION_enableDebug,
+    APPLICATION_enableExclusiveInput,
+    APPLICATION_crashRecoveryDisabled2,
+    APPLICATION_autoApplyChaperone,
+    APPLICATION_desktopModeToggle,
+    APPLICATION_hideSocials,
 
     AUDIO_pttEnabled,
     AUDIO_pttShowNotification,
@@ -35,8 +44,8 @@ enum class BoolSetting
     AUDIO_micReversePtt,
 
     UTILITY_alarmEnabled,
-    UTILITY_alarmIsModal,
     UTILITY_vrcDebug,
+    UTILITY_trackerOverlayEnabled,
 
     VIDEO_brightnessEnabled,
     VIDEO_isOverlayMethodActive,
@@ -49,12 +58,16 @@ enum class BoolSetting
     CHAPERONE_chaperoneAlarmSoundAdjustVolume,
     CHAPERONE_chaperoneShowDashboardEnabled,
     CHAPERONE_disableChaperone,
+    CHAPERONE_centerMarkerNew,
 
     ROTATION_autoturnEnabled,
     ROTATION_autoturnUseCornerAngle,
     ROTATION_autoturnVestibularMotionEnabled,
+    ROTATION_autoturnViewRatchettingEnabled,
+    ROTATION_autoturnShowNotification,
     // LAST_ENUMERATOR must always be set to the last value
-    LAST_ENUMERATOR = ROTATION_autoturnVestibularMotionEnabled,
+    STEAMVR_perappBindEnabled,
+    LAST_ENUMERATOR = STEAMVR_perappBindEnabled,
 };
 
 enum class DoubleSetting
@@ -62,6 +75,9 @@ enum class DoubleSetting
     PLAYSPACE_heightToggleOffset,
     PLAYSPACE_gravityStrength,
     PLAYSPACE_flingStrength,
+    PLAYSPACE_dragMult,
+
+    APPLICATION_appVolume,
 
     VIDEO_brightnessOpacityValue,
     VIDEO_colorOverlayOpacity,
@@ -74,14 +90,16 @@ enum class DoubleSetting
     CHAPERONE_alarmSoundDistance,
     CHAPERONE_showDashboardDistance,
     CHAPERONE_fadeDistanceRemembered,
+    CHAPERONE_dimHeight,
 
     ROTATION_activationDistance,
     ROTATION_deactivateDistance,
     ROTATION_cordDetanglingAngle,
     ROTATION_autoturnMinCordTangle,
     ROTATION_autoturnVestibularMotionRadius,
+    ROTATION_autoturnViewRatchettingPercent,
     // LAST_ENUMERATOR must always be set to the last value
-    LAST_ENUMERATOR = ROTATION_autoturnVestibularMotionRadius,
+    LAST_ENUMERATOR = ROTATION_autoturnViewRatchettingPercent,
 };
 
 enum class StringSetting
@@ -89,8 +107,21 @@ enum class StringSetting
     KEYBOARDSHORTCUT_keyboardOne,
     KEYBOARDSHORTCUT_keyboardTwo,
     KEYBOARDSHORTCUT_keyboardThree,
+    KEYBOARDSHORTCUT_keyPressMisc,
+    KEYBOARDSHORTCUT_keyPressSystem,
+
+    APPLICATION_autoApplyChaperoneName,
+    APPLICATION_language,
+
+    PLAYSPACE_customOrientDevice,
+    PLAYSPACE_leftOrientDevice,
+    PLAYSPACE_rightOrientDevice,
+    PLAYSPACE_leftDragDevice,
+    PLAYSPACE_rightDragDevice,
+    PLAYSPACE_customDragDevice,
+
     // LAST_ENUMERATOR must always be set to the last value
-    LAST_ENUMERATOR = KEYBOARDSHORTCUT_keyboardThree,
+    LAST_ENUMERATOR = PLAYSPACE_customDragDevice,
 };
 
 enum class IntSetting
@@ -101,11 +132,11 @@ enum class IntSetting
     PLAYSPACE_turnComfortFactor,
     PLAYSPACE_frictionPercent,
 
-    APPLICATION_debugState,
     APPLICATION_customTickRateMs,
 
     UTILITY_alarmHour,
     UTILITY_alarmMinute,
+    UTILITY_alarmSecond,
 
     ROTATION_autoturnLinearTurnSpeed,
     // LAST_ENUMERATOR must always be set to the last value

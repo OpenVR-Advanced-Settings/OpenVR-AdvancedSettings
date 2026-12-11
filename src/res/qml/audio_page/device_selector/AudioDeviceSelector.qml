@@ -1,30 +1,22 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../../common"
 
 RowLayout {
     id: audioPlaybackNameCombo
-    property string deviceText: "Audio Device: "
+    Layout.preferredHeight: 48
+    property string deviceText: qsTr("Audio Device")
 
+    // The entries in the dropdown box.
     property alias devices: selector.model
+    // The current index of the chosen device.
+    // Add one for use in the dropdown box because of the "Default" entry.
     property alias deviceIndex: selector.currentIndex
     MyText {
         text: deviceText
-        Layout.preferredWidth: 200
-    }
-
-    MyToggleButton {
-        id: playbackOverrideToggle
-        Layout.preferredWidth: 250
-        text: "Toggle Override"
-        onClicked: {
-            AudioTabController.setPlaybackOverride(this.checked, false)
-        }
-        onCheckedChanged: {
-            selector.enabled = this.checked
-        }
+        Layout.preferredWidth: 260
     }
 
     MyComboBox {
@@ -32,31 +24,41 @@ RowLayout {
         Layout.fillWidth: true
         onActivated: {
             if (deviceIndex >= 0) {
-                AudioTabController.setPlaybackDeviceIndex(deviceIndex)
+                // The device list contains a "Default" entry, hence
+                // we need to subtract one to get the real index.
+                // "Default" (-1) disables the SteamVR override.
+                AudioTabController.setPlaybackOverrideDevice(deviceIndex - 1)
             }
         }
     }
     Component.onCompleted: {
         audioPlaybackNameCombo.devices = getAudioDeviceList()
         setShownAudioDevice(AudioTabController.playbackDeviceIndex)
-        playbackOverrideToggle.checked = AudioTabController.playbackOverride
     }
 
     Connections {
         target: AudioTabController
-        onPlaybackDeviceIndexChanged: {
+        function onPlaybackDeviceIndexChanged(index) {
             setShownAudioDevice(index)
         }
-        onPlaybackDeviceListChanged: {
+        function onPlaybackDeviceListChanged() {
             audioPlaybackNameCombo.devices = getAudioDeviceList()
             setShownAudioDevice(AudioTabController.playbackDeviceIndex)
         }
-        onPlaybackOverrideChanged: {
-            playbackOverrideToggle.value = AudioTabController.playbackOverride
+        function onPlaybackOverrideChanged() {
+            setShownAudioDevice(AudioTabController.playbackDeviceIndex)
+        }
+    }
+    // The "Default" entry is built in JS, so retranslate() can't update it; rebuild instead.
+    Connections {
+        target: OverlayController
+        function onLanguageChanged() {
+            audioPlaybackNameCombo.devices = getAudioDeviceList()
+            setShownAudioDevice(AudioTabController.playbackDeviceIndex)
         }
     }
     function getAudioDeviceList() {
-        var devices = []
+        var devices = [qsTr("Default")]
         var playbackDevicesCount = AudioTabController.getPlaybackDeviceCount()
         for (var i = 0; i < playbackDevicesCount; i++) {
             var deviceName = AudioTabController.getPlaybackDeviceName(i)
@@ -67,12 +69,14 @@ RowLayout {
         return devices
     }
     function setShownAudioDevice(index) {
-        // If incorrect device, show "None".
-        if (index < 0) {
+        // Without the override, or with an incorrect device, show "Default".
+        if (!AudioTabController.playbackOverride || index < 0) {
             deviceIndex = 0
         }
         else {
-            deviceIndex = index
+            // The device list contains a "Default" entry
+            // hence we need to add one to show the correct entry.
+            deviceIndex = index + 1
         }
     }
 }

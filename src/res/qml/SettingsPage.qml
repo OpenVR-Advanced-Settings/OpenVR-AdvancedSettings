@@ -1,172 +1,314 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "common"
 
 MyStackViewPage {
-    headerText: "Application Settings"
+    headerText: qsTr("OVRAS Settings")
+
+    // Every group box row on this page uses this height.
+    readonly property int groupBoxRowHeight: 44
 
     content: ColumnLayout {
-        spacing: 18
+        spacing: 8
 
-        MyToggleButton {
-            id: settingsAutoStartToggle
-            text: "Autostart"
-            onCheckedChanged: {
-                SettingsTabController.setAutoStartEnabled(checked, false)
-            }
-        }
+        SettingsGroupBox {
+            rowHeight: groupBoxRowHeight
+            title: qsTr("Sound")
+            RowLayout {
+                Layout.preferredHeight: groupBoxRowHeight
+                anchors.fill: parent
 
-        MyToggleButton {
-            id: allowExternalEditsToggle
-            text: "Allow External App Chaperone Edits (Danger)"
-            onCheckedChanged: {
-                MoveCenterTabController.setAllowExternalEdits(checked, true)
-                seatedOldExternalWarning.visible = checked && MoveCenterTabController.oldStyleMotion && MoveCenterTabController.enableSeatedMotion
-            }
-        }
-
-        MyToggleButton {
-            id: oldStyleMotionToggle
-            text: "Old-Style Motion (per-frame disk writes)"
-            onCheckedChanged: {
-                MoveCenterTabController.setOldStyleMotion(checked, true)
-                seatedOldExternalWarning.visible = MoveCenterTabController.allowExternalEdits && checked && MoveCenterTabController.enableSeatedMotion
-            }
-        }
-
-        MyToggleButton {
-            id: universeCenteredRotationToggle
-            text: "Universe-Centered Rotation (Disables HMD Centering)"
-            onCheckedChanged: {
-                MoveCenterTabController.setUniverseCenteredRotation(checked, true)
-            }
-        }
-
-        MyToggleButton {
-            id: enableSeatedMotionToggle
-            text: "Enable Motion Features When in Seated Mode (Experimental)"
-            onCheckedChanged: {
-                MoveCenterTabController.setEnableSeatedMotion(checked, true)
-                seatedOldExternalWarning.visible = MoveCenterTabController.allowExternalEdits && MoveCenterTabController.oldStyleMotion && checked
-            }
-        }
-
-        MyToggleButton {
-            id: disableCrashRecoveryToggle
-            text: "Disable Automatic Crash Recovery of Chaperone Config"
-            onCheckedChanged: {
-                OverlayController.setCrashRecoveryDisabled(checked, true)
-            }
-        }
-
-        MyToggleButton {
-            id: disableVersionCheckToggle
-            text: "Disable Notification of Newer Version Availability"
-            onCheckedChanged: {
-                OverlayController.setDisableVersionCheck(checked, true)
-            }
-        }
-
-        RowLayout {
-            Layout.fillWidth: true
-
-            MyToggleButton {
-                id: vsyncDisabledToggle
-                text: "Disable App Vsync"
-                onCheckedChanged: {
-                    OverlayController.setVsyncDisabled(checked, true)
-                    customTickRateText.visible = checked
-                    customTickRateLabel.visible = checked
-                    customTickRateMsLabel.visible = checked
+                MyText {
+                    text: qsTr("Application Volume")
+                    Layout.rightMargin: 12
                 }
-            }
 
-            MyText {
-                id: customTickRateLabel
-                text: "Custom Tick Rate: "
-                horizontalAlignment: Text.AlignRight
-                Layout.leftMargin: 20
-                Layout.rightMargin: 2
-            }
+                MyPushButton2 {
+                    text: "-"
+                    Layout.preferredWidth: 40
+                    onClicked: {
+                        volumeSlider.value -= 0.05
+                    }
+                }
 
-            MyTextField {
-                id: customTickRateText
-                text: "20"
-                keyBoardUID: 1001
-                Layout.preferredWidth: 140
-                Layout.leftMargin: 10
-                Layout.rightMargin: 1
-                horizontalAlignment: Text.AlignHCenter
-                function onInputEvent(input) {
-                    var val = parseInt(input, 10)
-                    if (!isNaN(val)) {
-                        OverlayController.customTickRateMs = val
-                        text = OverlayController.customTickRateMs
-                    } else {
-                        text = OverlayController.customTickRateMs
+                MySlider {
+                    id: volumeSlider
+                    from: 0.0
+                    to: 1.0
+                    stepSize: 0.01
+                    value: 0.7
+                    Layout.fillWidth: true
+                    onPositionChanged: {
+                        var val = (this.value * 100)
+                        volumeText.text = Math.round(val) + "%"
+                    }
+                    onValueChanged: {
+                        OverlayController.setSoundVolume(value, false)
+                    }
+                }
+
+                MyPushButton2 {
+                    text: "+"
+                    Layout.preferredWidth: 40
+                    onClicked: {
+                        volumeSlider.value += 0.05
+                    }
+                }
+
+
+                MyTextField {
+                    id: volumeText
+                    text: "70%"
+                    keyBoardUID: 503
+                    Layout.preferredWidth: 100
+                    Layout.leftMargin: 10
+                    horizontalAlignment: Text.AlignHCenter
+                    function onInputEvent(input) {
+                        var val = parseFloat(input)
+                        if (!isNaN(val)) {
+                            if (val < 0) {
+                                val = 0
+                            } else if (val > 100.0) {
+                                val = 100.0
+                            }
+
+                            var v = (val/100).toFixed(0)
+                            if (v <= volumeSlider.to) {
+                                chaperoneVisibilitySlider.value = v
+                            } else {
+                                ChaperoneTabController.setBoundsVisibility(v, false)
+                            }
+                        }
+                        text = Math.round(ChaperoneTabController.boundsVisibility * 100) + "%"
                     }
                 }
             }
-
-            MyText {
-                id: customTickRateMsLabel
-                text: "ms"
-                horizontalAlignment: Text.AlignLeft
-                Layout.leftMargin: 1
-            }
-
-            Item {
-                Layout.fillWidth: true
-            }
         }
 
-        RowLayout {
-            id: debugStateRow
-            Layout.fillWidth: true
+        SettingsGroupBox {
+            rowHeight: groupBoxRowHeight
+            title: qsTr("General")
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
 
-            MyText {
-                id: debugStateLabel
-                text: "Debug State: "
-                horizontalAlignment: Text.AlignRight
-                Layout.leftMargin: 20
-                Layout.rightMargin: 2
-            }
-
-            MyTextField {
-                id: debugStateText
-                text: "0"
-                keyBoardUID: 1002
-                Layout.preferredWidth: 140
-                Layout.leftMargin: 10
-                Layout.rightMargin: 1
-                horizontalAlignment: Text.AlignHCenter
-                function onInputEvent(input) {
-                    var val = parseInt(input, 10)
-                    if (!isNaN(val)) {
-                        OverlayController.debugState = val
-                        text = OverlayController.debugState
-                    } else {
-                        text = OverlayController.debugState
+                MyToggleButton {
+                    id: settingsAutoStartToggle
+                    Layout.preferredHeight: groupBoxRowHeight
+                    text: qsTr("Autostart")
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 0
+                    onToggled: {
+                        SettingsTabController.setAutoStartEnabled(checked, false)
+                    }
+                }
+                LineSeparator {
+                }
+                MyToggleButton {
+                    id: desktopModeToggleButton
+                    Layout.preferredHeight: groupBoxRowHeight
+                    text: qsTr("Desktop Mode (restart required)")
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 0
+                    onToggled: {
+                        OverlayController.setDesktopModeToggle(this.checked, false)
+                    }
+                }
+                LineSeparator {
+                }
+                MyToggleButton {
+                    id: universeCenteredRotationToggle
+                    Layout.preferredHeight: groupBoxRowHeight
+                    text: qsTr("Universe-Centered Rotation (Disables HMD Centering)")
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 0
+                    onToggled: {
+                        MoveCenterTabController.setUniverseCenteredRotation(checked, true)
+                    }
+                }
+                LineSeparator {
+                }
+                MyToggleButton {
+                    id: disableCrashRecoveryToggle
+                    Layout.preferredHeight: groupBoxRowHeight
+                    text: qsTr("Enable Automatic Crash Recovery of Chaperone Config")
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 0
+                    onToggled: {
+                        OverlayController.setCrashRecoveryDisabled(!checked, true)
+                    }
+                }
+                LineSeparator {
+                }
+                MyToggleButton {
+                    id: disableVersionCheckToggle
+                    Layout.preferredHeight: groupBoxRowHeight
+                    text: qsTr("Disable Notification of Newer Version Availability")
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 0
+                    onToggled: {
+                        OverlayController.setDisableVersionCheck(checked, true)
+                    }
+                }
+                LineSeparator {
+                }
+                MyToggleButton {
+                    id: exclusiveInputToggleButton
+                    Layout.preferredHeight: groupBoxRowHeight
+                    text: qsTr("Exclusive Input")
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 0
+                    onToggled: {
+                        OverlayController.setExclusiveInputEnabled(this.checked, true)
+                    }
+                }
+                LineSeparator {
+                }
+                MyToggleButton {
+                    id: hideSocialsToggleButton
+                    Layout.preferredHeight: groupBoxRowHeight
+                    text: qsTr("Hide Socials")
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 0
+                    onToggled: {
+                        OverlayController.setHideSocials(this.checked, true)
                     }
                 }
             }
-            Item {
-                Layout.fillWidth: true
+        }
+
+        SettingsGroupBox {
+            rowHeight: groupBoxRowHeight
+            title: qsTr("Chaperone")
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                MyToggleButton {
+                    id: nativeChaperoneToggleButton
+                    Layout.preferredHeight: groupBoxRowHeight
+                    text: qsTr("Force Use SteamVR Chaperone (SteamVR restart required)")
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 0
+                    onToggled: {
+                        SettingsTabController.setNativeChaperoneToggle(this.checked, true)
+                    }
+                }
+                LineSeparator {
+                }
+                RowLayout {
+                    Layout.preferredHeight: groupBoxRowHeight
+                    spacing: 18
+
+                    MyToggleButton {
+                        id: autoApplyChaperoneToggleButton
+                        text: qsTr("Auto Apply Chaperone Profile")
+                        Layout.fillWidth: true
+                        Layout.rightMargin: 0
+                        onToggled: {
+                            OverlayController.setAutoApplyChaperoneEnabled(this.checked, true)
+                        }
+                    }
+
+                    MyComboBox {
+                        id: summaryChaperoneProfileComboBox
+                        Layout.leftMargin: 30
+                        Layout.preferredWidth: 378
+                        model: [""]
+                        onCurrentIndexChanged: {
+                            if (currentIndex > 0) {
+                                summaryChaperoneProfileApplyButton.enabled = true
+                            } else {
+                                summaryChaperoneProfileApplyButton.enabled = false
+                            }
+                        }
+                    }
+
+                    MyPushButton {
+                        id: summaryChaperoneProfileApplyButton
+                        enabled: false
+                        Layout.preferredWidth: 150
+                        text: qsTr("Select")
+                        onClicked: {
+                            if (summaryChaperoneProfileComboBox.currentIndex > 0) {
+                                ChaperoneTabController.applyChaperoneProfile(summaryChaperoneProfileComboBox.currentIndex - 1)
+                                OverlayController.setAutoChapProfileName(summaryChaperoneProfileComboBox.currentIndex - 1)
+                                summaryChaperoneProfileComboBox.currentIndex = 0
+                            }
+                        }
+                    }
+                }
             }
         }
 
-        MyText {
-            id: seatedOldExternalWarning
-            wrapMode: Text.WordWrap
-            font.pointSize: 20
-            color: "#FFA500"
-            text: "WARNING: 'Allow External App Chaperone Edits' + 'Old-Style Motion' + 'Enable Motion Features When in Seated Mode' active together may cause space center misalignment. Load the «Autosaved Profile» in the 'Chaperone' tab to fix."
-            horizontalAlignment: Text.AlignHCenter
-            Layout.leftMargin: 20
-            Layout.rightMargin: 20
-            Layout.fillWidth: true
+        SettingsGroupBox {
+            rowHeight: groupBoxRowHeight
+            title: qsTr("Advanced")
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
+
+                MyToggleButton {
+                    id: oculusSdkToggleButton
+                    Layout.preferredHeight: groupBoxRowHeight
+                    text: qsTr("Force Use SteamVR (Disable Oculus API)")
+                    Layout.fillWidth: true
+                    Layout.rightMargin: 0
+                    onToggled: {
+                        SettingsTabController.setOculusSdkToggle(this.checked, true)
+                    }
+                }
+                LineSeparator {
+                }
+                RowLayout {
+                    Layout.preferredHeight: groupBoxRowHeight
+                    Layout.fillWidth: true
+                    // Match the height of the plain toggle rows on this page.
+
+                    MyText {
+                        text: qsTr("Custom Update Rate")
+                        Layout.fillWidth: true
+                    }
+
+                    MyTextField {
+                        id: customTickRateText
+                        text: "20"
+                        keyBoardUID: 501
+                        Layout.preferredWidth: 140
+                        Layout.maximumHeight: oculusSdkToggleButton.height
+                        Layout.rightMargin: 1
+                        horizontalAlignment: Text.AlignHCenter
+                        function onInputEvent(input) {
+                            var val = parseInt(input, 10)
+                            if (!isNaN(val)) {
+                                OverlayController.customTickRateMs = val
+                                text = OverlayController.customTickRateMs
+                            } else {
+                                text = OverlayController.customTickRateMs
+                            }
+                        }
+                    }
+
+                    MyText {
+                        text: qsTr("ms")
+                        horizontalAlignment: Text.AlignLeft
+                        Layout.leftMargin: 1
+                        Layout.rightMargin: 20
+                    }
+
+                    MyToggleButton {
+                        id: vsyncDisabledToggle
+                        text: ""
+                        Layout.rightMargin: 0
+                        onToggled: {
+                            OverlayController.setVsyncDisabled(checked, true)
+                        }
+                    }
+                }
+            }
         }
 
         Item {
@@ -175,96 +317,125 @@ MyStackViewPage {
 
         RowLayout {
             Layout.fillWidth: true
-            // set visible to true here in builds when we need a debug toggle checkbox, otherwise false when on master branch.
-            visible: false
+
+            MyToggleButton {
+                // set visible to true here in builds when we need a debug toggle checkbox, otherwise false when on master branch.
+                visible: false
+                id: debugToggle
+                text: qsTr("Debug")
+                onToggled: {
+                    OverlayController.setEnableDebug(checked, true)
+                }
+            }
+
+            MyPushButton {
+                id: openLogFolderButton
+                Layout.preferredWidth: 250
+                text: qsTr("Open Log Folder")
+                onClicked: {
+                    OverlayController.openLogFolder()
+                }
+            }
 
             Item {
                 Layout.fillWidth: true
             }
 
-            MyToggleButton {
-                id: debugToggle
-                text: "Debug"
-                onCheckedChanged: {
-                    OverlayController.setEnableDebug(checked, true)
+            MyPushButton {
+                id: shutdownButton
+                Layout.preferredWidth: 250
+                text: qsTr("Shutdown OVRAS")
+                onClicked: {
+                    OverlayController.exitApp()
+                    }
                 }
+        }
+
+            Component.onCompleted: {
+                settingsAutoStartToggle.checked = SettingsTabController.autoStartEnabled
+                universeCenteredRotationToggle.checked = MoveCenterTabController.universeCenteredRotation
+                disableCrashRecoveryToggle.checked = !OverlayController.crashRecoveryDisabled
+                customTickRateText.text = OverlayController.customTickRateMs
+                vsyncDisabledToggle.checked = OverlayController.vsyncDisabled
+                disableVersionCheckToggle.checked = OverlayController.disableVersionCheck
+                nativeChaperoneToggleButton.checked = SettingsTabController.nativeChaperoneToggle
+                oculusSdkToggleButton.checked = SettingsTabController.oculusSdkToggle
+                exclusiveInputToggleButton.checked = OverlayController.exclusiveInputEnabled
+                autoApplyChaperoneToggleButton.checked = OverlayController.autoApplyChaperoneEnabled
+                desktopModeToggleButton.checked = OverlayController.desktopModeToggle
+                hideSocialsToggleButton.checked = OverlayController.hideSocials
+
+
+                reloadChaperoneProfiles()
+                volumeSlider.value = OverlayController.soundVolume
             }
-
-        }
-
-        Component.onCompleted: {
-            settingsAutoStartToggle.checked = SettingsTabController.autoStartEnabled
-
-            allowExternalEditsToggle.checked = MoveCenterTabController.allowExternalEdits
-            oldStyleMotionToggle.checked = MoveCenterTabController.oldStyleMotion
-            universeCenteredRotationToggle.checked = MoveCenterTabController.universeCenteredRotation
-            enableSeatedMotionToggle.checked = MoveCenterTabController.enableSeatedMotion
-
-            disableCrashRecoveryToggle.checked = OverlayController.crashRecoveryDisabled
-            customTickRateText.text = OverlayController.customTickRateMs
-            vsyncDisabledToggle.checked = OverlayController.vsyncDisabled
-            customTickRateText.visible = vsyncDisabledToggle.checked
-            customTickRateLabel.visible = vsyncDisabledToggle.checked
-            customTickRateMsLabel.visible = vsyncDisabledToggle.checked
-            debugStateRow.visible = OverlayController.enableDebug
-            debugStateText.text = OverlayController.debugState
-            disableVersionCheckToggle.checked = OverlayController.disableVersionCheck
-
-            seatedOldExternalWarning.visible = MoveCenterTabController.allowExternalEdits && MoveCenterTabController.oldStyleMotion && MoveCenterTabController.enableSeatedMotion
-        }
 
         Connections {
             target: SettingsTabController
-            onAutoStartEnabledChanged: {
+            function onAutoStartEnabledChanged() {
                 settingsAutoStartToggle.checked = SettingsTabController.autoStartEnabled
+            }
+            function onNativeChaperoneToggleChanged(){
+                nativeChaperoneToggleButton.checked = SettingsTabController.nativeChaperoneToggle
+            }
+            function onOculusSdkToggleChanged(){
+                oculusSdkToggleButton.checked = SettingsTabController.oculusSdkToggle
             }
         }
 
         Connections {
             target: MoveCenterTabController
-            onAllowExternalEditsChanged: {
-                allowExternalEditsToggle.checked = MoveCenterTabController.allowExternalEdits
-                seatedOldExternalWarning.visible = MoveCenterTabController.allowExternalEdits && MoveCenterTabController.oldStyleMotion && MoveCenterTabController.enableSeatedMotion
-            }
-            onOldStyleMotionChanged: {
-                oldStyleMotionToggle.checked = MoveCenterTabController.oldStyleMotion
-                seatedOldExternalWarning.visible = MoveCenterTabController.allowExternalEdits && MoveCenterTabController.oldStyleMotion && MoveCenterTabController.enableSeatedMotion
-            }
-            onUniverseCenteredRotationChanged: {
+            function onUniverseCenteredRotationChanged() {
                 universeCenteredRotationToggle.checked = MoveCenterTabController.universeCenteredRotation
-            }
-            onEnableSeatedMotionChanged: {
-                enableSeatedMotionToggle.checked = MoveCenterTabController.enableSeatedMotion
-                seatedOldExternalWarning.visible = MoveCenterTabController.allowExternalEdits && MoveCenterTabController.oldStyleMotion && MoveCenterTabController.enableSeatedMotion
             }
         }
 
         Connections {
             target: OverlayController
-            onVsyncDisabledChanged: {
+            function onVsyncDisabledChanged() {
                 vsyncDisabledToggle.checked = OverlayController.vsyncDisabled
-                customTickRateText.visible = vsyncDisabledToggle.checked
-                customTickRateLabel.visible = vsyncDisabledToggle.checked
-                customTickRateMsLabel.visible = vsyncDisabledToggle.checked
             }
-            onCrashRecoveryDisabledChanged: {
-                disableCrashRecoveryToggle.checked = OverlayController.crashRecoveryDisabled
+            function onCrashRecoveryDisabledChanged() {
+                disableCrashRecoveryToggle.checked = !OverlayController.crashRecoveryDisabled
             }
 
-            onCustomTickRateMsChanged: {
+            function onCustomTickRateMsChanged() {
                 customTickRateText.text = OverlayController.customTickRateMs
             }
 
-            onEnableDebugChanged: {
-                debugStateRow.visible = OverlayController.enableDebug
-            }
-
-            onDebugStateChanged: {
-                debugStateText.text = OverlayController.debugState
-            }
-            onDisableVersionCheckChanged: {
+            function onDisableVersionCheckChanged() {
                 disableVersionCheckToggle.checked = OverlayController.disableVersionCheck
             }
+            function onExclusiveInputEnabledChanged(){
+                exclusiveInputToggleButton.checked = OverlayController.exclusiveInputEnabled
+            }
+            function onAutoApplyChaperoneEnabledChanged() {
+               autoApplyChaperoneToggleButton.checked = OverlayController.autoApplyChaperoneEnabled
+            }
+            function onSoundVolumeChanged(){
+                volumeSlider.value = OverlayController.soundVolume
+            }
+            function onDesktopModeToggleChanged(){
+                desktopModeToggleButton.checked = OverlayController.desktopModeToggle
+            }
+            function onHideSocialsChanged(){
+                hideSocialsToggleButton.checked = OverlayController.hideSocials
+            }
         }
+        Connections{
+            target: ChaperoneTabController
+            function onChaperoneProfilesUpdated() {
+                reloadChaperoneProfiles()
+            }
+        }
+    } // end scroll
+    function reloadChaperoneProfiles() {
+        var profiles = [""]
+        var profileCount = ChaperoneTabController.getChaperoneProfileCount()
+        for (var i = 0; i < profileCount; i++) {
+            profiles.push(ChaperoneTabController.getChaperoneProfileName(i))
+        }
+        summaryChaperoneProfileComboBox.currentIndex = 0
+        summaryChaperoneProfileComboBox.model = profiles
     }
 }

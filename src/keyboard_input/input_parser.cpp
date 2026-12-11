@@ -1,5 +1,8 @@
 #include "input_parser.h"
 
+#include <QtLogging>
+#include <QtDebug>
+
 std::optional<Token> getModifier( const char& character ) noexcept
 {
     switch ( character )
@@ -50,7 +53,37 @@ std::optional<Token> getFunctionNumber( const char& character ) noexcept
         return Token::KEY_F9;
 
     default:
-        LOG( INFO ) << "Unknown function key number: " << character;
+        qInfo() << "Unknown function key number: " << character;
+        return std::nullopt;
+    }
+}
+
+std::optional<Token> getFunctionNumberExtended( const char& character ) noexcept
+{
+    switch ( character )
+    {
+    case '0':
+        return Token::KEY_F10;
+    case '1':
+        return Token::KEY_F11;
+    case '2':
+        return Token::KEY_F12;
+    case '3':
+        return Token::KEY_F13;
+    case '4':
+        return Token::KEY_F14;
+    case '5':
+        return Token::KEY_F15;
+    case '6':
+        return Token::KEY_F16;
+    case '7':
+        return Token::KEY_F17;
+    case '8':
+        return Token::KEY_F18;
+    case '9':
+        return Token::KEY_F19;
+    default:
+        qInfo() << "Unknown function key number: " << character;
         return std::nullopt;
     }
 }
@@ -146,6 +179,10 @@ std::optional<Token> checkIfLegalCapitalLiteral( std::string input ) noexcept
     {
         return Token::KEY_ENTER;
     }
+    if ( input == "BACKSLASH" )
+    {
+        return Token::KEY_BACKSLASH;
+    }
 
     return std::nullopt;
 }
@@ -164,6 +201,7 @@ std::vector<Token>
         }
         if ( const auto c = getModifier( *ch ); c.has_value() )
         {
+            tokens.push_back( Token::TOKEN_NO_KEYUP_NEXT );
             tokens.push_back( *c );
             continue;
         }
@@ -175,7 +213,7 @@ std::vector<Token>
 
         if ( !isupper( *ch ) || isspace( *ch ) )
         {
-            LOG( INFO ) << "Unknown character found in sequence: " << *ch;
+            qInfo() << "Unknown character found in sequence: " << *ch;
             continue;
         }
         // Everything below is upper case
@@ -188,6 +226,26 @@ std::vector<Token>
                 break;
             }
             const auto token = getFunctionNumber( *ch );
+            if ( token.has_value() )
+            {
+                tokens.push_back( *token );
+                continue;
+            }
+            else
+            {
+                // Spec says to abort on errors and submit correct values before
+                // error.
+                break;
+            }
+        }
+        else if ( *ch == 'G' )
+        {
+            ++ch;
+            if ( ch == end )
+            {
+                break;
+            }
+            const auto token = getFunctionNumberExtended( *ch );
             if ( token.has_value() )
             {
                 tokens.push_back( *token );
@@ -428,6 +486,26 @@ bool isLiteral( const Token token ) noexcept
         return true;
     case Token::KEY_F9:
         return true;
+    case Token::KEY_F10:
+        return true;
+    case Token::KEY_F11:
+        return true;
+    case Token::KEY_F12:
+        return true;
+    case Token::KEY_F13:
+        return true;
+    case Token::KEY_F14:
+        return true;
+    case Token::KEY_F15:
+        return true;
+    case Token::KEY_F16:
+        return true;
+    case Token::KEY_F17:
+        return true;
+    case Token::KEY_F18:
+        return true;
+    case Token::KEY_F19:
+        return true;
 
     case Token::KEY_BACKSPACE:
         return true;
@@ -472,6 +550,8 @@ bool isLiteral( const Token token ) noexcept
     case Token::KEY_KPPLUS:
         return true;
     case Token::KEY_ENTER:
+        return true;
+    case Token::KEY_BACKSLASH:
         return true;
 
     default:

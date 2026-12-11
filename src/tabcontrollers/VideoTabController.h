@@ -4,17 +4,12 @@
 #include <QString>
 #include <QVariant>
 #include <openvr.h>
+#include "../openvr/ovr_settings_wrapper.h"
+#include "../openvr/ovr_overlay_wrapper.h"
 #include "../utils/FrameRateUtils.h"
 #include "../settings/settings_object.h"
 
 class QQuickWindow;
-
-namespace video_keys
-{
-constexpr auto k_brightnessOverlayFilename = "/res/img/video/dimmer.png";
-constexpr auto k_colorOverlayFilename = "/res/img/video/color.png";
-
-} // namespace video_keys
 
 namespace advsettings
 {
@@ -41,6 +36,7 @@ struct VideoProfile : settings::ISettingsObject
     {
         settings::SettingsObjectData o;
 
+        o.addValue( profileName );
         o.addValue( static_cast<double>( supersampling ) );
 
         o.addValue( anisotropicFiltering );
@@ -57,6 +53,7 @@ struct VideoProfile : settings::ISettingsObject
 
         o.addValue( overlayMethodState );
 
+        // TODO add opacity Toggle?
         o.addValue( static_cast<double>( opacity ) );
 
         return o;
@@ -64,6 +61,7 @@ struct VideoProfile : settings::ISettingsObject
 
     virtual void loadSettings( settings::SettingsObjectData& obj ) override
     {
+        profileName = obj.getNextValueOrDefault( "" );
         supersampling = static_cast<float>( obj.getNextValueOrDefault( 1.0 ) );
 
         anisotropicFiltering = obj.getNextValueOrDefault( false );
@@ -123,6 +121,7 @@ class VideoTabController : public QObject
                     setColorOverlayOpacity NOTIFY colorOverlayOpacityChanged )
 
 private:
+    static constexpr uint32_t sortMax = 0xffffffff;
     unsigned settingsUpdateCounter = 0;
 
     // how far away the overlay is, any OVERLAY closer will not be dimmed.
@@ -153,9 +152,6 @@ private:
                    bool keepValue = false );
     void resetGain();
 
-    void initSupersampleOverride();
-    void initMotionSmoothing();
-
     void initColorOverlay();
     void loadColorOverlay();
 
@@ -164,6 +160,7 @@ private:
     void initBrightnessOverlay();
 
     void synchGain( bool setValue = false );
+    void synchSteamVR();
 
     std::vector<VideoProfile> videoProfiles;
 
@@ -201,6 +198,7 @@ public:
     bool isOverlayMethodActive() const;
 
     void initStage1();
+    void initStage2();
     void eventLoopTick();
     void dashboardLoopTick();
 

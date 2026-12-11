@@ -6,6 +6,7 @@
  >   * [Building](#building)
  >   * [Formatting](#formatting)
  >   * [Style guide](#style)
+ >   * [AI Contributions](#AI)
  > * [Additional License Requirements](#License)
 
 <a name="bug_improvement"></a>
@@ -29,27 +30,49 @@ Include logs if possible. Logs can be found in `%APPDATA%\AdvancedSettings-Team\
 <a name="building"></a>
 ### Building
 
-If you haven't already, read the instructions for how to build on [Windows](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/tree/master#building_on_windows) or [Linux](https://github.com/OpenVR-Advanced-Settings/OpenVR-AdvancedSettings/tree/master#building_on_linux). Your patch must build on all platforms without errors (warnings are treated as errors). Notice that different compilers have different warning messages, being able to successfully compile on one does not mean that all of them will pass. The pull request will be built on both Windows (msvc and clang-msvc) and Linux (gcc and clang) CI servers.
+If you haven't already, read the [build instructions](building.md). Your patch must build on all platforms without errors. Notice that different compilers have different warning messages, being able to successfully compile on one does not mean that all of them will pass. The pull request will be built on both Windows (msvc) and Linux (Clang).
 
 <a name="formatting"></a>
 ### Formatting
 
-This project uses `clang-format` (part of the [LLVM collection](https://releases.llvm.org/download.html)) on all `*.cpp`and `*.h` files in the `src` directory, using the supplied `.clang-format` file in the root of the repository. Correct formatting is checked by the CI servers.
+This project uses `clang-format` (part of [LLVM](https://github.com/llvm/llvm-project/releases)) on all `*.cpp` and `*.h` files in the `src` directory, using the `.clang-format` file in the root of the repository.
 
-The `.\build_scripts\win\format.cmd` (for Windows) and `./build_scripts/linux/format` (for Linux) scripts will automatically run `clang-format` on all required files.
+You need clang-format **20 or later**, and **23** is recommended. Different major versions can format the same code slightly differently, so using 23 keeps your diffs free of unrelated formatting changes. See [Code formatting](building.md#code-formatting) in the build instructions for how to install it.
 
-The Windows script requires that either your `clang-format.exe` is in `C:\Program Files\LLVM\bin\clang-format.exe` or the `LLVM_LOC` environment variable is set to the LLVM bin directory.
+Before opening a pull request, format the lines you changed:
 
-The Linux script requires that `clang-format` is in your `path`.
+```bash
+git clang-format --extensions cpp,h master
+```
 
-There are `clang-format` plugins for many IDEs, including  [Qt Creator](https://doc.qt.io/qtcreator/creator-beautifier.html) and [Visual Studio](https://marketplace.visualstudio.com/items?itemName=LLVMExtensions.ClangFormat).
+`git clang-format` needs Python 3 available as `python3`. On Windows, the python.org installer only provides `python`, so see [Code formatting](building.md#code-formatting) for a quick fix.
 
-To verify that your patch has been formatted correctly, run `.\build_scripts\win\verify_formatting.cmd` on Windows or `./build_scripts/linux/verify_formatting` on Linux. If there are formatting changes needed the script will output a diff showing which changes are needed, otherwise it will output `FORMATTED CORRECTLY.`. The verification script requires `python` in the `path` for Linux and Windows. On Windows the verification script will either use the `LLVM_LOC` environment variable or the default location.
+To check the whole tree without changing anything:
+
+```bash
+git ls-files 'src/*.cpp' 'src/*.h' | xargs clang-format --dry-run --Werror
+```
+
+Please keep formatting-only changes to code you didn't otherwise touch out of your pull request.
+
+Most IDEs can run `clang-format` for you:
+
+- **Visual Studio:** *Tools > Options > Text Editor > C/C++ > Code Style > Formatting*. Enable ClangFormat and point the custom path at your LLVM `clang-format.exe`. The copy bundled with Visual Studio may be a different version.
+- **VS Code:** set `C_Cpp.clang_format_path` (or use clangd, which reads `.clang-format` automatically).
+- **Qt Creator:** *Preferences > C++ > Code Style*, or the [Beautifier](https://doc.qt.io/qtcreator/creator-beautifier.html) plugin.
 
 <a name="style"></a>
 ### Style guide
 
 Currently, there are no directives for style other than `clang-format`.
+
+<a name="AI"></a>
+### AI Contributions
+
+- No User Facing Generative content. I.E. you cannot use AI in producing translations, images, sounds etc, if the end user sees/interacts with it it should not be made with AI. The Use of tools to help code etc. is permissible.
+- No AI generated PR's, This is mainly to ensure at least some human review and reduce support burden on maintainers.
+- Please try to keep AI generated PR's to single issues, PR's may be flatly declined, as AI often will touch things without good reasons, limiting it to single issues should help reduce this.
+- These are obviously subject to change as the field is rapidly evolving, but the rules are there to reduce true slop, and reduce the support burden.
 
 <a name="License"></a>
 ## Licensing

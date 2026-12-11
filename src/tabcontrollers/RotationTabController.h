@@ -1,12 +1,13 @@
-
 #pragma once
 
 #include <QObject>
+#include <QImage>
 #include <memory>
 #include <chrono>
 #include <thread>
 #include <openvr.h>
 #include <cmath>
+#include <optional>
 #include "../utils/FrameRateUtils.h"
 #include "../utils/ChaperoneUtils.h"
 #include "../settings/settings_object.h"
@@ -24,6 +25,35 @@ enum class AutoTurnModes
     SNAP,
     LINEAR_SMOOTH_TURN
 };
+
+namespace FrameRates
+{
+    // Each of type std::chrono::time_point::duration
+    constexpr auto RATE_45HZ = std::chrono::duration_cast<
+        std::chrono::steady_clock::time_point::duration>(
+        std::chrono::duration<int, std::ratio<1, 45>>( 1 ) );
+    constexpr auto RATE_60HZ = std::chrono::duration_cast<
+        std::chrono::steady_clock::time_point::duration>(
+        std::chrono::duration<int, std::ratio<1, 60>>( 1 ) );
+    constexpr auto RATE_72HZ = std::chrono::duration_cast<
+        std::chrono::steady_clock::time_point::duration>(
+        std::chrono::duration<int, std::ratio<1, 72>>( 1 ) );
+    constexpr auto RATE_90HZ = std::chrono::duration_cast<
+        std::chrono::steady_clock::time_point::duration>(
+        std::chrono::duration<int, std::ratio<1, 90>>( 1 ) );
+    constexpr auto RATE_120HZ = std::chrono::duration_cast<
+        std::chrono::steady_clock::time_point::duration>(
+        std::chrono::duration<int, std::ratio<1, 120>>( 1 ) );
+    constexpr auto RATE_144HZ = std::chrono::duration_cast<
+        std::chrono::steady_clock::time_point::duration>(
+        std::chrono::duration<int, std::ratio<1, 144>>( 1 ) );
+
+    template <typename T> double toDoubleSeconds( T duration )
+    {
+        return ( static_cast<double>( duration.count() ) * T::period::num )
+               / T::period::den;
+    }
+} // namespace FrameRates
 
 class RotationTabController : public QObject
 {
@@ -54,9 +84,30 @@ class RotationTabController : public QObject
     Q_PROPERTY(
         double vestibularMotionRadius READ vestibularMotionRadius WRITE
             setVestibularMotionRadius NOTIFY vestibularMotionRadiusChanged )
+    Q_PROPERTY(
+        bool viewRatchettingEnabled READ viewRatchettingEnabled WRITE
+            setViewRatchettingEnabled NOTIFY viewRatchettingEnabledChanged )
+    Q_PROPERTY(
+        double viewRatchettingPercent READ viewRatchettingPercent WRITE
+            setViewRatchettingPercent NOTIFY viewRatchettingPercentChanged )
+    Q_PROPERTY(
+        bool autoTurnShowNotification READ autoTurnShowNotification WRITE
+            setAutoTurnShowNotification NOTIFY autoTurnShowNotificationChanged )
 
 private:
     OverlayController* parent;
+
+    struct
+    {
+        vr::VROverlayHandle_t overlayHandle = vr::k_ulOverlayHandleInvalid;
+        std::unique_ptr<QImage> autoturnImg;
+        std::unique_ptr<QImage> noautoturnImg;
+    } m_autoturnValues;
+
+    virtual vr::VROverlayHandle_t getNotificationOverlayHandle()
+    {
+        return m_autoturnValues.overlayHandle;
+    }
 
     // Variables
     int m_autoTurnLinearSmoothTurnRemaining = 0;
@@ -64,7 +115,12 @@ private:
     std::vector<bool> m_autoTurnWallActive;
     vr::HmdMatrix34_t m_autoTurnLastHmdUpdate;
     std::vector<utils::ChaperoneQuadData> m_autoTurnChaperoneDistancesLast;
-    double m_autoTurnRoundingError = 0.0;
+    std::chrono::steady_clock::time_point::duration m_estimatedFrameRate;
+    double m_ratchettingLastHmdRotation = 0.0;
+    size_t m_ratchettingLastWall = 0;
+
+    std::optional<std::chrono::steady_clock::time_point>
+        m_autoTurnNotificationTimestamp;
 
     bool m_isHMDActive = false;
 
@@ -72,6 +128,9 @@ private:
         const vr::TrackedDevicePose_t& poseHmd,
         const std::vector<utils::ChaperoneQuadData>& chaperoneDistances );
     void doVestibularMotion(
+        const vr::TrackedDevicePose_t& poseHmd,
+        const std::vector<utils::ChaperoneQuadData>& chaperoneDistances );
+    void doViewRatchetting(
         const vr::TrackedDevicePose_t& poseHmd,
         const std::vector<utils::ChaperoneQuadData>& chaperoneDistances );
 
@@ -87,6 +146,7 @@ public:
     float autoTurnActivationDistance() const;
     float autoTurnDeactivationDistance() const;
     bool autoTurnUseCornerAngle() const;
+    bool autoTurnShowNotification() const;
     double cordDetangleAngle() const;
     double minCordTangle() const;
     int autoTurnSpeed() const;
@@ -94,9 +154,12 @@ public:
     int autoTurnMode() const;
     bool vestibularMotionEnabled() const;
     double vestibularMotionRadius() const;
+    bool viewRatchettingEnabled() const;
+    double viewRatchettingPercent() const;
 
 public slots:
     void setAutoTurnEnabled( bool value, bool notify = true );
+    void setAutoTurnShowNotification( bool value, bool notify = true );
     void setAutoTurnActivationDistance( float value, bool notify = true );
     void setAutoTurnDeactivationDistance( float value, bool notify = true );
     void setAutoTurnUseCornerAngle( bool value, bool notify = true );
@@ -106,10 +169,14 @@ public slots:
     void setAutoTurnMode( int value, bool notify = true );
     void setVestibularMotionEnabled( bool value, bool notify = true );
     void setVestibularMotionRadius( double value, bool notify = true );
+    void setViewRatchettingEnabled( bool value, bool notify = true );
+    void setViewRatchettingPercent( double value, bool notify = true );
 
 signals:
 
+    void defaultProfileDisplay();
     void autoTurnEnabledChanged( bool value );
+    void autoTurnShowNotificationChanged( bool value );
     void autoTurnActivationDistanceChanged( float value );
     void autoTurnDeactivationDistanceChanged( float value );
     void autoTurnUseCornerAngleChanged( bool value );
@@ -119,6 +186,8 @@ signals:
     void autoTurnModeChanged( int value );
     void vestibularMotionEnabledChanged( bool value );
     void vestibularMotionRadiusChanged( double value );
+    void viewRatchettingEnabledChanged( bool value );
+    void viewRatchettingPercentChanged( double value );
 };
 
 // Would be nice to do <typename T, T min, T max> but the standard doesn't allow

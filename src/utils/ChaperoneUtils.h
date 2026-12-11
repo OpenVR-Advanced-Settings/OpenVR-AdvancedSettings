@@ -30,7 +30,7 @@ class ChaperoneUtils
 private:
     std::recursive_mutex _mutex;
     uint32_t _quadsCount = 0;
-    std::unique_ptr<vr::HmdVector3_t> _corners;
+    std::vector<vr::HmdVector3_t> _corners;
     bool _chaperoneWellFormed = true;
     std::vector<ChaperoneQuadData>
         _getDistancesToChaperone( const vr::HmdVector3_t& point );
@@ -38,7 +38,7 @@ private:
 public:
     const vr::HmdVector3_t& getCorner( size_t i ) const noexcept
     {
-        return ( _corners.get() )[i];
+        return _corners[i];
     }
     uint32_t quadsCount() const noexcept
     {
@@ -82,14 +82,14 @@ public:
             return ret;
         }
 
-        return *std::min_element( distances.begin(),
-                                  distances.end(),
-                                  []( const ChaperoneQuadData& quadA,
-                                      const ChaperoneQuadData& quadB ) {
-                                      return std::isnan( quadA.distance )
-                                             || ( quadA.distance
-                                                  < quadB.distance );
-                                  } );
+        return *std::min_element(
+            distances.begin(),
+            distances.end(),
+            []( const ChaperoneQuadData& quadA, const ChaperoneQuadData& quadB )
+            {
+                return std::isnan( quadA.distance )
+                       || ( quadA.distance < quadB.distance );
+            } );
     }
 };
 

@@ -1,8 +1,11 @@
 #include "VideoTabController.h"
 #include <QQuickWindow>
 #include <QApplication>
+#include <QtLogging>
+#include <QtDebug>
 #include "../settings/settings.h"
 #include "../overlaycontroller.h"
+#include "../utils/update_rate.h"
 #include <cmath>
 
 namespace advsettings
@@ -15,13 +18,8 @@ void VideoTabController::initStage1()
     synchGain( true );
     resetGain();
 
-    m_videoDashboardUpdateCounter
-        = utils::adjustUpdateRate( k_videoDashboardUpdateCounter );
-
     initBrightnessOverlay();
     initColorOverlay();
-    initMotionSmoothing();
-    initSupersampleOverride();
     m_overlayInit = true;
     reloadVideoConfig();
     reloadVideoProfiles();
@@ -30,6 +28,19 @@ void VideoTabController::initStage1()
     {
         setBrightnessEnabled( true, false, true );
     }
+}
+
+void VideoTabController::initStage2()
+{
+    synchSteamVR();
+}
+
+void VideoTabController::synchSteamVR()
+{
+    setMotionSmoothing( motionSmoothing() );
+    setAllowSupersampleOverride( allowSupersampleOverride() );
+    setSuperSampling( superSampling() );
+    setAllowSupersampleFiltering( allowSupersampleFiltering() );
 }
 
 void VideoTabController::initBrightnessOverlay()
@@ -41,35 +52,30 @@ void VideoTabController::initBrightnessOverlay()
         notifKey.c_str(), notifKey.c_str(), &m_brightnessOverlayHandle );
     if ( overlayError == vr::VROverlayError_None )
     {
-        const auto notifIconPath = paths::binaryDirectoryFindFile(
-            video_keys::k_brightnessOverlayFilename );
-        if ( notifIconPath.has_value() )
-        {
-            vr::VROverlay()->SetOverlayFromFile( m_brightnessOverlayHandle,
-                                                 notifIconPath->c_str() );
-            vr::VROverlay()->SetOverlayWidthInMeters( m_brightnessOverlayHandle,
-                                                      k_overlayWidth );
-            vr::HmdMatrix34_t notificationTransform
-                = { { { 1.0f, 0.0f, 0.0f, 0.00f },
-                      { 0.0f, 1.0f, 0.0f, 0.00f },
-                      { 0.0f, 0.0f, 1.0f, k_hmdDistance } } };
-            vr::VROverlay()->SetOverlayTransformTrackedDeviceRelative(
-                m_brightnessOverlayHandle,
-                vr::k_unTrackedDeviceIndex_Hmd,
-                &notificationTransform );
-        }
-        else
-        {
-            LOG( ERROR ) << "Could not find brightness overlay \""
-                         << video_keys::k_brightnessOverlayFilename << "\"";
-        }
+        QImage notifIcon( 16, 16, QImage::Format_RGBA8888 );
+        notifIcon.fill( Qt::black );
+        ovr_overlay_wrapper::setOverlayFromQImage( m_brightnessOverlayHandle,
+                                                   notifIcon );
+        vr::VROverlay()->SetOverlayWidthInMeters( m_brightnessOverlayHandle,
+                                                  k_overlayWidth );
+        vr::HmdMatrix34_t notificationTransform
+            = { { { 1.0f, 0.0f, 0.0f, 0.00f },
+                  { 0.0f, 1.0f, 0.0f, 0.00f },
+                  { 0.0f, 0.0f, 1.0f, k_hmdDistance } } };
+        vr::VROverlay()->SetOverlayTransformTrackedDeviceRelative(
+            m_brightnessOverlayHandle,
+            vr::k_unTrackedDeviceIndex_Hmd,
+            &notificationTransform );
+        vr::VROverlay()->SetOverlaySortOrder( m_brightnessOverlayHandle,
+                                              sortMax );
     }
     else
     {
-        LOG( ERROR ) << "Could not create brightness overlay: "
-                     << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                            overlayError );
+        qCritical() << "Could not create brightness overlay: "
+                    << vr::VROverlay()->GetOverlayErrorNameFromEnum(
+                           overlayError );
     }
+    setBrightnessOpacityValue( brightnessOpacityValue(), false );
 }
 
 void VideoTabController::initColorOverlay()
@@ -81,36 +87,29 @@ void VideoTabController::initColorOverlay()
         notifKey.c_str(), notifKey.c_str(), &m_colorOverlayHandle );
     if ( overlayError == vr::VROverlayError_None )
     {
-        const auto notifIconPath = paths::binaryDirectoryFindFile(
-            video_keys::k_colorOverlayFilename );
-        if ( notifIconPath.has_value() )
-        {
-            vr::VROverlay()->SetOverlayFromFile( m_colorOverlayHandle,
-                                                 notifIconPath->c_str() );
-            vr::VROverlay()->SetOverlayWidthInMeters( m_colorOverlayHandle,
-                                                      k_overlayWidth );
-            // position it just slightly further out so we don't have to worry
-            // about render order.
-            vr::HmdMatrix34_t notificationTransform
-                = { { { 1.0f, 0.0f, 0.0f, 0.00f },
-                      { 0.0f, 1.0f, 0.0f, 0.00f },
-                      { 0.0f, 0.0f, 1.0f, ( k_hmdDistance - 0.01f ) } } };
-            vr::VROverlay()->SetOverlayTransformTrackedDeviceRelative(
-                m_colorOverlayHandle,
-                vr::k_unTrackedDeviceIndex_Hmd,
-                &notificationTransform );
-        }
-        else
-        {
-            LOG( ERROR ) << "Could not find Base color overlay: \""
-                         << video_keys::k_colorOverlayFilename << "\"";
-        }
+        QImage notifIcon( 16, 16, QImage::Format_RGBA8888 );
+        notifIcon.fill( Qt::white );
+        ovr_overlay_wrapper::setOverlayFromQImage( m_colorOverlayHandle,
+                                                   notifIcon );
+        vr::VROverlay()->SetOverlayWidthInMeters( m_colorOverlayHandle,
+                                                  k_overlayWidth );
+        // position it just slightly further out so we don't have to worry
+        // about render order.
+        vr::HmdMatrix34_t notificationTransform
+            = { { { 1.0f, 0.0f, 0.0f, 0.00f },
+                  { 0.0f, 1.0f, 0.0f, 0.00f },
+                  { 0.0f, 0.0f, 1.0f, ( k_hmdDistance - 0.01f ) } } };
+        vr::VROverlay()->SetOverlayTransformTrackedDeviceRelative(
+            m_colorOverlayHandle,
+            vr::k_unTrackedDeviceIndex_Hmd,
+            &notificationTransform );
+        vr::VROverlay()->SetOverlaySortOrder( m_colorOverlayHandle, sortMax );
     }
     else
     {
-        LOG( ERROR ) << "Could not create color overlay: "
-                     << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                            overlayError );
+        qCritical() << "Could not create color overlay: "
+                    << vr::VROverlay()->GetOverlayErrorNameFromEnum(
+                           overlayError );
     }
 }
 
@@ -120,18 +119,18 @@ void VideoTabController::loadColorOverlay()
         m_colorOverlayHandle, colorRed(), colorGreen(), colorBlue() );
     if ( overlayError != vr::VROverlayError_None )
     {
-        LOG( ERROR ) << "Could not set Colors for color overlay: "
-                     << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                            overlayError );
+        qCritical() << "Could not set Colors for color overlay: "
+                    << vr::VROverlay()->GetOverlayErrorNameFromEnum(
+                           overlayError );
     }
 
     overlayError = vr::VROverlay()->SetOverlayAlpha( m_colorOverlayHandle,
                                                      colorOverlayOpacity() );
     if ( overlayError != vr::VROverlayError_None )
     {
-        LOG( ERROR ) << "Could not set alpha: "
-                     << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                            overlayError );
+        qCritical() << "Could not set alpha: "
+                    << vr::VROverlay()->GetOverlayErrorNameFromEnum(
+                           overlayError );
     }
     emit colorOverlayOpacityChanged( true );
 }
@@ -140,101 +139,17 @@ void VideoTabController::eventLoopTick() {}
 
 void VideoTabController::dashboardLoopTick()
 {
-    if ( settingsUpdateCounter >= m_videoDashboardUpdateCounter )
+    if ( updateRate.shouldSubjectNotRun( UpdateSubject::VideoDashboard ) )
     {
-        vr::EVRSettingsError vrSettingsError;
-
-        // checks supersampling override and resynchs if necessry
-        // also prints error if can't find.
-        auto sso = vr::VRSettings()->GetBool(
-            vr::k_pch_SteamVR_Section,
-            vr::k_pch_SteamVR_SupersampleManualOverride_Bool,
-            &vrSettingsError );
-        if ( vrSettingsError != vr::VRSettingsError_None )
-        {
-            LOG( WARNING ) << "Could not read \""
-                           << vr::k_pch_SteamVR_SupersampleManualOverride_Bool
-                           << "\" setting: "
-                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                  vrSettingsError );
-        }
-
-        setAllowSupersampleOverride( sso );
-        // checks supersampling and re-synchs if necessary
-        auto ss = vr::VRSettings()->GetFloat(
-            vr::k_pch_SteamVR_Section,
-            vr::k_pch_SteamVR_SupersampleScale_Float,
-            &vrSettingsError );
-        if ( vrSettingsError != vr::VRSettingsError_None )
-        {
-            LOG( WARNING ) << "Could not read \""
-                           << vr::k_pch_SteamVR_SupersampleScale_Float
-                           << "\" setting: "
-                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                  vrSettingsError );
-            if ( m_superSampling != 1.0f )
-            {
-                LOG( DEBUG ) << "OpenVR returns an error and we have a custom "
-                                "supersampling value: "
-                             << m_superSampling;
-                setSuperSampling( 1.0 );
-            }
-        }
-        else if ( fabs( static_cast<double>( m_superSampling - ss ) ) > 0.05 )
-        {
-            LOG( INFO ) << "OpenVR reports a changed supersampling value: "
-                        << m_superSampling << " => " << ss;
-            setSuperSampling( ss );
-        }
-        // checks if Supersampling filter is on and changes if it has been
-        // changed elsewhere
-
-        auto sf = vr::VRSettings()->GetBool(
-            vr::k_pch_SteamVR_Section,
-            vr::k_pch_SteamVR_AllowSupersampleFiltering_Bool,
-            &vrSettingsError );
-        if ( vrSettingsError != vr::VRSettingsError_None )
-        {
-            LOG( WARNING ) << "Could not read \""
-                           << vr::k_pch_SteamVR_AllowSupersampleFiltering_Bool
-                           << "\" setting: "
-                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                  vrSettingsError );
-        }
-        setAllowSupersampleFiltering( sf );
-
-        // Checks if Motion smoothing setting can be read and synchs adv
-        // settings to steamvr/openvr
-        auto ms
-            = vr::VRSettings()->GetBool( vr::k_pch_SteamVR_Section,
-                                         vr::k_pch_SteamVR_MotionSmoothing_Bool,
-                                         &vrSettingsError );
-        if ( vrSettingsError != vr::VRSettingsError_None )
-        {
-            LOG( WARNING ) << "Could not read \""
-                           << vr::k_pch_SteamVR_MotionSmoothing_Bool
-                           << "\" setting: "
-                           << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                  vrSettingsError );
-        }
-        setMotionSmoothing( ms );
-
-        // Synch's our saved Values of gain to the SteamVR's version
-        // This will allow other apps to modify Gain.
-
-        bool valueAdjust = true;
-        if ( isOverlayMethodActive() )
-        {
-            valueAdjust = false;
-        }
-        synchGain( valueAdjust );
-
-        settingsUpdateCounter = 0;
+        return;
     }
-    else
+    synchSteamVR();
+    bool valueAdjust = true;
+    if ( isOverlayMethodActive() )
     {
-        settingsUpdateCounter++;
+        valueAdjust = false;
     }
+    synchGain( valueAdjust );
 }
 
 void VideoTabController::reloadVideoConfig()
@@ -246,14 +161,9 @@ void VideoTabController::reloadVideoConfig()
     setColorGreen( colorGreen() );
     setColorBlue( colorBlue() );
 
-    vr::VROverlayError overlayError = vr::VROverlay()->SetOverlayAlpha(
-        m_brightnessOverlayHandle, brightnessOpacityValue() );
-    if ( overlayError != vr::VROverlayError_None )
-    {
-        LOG( ERROR ) << "Could not set alpha for Brightness Overlay: "
-                     << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                            overlayError );
-    }
+    ovr_overlay_wrapper::setOverlayAlpha( m_brightnessOverlayHandle,
+                                          brightnessOpacityValue() );
+
     loadColorOverlay();
 }
 
@@ -286,16 +196,19 @@ void VideoTabController::setBrightnessEnabled( bool value,
         {
             if ( overlayHandle != vr::k_ulOverlayHandleInvalid )
             {
-                vr::VROverlay()->ShowOverlay( getBrightnessOverlayHandle() );
-                LOG( INFO ) << "Brightness Overlay toggled on";
+                setBrightnessOpacityValue( brightnessOpacityValue(), false );
+                ovr_overlay_wrapper::showOverlay(
+                    getBrightnessOverlayHandle() );
+                qInfo() << "Brightness Overlay toggled on";
             }
         }
         else
         {
             if ( overlayHandle != vr::k_ulOverlayHandleInvalid )
             {
-                vr::VROverlay()->HideOverlay( getBrightnessOverlayHandle() );
-                LOG( INFO ) << "Brightness Overlay toggled off";
+                ovr_overlay_wrapper::hideOverlay(
+                    getBrightnessOverlayHandle() );
+                qInfo() << "Brightness Overlay toggled off";
             }
         }
 
@@ -314,35 +227,22 @@ void VideoTabController::setBrightnessOpacityValue( float percvalue,
     float realvalue = static_cast<float>(
         std::pow( static_cast<double>( 1.0f - percvalue ), 1 / 3. ) );
 
-    if ( fabs( static_cast<double>( percvalue - brightnessOpacityValue() ) )
-         > .005 )
+    settings::setSetting( settings::DoubleSetting::VIDEO_brightnessOpacityValue,
+                          static_cast<double>( percvalue ) );
+
+    if ( realvalue >= 0.9999f || realvalue < 0.00f )
     {
+        qWarning() << "alpha value is invalid setting to 1.0";
         settings::setSetting(
-            settings::DoubleSetting::VIDEO_brightnessOpacityValue,
-            static_cast<double>( percvalue ) );
+            settings::DoubleSetting::VIDEO_brightnessOpacityValue, 1.0 );
+        realvalue = 0;
+    }
+    ovr_overlay_wrapper::setOverlayAlpha( m_brightnessOverlayHandle,
+                                          realvalue );
 
-        if ( realvalue <= 1.0f && realvalue >= 0.00f )
-        {
-            vr::VROverlayError overlayError = vr::VROverlay()->SetOverlayAlpha(
-                m_brightnessOverlayHandle, realvalue );
-            if ( overlayError != vr::VROverlayError_None )
-            {
-                LOG( ERROR ) << "Could not set alpha for brightness overlay: "
-                             << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                                    overlayError );
-            }
-        }
-        else
-        {
-            LOG( WARNING ) << "alpha value is invalid setting to 1.0";
-            settings::setSetting(
-                settings::DoubleSetting::VIDEO_brightnessOpacityValue, 0.0 );
-        }
-
-        if ( notify )
-        {
-            emit brightnessOpacityValueChanged( percvalue );
-        }
+    if ( notify )
+    {
+        emit brightnessOpacityValueChanged( percvalue );
     }
 }
 
@@ -430,16 +330,16 @@ void VideoTabController::setColorOverlayEnabled( bool value,
         {
             if ( overlayHandle != vr::k_ulOverlayHandleInvalid )
             {
-                vr::VROverlay()->ShowOverlay( getColorOverlayHandle() );
-                LOG( INFO ) << "Color Overlay toggled on";
+                ovr_overlay_wrapper::showOverlay( getColorOverlayHandle() );
+                qInfo() << "Color Overlay toggled on";
             }
         }
         else
         {
             if ( overlayHandle != vr::k_ulOverlayHandleInvalid )
             {
-                vr::VROverlay()->HideOverlay( getColorOverlayHandle() );
-                LOG( INFO ) << "Color Overlay toggled off";
+                ovr_overlay_wrapper::hideOverlay( getColorOverlayHandle() );
+                qInfo() << "Color Overlay toggled off";
             }
         }
 
@@ -463,14 +363,7 @@ void VideoTabController::setColorOverlayOpacity( float value, bool notify )
             settings::DoubleSetting::VIDEO_colorOverlayOpacity,
             static_cast<double>( value ) );
 
-        vr::VROverlayError overlayError
-            = vr::VROverlay()->SetOverlayAlpha( m_colorOverlayHandle, value );
-        if ( overlayError != vr::VROverlayError_None )
-        {
-            LOG( ERROR ) << "Could not set alpha for color overlay: "
-                         << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                                overlayError );
-        }
+        ovr_overlay_wrapper::setOverlayAlpha( m_colorOverlayHandle, value );
 
         if ( notify )
         {
@@ -489,11 +382,11 @@ void VideoTabController::synchGain( bool setValue )
         &vrSettingsError );
     if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        LOG( WARNING ) << "Could not read \""
-                       << vr::k_pch_SteamVR_HmdDisplayColorGainR_Float
-                       << "\" setting: "
-                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                              vrSettingsError );
+        qWarning() << "Could not read \""
+                   << vr::k_pch_SteamVR_HmdDisplayColorGainR_Float
+                   << "\" setting: "
+                   << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                          vrSettingsError );
     }
     else
     {
@@ -510,11 +403,11 @@ void VideoTabController::synchGain( bool setValue )
         &vrSettingsError );
     if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        LOG( WARNING ) << "Could not read \""
-                       << vr::k_pch_SteamVR_HmdDisplayColorGainB_Float
-                       << "\" setting: "
-                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                              vrSettingsError );
+        qWarning() << "Could not read \""
+                   << vr::k_pch_SteamVR_HmdDisplayColorGainB_Float
+                   << "\" setting: "
+                   << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                          vrSettingsError );
     }
     else
     {
@@ -531,11 +424,11 @@ void VideoTabController::synchGain( bool setValue )
         &vrSettingsError );
     if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        LOG( WARNING ) << "Could not read \""
-                       << vr::k_pch_SteamVR_HmdDisplayColorGainG_Float
-                       << "\" setting: "
-                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                              vrSettingsError );
+        qWarning() << "Could not read \""
+                   << vr::k_pch_SteamVR_HmdDisplayColorGainG_Float
+                   << "\" setting: "
+                   << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                          vrSettingsError );
     }
     else
     {
@@ -565,9 +458,9 @@ void VideoTabController::setColorRed( float value, bool notify, bool keepValue )
                 m_colorOverlayHandle, colorRed(), colorGreen(), colorBlue() );
             if ( overlayError != vr::VROverlayError_None )
             {
-                LOG( ERROR ) << "Could not set Red for color overlay: "
-                             << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                                    overlayError );
+                qCritical() << "Could not set Red for color overlay: "
+                            << vr::VROverlay()->GetOverlayErrorNameFromEnum(
+                                   overlayError );
             }
         }
         else
@@ -581,13 +474,13 @@ void VideoTabController::setColorRed( float value, bool notify, bool keepValue )
 
             if ( vrSettingsError != vr::VRSettingsError_None )
             {
-                LOG( ERROR ) << "could not set Red Gain Value, Error: "
-                             << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                    vrSettingsError );
+                qCritical() << "could not set Red Gain Value, Error: "
+                            << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                                   vrSettingsError );
             }
         }
 
-        LOG( DEBUG ) << "Changed Red Value to: " << colorRed();
+        qDebug() << "Changed Red Value to: " << colorRed();
 
         if ( notify )
         {
@@ -615,9 +508,9 @@ void VideoTabController::setColorGreen( float value,
                 m_colorOverlayHandle, colorRed(), colorGreen(), colorBlue() );
             if ( overlayError != vr::VROverlayError_None )
             {
-                LOG( ERROR ) << "Could not set Green for color overlay: "
-                             << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                                    overlayError );
+                qCritical() << "Could not set Green for color overlay: "
+                            << vr::VROverlay()->GetOverlayErrorNameFromEnum(
+                                   overlayError );
             }
         }
         else
@@ -631,13 +524,13 @@ void VideoTabController::setColorGreen( float value,
 
             if ( vrSettingsError != vr::VRSettingsError_None )
             {
-                LOG( ERROR ) << "could not set Green Gain Value, Error: "
-                             << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                    vrSettingsError );
+                qCritical() << "could not set Green Gain Value, Error: "
+                            << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                                   vrSettingsError );
             }
         }
 
-        LOG( DEBUG ) << "Changed Green Value to: " << colorGreen();
+        qDebug() << "Changed Green Value to: " << colorGreen();
 
         if ( notify )
         {
@@ -664,9 +557,9 @@ void VideoTabController::setColorBlue( float value,
                 m_colorOverlayHandle, colorRed(), colorGreen(), colorBlue() );
             if ( overlayError != vr::VROverlayError_None )
             {
-                LOG( ERROR ) << "Could not set Blue for color overlay: "
-                             << vr::VROverlay()->GetOverlayErrorNameFromEnum(
-                                    overlayError );
+                qCritical() << "Could not set Blue for color overlay: "
+                            << vr::VROverlay()->GetOverlayErrorNameFromEnum(
+                                   overlayError );
             }
         }
         else
@@ -680,13 +573,13 @@ void VideoTabController::setColorBlue( float value,
 
             if ( vrSettingsError != vr::VRSettingsError_None )
             {
-                LOG( ERROR ) << "could not set Blue Gain Value, Error: "
-                             << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                                    vrSettingsError );
+                qCritical() << "could not set Blue Gain Value, Error: "
+                            << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                                   vrSettingsError );
             }
         }
 
-        LOG( DEBUG ) << "Changed Blue Value to: " << colorBlue();
+        qDebug() << "Changed Blue Value to: " << colorBlue();
 
         if ( notify )
         {
@@ -705,9 +598,9 @@ void VideoTabController::resetGain()
 
     if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        LOG( ERROR ) << "could not set Red Gain Value, Error: "
-                     << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                            vrSettingsError );
+        qCritical() << "could not set Red Gain Value, Error: "
+                    << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                           vrSettingsError );
     }
     vr::VRSettings()->SetFloat( vr::k_pch_SteamVR_Section,
                                 vr::k_pch_SteamVR_HmdDisplayColorGainG_Float,
@@ -716,9 +609,9 @@ void VideoTabController::resetGain()
 
     if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        LOG( ERROR ) << "could not set Green Gain Value, Error: "
-                     << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                            vrSettingsError );
+        qCritical() << "could not set Green Gain Value, Error: "
+                    << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                           vrSettingsError );
     }
 
     vr::VRSettings()->SetFloat( vr::k_pch_SteamVR_Section,
@@ -728,9 +621,9 @@ void VideoTabController::resetGain()
 
     if ( vrSettingsError != vr::VRSettingsError_None )
     {
-        LOG( ERROR ) << "could not set Blue Gain Value, Error: "
-                     << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                            vrSettingsError );
+        qCritical() << "could not set Blue Gain Value, Error: "
+                    << vr::VRSettings()->GetSettingsErrorNameFromEnum(
+                           vrSettingsError );
     }
 }
 
@@ -755,54 +648,45 @@ void VideoTabController::setColor( float R,
 
 float VideoTabController::superSampling() const
 {
+    auto p = ovr_settings_wrapper::getFloat(
+        vr::k_pch_SteamVR_Section, vr::k_pch_SteamVR_SupersampleScale_Float );
+    if ( p.first == ovr_settings_wrapper::SettingsError::NoError )
+    {
+        return p.second;
+    }
     return m_superSampling;
 }
 
 bool VideoTabController::allowSupersampleOverride() const
 {
-    return m_allowSupersampleOverride;
-}
-
-void VideoTabController::initSupersampleOverride()
-{
-    bool temporary = false;
-    vr::EVRSettingsError vrSettingsError;
-    temporary = vr::VRSettings()->GetBool(
+    auto p = ovr_settings_wrapper::getBool(
         vr::k_pch_SteamVR_Section,
-        vr::k_pch_SteamVR_SupersampleManualOverride_Bool,
-        &vrSettingsError );
-    if ( vrSettingsError != vr::VRSettingsError_None )
+        vr::k_pch_SteamVR_SupersampleManualOverride_Bool );
+    if ( p.first == ovr_settings_wrapper::SettingsError::NoError )
     {
-        LOG( WARNING ) << "Could not get SuperSampling Override State \""
-                       << vr::k_pch_SteamVR_SupersampleManualOverride_Bool
-                       << "\" setting: "
-                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                              vrSettingsError );
+        return p.second;
     }
-    setAllowSupersampleOverride( temporary, true );
+    return m_allowSupersampleOverride;
 }
 
 void VideoTabController::setSuperSampling( float value, const bool notify )
 {
-    bool override = false;
-    // Mirrors Desktop Clamp
-    if ( value < 0.2f )
+    if ( fabs( static_cast<double>( m_superSampling - value ) ) > .005 )
     {
-        LOG( WARNING ) << "Encountered a supersampling value <= 0.2, setting "
+        // Mirrors Desktop Clamp
+        if ( value < 0.2f )
+        {
+            qWarning() << "Encountered a supersampling value <= 0.2, setting "
                           "supersampling to 1.0";
-        value = 1.0f;
-        override = true;
-    }
-
-    if ( override
-         || fabs( static_cast<double>( m_superSampling - value ) ) > .005 )
-    {
-        LOG( DEBUG ) << "Supersampling value changed: " << m_superSampling
-                     << " => " << value;
+            value = 1.0f;
+        }
+        qDebug() << "Supersampling value changed: " << m_superSampling << " => "
+                 << value;
         m_superSampling = value;
-        vr::VRSettings()->SetFloat( vr::k_pch_SteamVR_Section,
-                                    vr::k_pch_SteamVR_SupersampleScale_Float,
-                                    m_superSampling );
+        ovr_settings_wrapper::setFloat(
+            vr::k_pch_SteamVR_Section,
+            vr::k_pch_SteamVR_SupersampleScale_Float,
+            m_superSampling );
         if ( notify )
         {
             emit superSamplingChanged( m_superSampling );
@@ -816,7 +700,7 @@ void VideoTabController::setAllowSupersampleOverride( const bool value,
     if ( m_allowSupersampleOverride != value )
     {
         m_allowSupersampleOverride = value;
-        vr::VRSettings()->SetBool(
+        ovr_settings_wrapper::setBool(
             vr::k_pch_SteamVR_Section,
             vr::k_pch_SteamVR_SupersampleManualOverride_Bool,
             m_allowSupersampleOverride );
@@ -835,6 +719,12 @@ void VideoTabController::setAllowSupersampleOverride( const bool value,
 
 bool VideoTabController::motionSmoothing() const
 {
+    auto p = ovr_settings_wrapper::getBool(
+        vr::k_pch_SteamVR_Section, vr::k_pch_SteamVR_MotionSmoothing_Bool );
+    if ( p.first == ovr_settings_wrapper::SettingsError::NoError )
+    {
+        return p.second;
+    }
     return m_motionSmoothing;
 }
 
@@ -844,9 +734,9 @@ void VideoTabController::setMotionSmoothing( const bool value,
     if ( m_motionSmoothing != value )
     {
         m_motionSmoothing = value;
-        vr::VRSettings()->SetBool( vr::k_pch_SteamVR_Section,
-                                   vr::k_pch_SteamVR_MotionSmoothing_Bool,
-                                   m_motionSmoothing );
+        ovr_settings_wrapper::setBool( vr::k_pch_SteamVR_Section,
+                                       vr::k_pch_SteamVR_MotionSmoothing_Bool,
+                                       m_motionSmoothing );
         if ( notify )
         {
             emit motionSmoothingChanged( m_motionSmoothing );
@@ -854,27 +744,15 @@ void VideoTabController::setMotionSmoothing( const bool value,
     }
 }
 
-void VideoTabController::initMotionSmoothing()
-{
-    bool temporary = false;
-    vr::EVRSettingsError vrSettingsError;
-    temporary
-        = vr::VRSettings()->GetBool( vr::k_pch_SteamVR_Section,
-                                     vr::k_pch_SteamVR_MotionSmoothing_Bool,
-                                     &vrSettingsError );
-    if ( vrSettingsError != vr::VRSettingsError_None )
-    {
-        LOG( WARNING ) << "Could not get MotionSmoothing State \""
-                       << vr::k_pch_SteamVR_MotionSmoothing_Bool
-                       << "\" setting: "
-                       << vr::VRSettings()->GetSettingsErrorNameFromEnum(
-                              vrSettingsError );
-    }
-    setMotionSmoothing( temporary, true );
-}
-
 bool VideoTabController::allowSupersampleFiltering() const
 {
+    auto p = ovr_settings_wrapper::getBool(
+        vr::k_pch_SteamVR_Section,
+        vr::k_pch_SteamVR_AllowSupersampleFiltering_Bool );
+    if ( p.first == ovr_settings_wrapper::SettingsError::NoError )
+    {
+        return p.second;
+    }
     return m_allowSupersampleFiltering;
 }
 
@@ -884,7 +762,7 @@ void VideoTabController::setAllowSupersampleFiltering( const bool value,
     if ( m_allowSupersampleFiltering != value )
     {
         m_allowSupersampleFiltering = value;
-        vr::VRSettings()->SetBool(
+        ovr_settings_wrapper::setBool(
             vr::k_pch_SteamVR_Section,
             vr::k_pch_SteamVR_AllowSupersampleFiltering_Bool,
             m_allowSupersampleFiltering );

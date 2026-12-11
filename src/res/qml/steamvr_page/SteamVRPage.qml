@@ -1,38 +1,68 @@
 import QtQuick 2.7
-import QtQuick.Controls 2.0
+import QtQuick.Controls.Basic
 import QtQuick.Layouts 1.3
 import ovras.advsettings 1.0
 import "../common"
 import "camera"
 import "steamvrmisc"
+import "steamvrbind"
+import "gamebindings"
 
 MyStackViewPage {
-    width: 1200
-    headerText: "SteamVR"
+    headerText: qsTr("SteamVR")
+
+    // Every group box row on this page uses this height.
+    readonly property int groupBoxRowHeight: 44
 
     content: ColumnLayout {
-        spacing: 16
+        spacing: 8
 
         SteamVRMiscGroupBox {
-        id: steamVRMiscGroupBox}
+            id: steamVRMiscGroupBox
+            rowHeight: groupBoxRowHeight
+        }
         CameraGroupBox {
-        id:  cameraGroupBox}
+            id: cameraGroupBox
+            rowHeight: groupBoxRowHeight
+        }
+        SteamVRBindGroupBox{
+            id: steamVRBindGroupBox
+            rowHeight: groupBoxRowHeight
+        }
+        GameBindingsGroupBox {
+            id: gameBindingsGroupBox
+            rowHeight: groupBoxRowHeight
+        }
 
         Item { Layout.fillHeight: true; Layout.fillWidth: true}
 
         RowLayout {
             Layout.fillWidth: true
 
+            MyPushButton {
+                text: qsTr("Lighthouse Device Pairing")
+                Layout.preferredWidth: Math.max(350, implicitWidth)
+
+                onClicked: {
+                    OverlayController.playFocusChangedSound()
+                    mainView.push(steamVRTXRXPage)
+                    SteamVRTabController.updateRXTXList()
+                }
+            }
+
             Item { Layout.fillWidth: true}
 
             MyPushButton {
                 id: steamVRRestartButton
-                text: "Restart SteamVR"
-                Layout.preferredWidth: 250
+                text: qsTr("Restart SteamVR")
+                Layout.preferredWidth: Math.max(250, implicitWidth)
                 onClicked: {
                     SteamVRTabController.restartSteamVR()
                 }
             }
         }
+    }
+    Connections {
+    target: OverlayController 
     }
 }

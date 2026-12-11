@@ -3,7 +3,8 @@
 #include <openvr.h>
 #include <iostream>
 #include <array>
-#include <easylogging++.h>
+#include <QtLogging>
+#include <QtDebug>
 
 namespace input
 {
@@ -30,8 +31,8 @@ vr::InputDigitalActionData_t getDigitalActionData( DigitalAction& action )
 
     if ( error != vr::EVRInputError::VRInputError_None )
     {
-        LOG( ERROR ) << "Error getting IVRInput Digital Action Data for handle "
-                     << action.name() << ". SteamVR Error: " << error;
+        qCritical() << "Error getting IVRInput Digital Action Data for handle "
+                    << action.name() << ". SteamVR Error: " << error;
     }
 
     return handleData;
@@ -60,8 +61,8 @@ vr::InputAnalogActionData_t getAnalogActionData( AnalogAction& action )
 
     if ( error != vr::EVRInputError::VRInputError_None )
     {
-        LOG( ERROR ) << "Error getting IVRInput Digital Action Data for handle "
-                     << action.name() << ". SteamVR Error: " << error;
+        qCritical() << "Error getting IVRInput Digital Action Data for handle "
+                    << action.name() << ". SteamVR Error: " << error;
     }
 
     return handleData;
@@ -123,10 +124,15 @@ SteamIVRInput::SteamIVRInput()
           action_keys::swapSpaceDragToLeftHandOverride ),
       m_swapSpaceDragToRightHandOverride(
           action_keys::swapSpaceDragToRightHandOverride ),
+      m_customSpaceDrag( action_keys::customSpaceDrag ),
+      m_leftHandSpaceOrient( action_keys::leftHandSpaceOrient ),
+      m_rightHandSpaceOrient( action_keys::rightHandSpaceOrient ),
+      m_customSpaceOrient( action_keys::customSpaceOrient ),
       m_gravityToggle( action_keys::gravityToggle ),
       m_gravityReverse( action_keys::gravityReverse ),
       m_heightToggle( action_keys::heightToggle ),
       m_resetOffsets( action_keys::resetOffsets ),
+      m_applyOffsets( action_keys::applyOffsets ),
       m_snapTurnLeft( action_keys::snapTurnLeft ),
       m_snapTurnRight( action_keys::snapTurnRight ),
       m_smoothTurnLeft( action_keys::smoothTurnLeft ),
@@ -138,8 +144,11 @@ SteamIVRInput::SteamIVRInput()
       m_keyboardOne( action_keys::keyboardOne ),
       m_keyboardTwo( action_keys::keyboardTwo ),
       m_keyboardThree( action_keys::keyboardThree ),
+      m_keyPressMisc( action_keys::keyPressMisc ),
+      m_keyPressSystem( action_keys::keyPressSystem ),
       m_chaperoneToggle( action_keys::chaperoneToggle ),
       m_pushToTalk( action_keys::pushToTalk ),
+      m_exclusiveInputToggle( action_keys::exclusiveInputToggle ),
       m_leftHaptic( action_keys::hapticsLeft ),
       m_rightHaptic( action_keys::hapticsRight ),
       m_addLeftHapticClick( action_keys::addLeftHapticClick ),
@@ -150,7 +159,9 @@ SteamIVRInput::SteamIVRInput()
                 m_music.activeActionSet(),
                 m_motion.activeActionSet(),
                 m_misc.activeActionSet(),
-                m_system.activeActionSet() } )
+                m_system.activeActionSet() } ),
+      m_systemActionSets(
+          { m_haptics.activeActionSet(), m_system.activeActionSet() } )
 {
 }
 /*!
@@ -252,6 +263,26 @@ bool SteamIVRInput::swapSpaceDragToRightHandOverride()
         m_swapSpaceDragToRightHandOverride );
 }
 
+bool SteamIVRInput::customSpaceDrag()
+{
+    return isDigitalActionActivatedConstant( m_customSpaceDrag );
+}
+
+bool SteamIVRInput::leftHandSpaceOrient()
+{
+    return isDigitalActionActivatedConstant( m_leftHandSpaceOrient );
+}
+
+bool SteamIVRInput::rightHandSpaceOrient()
+{
+    return isDigitalActionActivatedConstant( m_rightHandSpaceOrient );
+}
+
+bool SteamIVRInput::customSpaceOrient()
+{
+    return isDigitalActionActivatedConstant( m_customSpaceOrient );
+}
+
 bool SteamIVRInput::gravityToggle()
 {
     return isDigitalActionActivatedOnce( m_gravityToggle );
@@ -270,6 +301,11 @@ bool SteamIVRInput::heightToggle()
 bool SteamIVRInput::resetOffsets()
 {
     return isDigitalActionActivatedOnce( m_resetOffsets );
+}
+
+bool SteamIVRInput::applyOffsets()
+{
+    return isDigitalActionActivatedOnce( m_applyOffsets );
 }
 
 bool SteamIVRInput::snapTurnLeft()
@@ -349,6 +385,44 @@ bool SteamIVRInput::keyboardThree()
 {
     return isDigitalActionActivatedOnce( m_keyboardThree );
 }
+bool SteamIVRInput::keyPressMisc()
+{
+    return isDigitalActionActivatedConstant( m_keyPressMisc );
+}
+bool SteamIVRInput::keyPressSystem()
+{
+    return isDigitalActionActivatedConstant( m_keyPressSystem );
+}
+bool SteamIVRInput::exclusiveInputToggle()
+{
+    return isDigitalActionActivatedOnce( m_exclusiveInputToggle );
+}
+// Controls which action Sets are active, false = all, true = system + haptics
+// Adjusts in update state call.
+void SteamIVRInput::systemActionSetOnlyEnabled( bool value )
+{
+    m_exclusiveInputSetToggle = value;
+}
+
+// Sets Action Set Priority
+void SteamIVRInput::actionSetPriorityToggle( bool value )
+{
+    if ( value )
+    {
+        for ( unsigned int i = 0; i < action_sets::numberOfSets; i++ )
+        {
+            m_sets.at( i ).nPriority = 0x01000001;
+        }
+    }
+    else
+    {
+        for ( unsigned int i = 0; i < action_sets::numberOfSets; i++ )
+        {
+            m_sets.at( i ).nPriority = 0;
+        }
+    }
+}
+
 /*!
 Returns the action handle of the Left Haptic Action
 */
@@ -389,14 +463,23 @@ update state.
 */
 void SteamIVRInput::UpdateStates()
 {
-    const auto error
-        = vr::VRInput()->UpdateActionState( m_sets.data(),
-                                            sizeof( vr::VRActiveActionSet_t ),
-                                            action_sets::numberOfSets );
+    vr::EVRInputError error;
+    if ( !m_exclusiveInputSetToggle )
+    {
+        error = vr::VRInput()->UpdateActionState(
+            m_sets.data(),
+            sizeof( vr::VRActiveActionSet_t ),
+            action_sets::numberOfSets );
+    }
+    else
+    {
+        error = vr::VRInput()->UpdateActionState(
+            m_systemActionSets.data(), sizeof( vr::VRActiveActionSet_t ), 2 );
+    }
 
     if ( error != vr::EVRInputError::VRInputError_None )
     {
-        LOG( ERROR )
+        qCritical()
             << "Error during IVRInput action state update. OpenVR Error: "
             << error;
     }
